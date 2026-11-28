@@ -53,9 +53,10 @@ Choose:
 
 | Option | Action |
 | --- | --- |
-| 1 | First installation: back up the desktop, build and install the theme |
+| 1 | Clean first install: discard unfinished staging, back up the desktop, deploy complete theme packages and create the theme panels |
 | 2 | Incremental upgrade: build and replace changed components |
-| 3 | Uninstall: restore the original desktop and remove theme-owned test files |
+| 3 | Uninstall: restore the original desktop, verify the saved files and remove the test runtime and staging |
+| 4 | Clean upgrade: uninstall the previous version, then install from scratch and recreate the theme panels |
 
 The default variant is dark. Use `bash install.sh --light` to open the menu
 with the light variant selected. Non-interactive actions:
@@ -68,6 +69,7 @@ bash install.sh auto --full
 # Explicit non-interactive actions:
 bash install.sh install --dark --full
 bash install.sh upgrade
+bash install.sh auto --clean --full
 bash install.sh uninstall
 ```
 
@@ -75,11 +77,20 @@ The terminal test requires installed Konsole 26.08.x and the exact matching
 nixpkgs package. It adds a separate Windows Modern Terminal launcher; the
 stock Konsole and its launcher remain available. Later upgrades retain the
 terminal test and uninstall restores/removes the test-owned launcher.
-A failed build or missing plugin/glyph stops before the desktop is switched.
+Incremental upgrades check the existing panel before building. If a required
+widget is missing, use the clean upgrade to recreate the taskbar. Clean upgrades
+carry forward the optional application packages. They reset the theme layout
+and settings, including taskbar pins. If the new installation fails after
+removal, its recovery target is the original desktop.
+
+Uninstall keeps recovery copies under `$XDG_STATE_HOME/windows-modern-nixos-backups`
+(default `~/.local/state/windows-modern-nixos-backups`). An interrupted first
+install or uninstall resumes restoration before the next automatic install.
+Files that already existed at the first backup are restored from that backup.
 
 The installer builds the tray, taskbar and desktop context-menu plugins
 against the running NixOS Plasma/Qt version. It verifies plugin identities, preserves the existing layout on
-upgrade, and retains the original uninstall baseline. A failed upgrade
+incremental upgrade, and retains the original uninstall baseline. A failed incremental upgrade
 attempts to restore the previous runtime. It does not edit
 `configuration.nix`, Home Manager or `/nix/store`, and does not replace the
 system login manager. A new login may be required for KWin or Qt changes.

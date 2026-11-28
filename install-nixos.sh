@@ -21,6 +21,9 @@ if [ "$action" = transparency ]; then
     mode="${2:-status}"
     case "$mode" in on|off|refresh|status) ;; *) echo "Unknown transparency operation." >&2; exit 2 ;; esac
     [ ! -L "$STATE" ] && [ -f "$STATE/owned-state" ] && [ -f "$STATE/original/manifest.json" ] &&
+        { [ -s "$STATE/active-build" ] || [ ! -f "$STATE/runtime/wm-build-token" ]; } &&
+        [ ! -e "$STATE/pending-uninstall" ] && [ ! -e "$STATE/cleanup-ready" ] &&
+        [ ! -f "$STATE/before-uninstall/manifest.json" ] &&
         [ ! -e "$STATE/pending-build" ] && [ ! -L "$STATE/pending-build" ] &&
         [ -x "$STATE/runtime/bin/python3" ] || {
         echo "No complete NixOS test installation, or recovery is pending." >&2
@@ -50,6 +53,7 @@ if [ "$action" = transparency ]; then
     WM_NIXOS_TRANSPARENCY=1 exec bash "$ROOT/scripts/install-transparency.sh" "$mode"
 fi
 variant=dark
+clean=0
 with_konsole=0
 with_dolphin=0
 for arg in "$@"; do
@@ -58,18 +62,12 @@ for arg in "$@"; do
         --dark) variant=dark ;;
         --with-konsole) with_konsole=1 ;;
         --with-dolphin) with_dolphin=1 ;;
+        --clean) clean=1 ;;
         --full) with_konsole=1; with_dolphin=1 ;;
     esac
 done
-if [ "$action" = auto ] || [ "$action" = apply ]; then
-    if [ -f "$STATE/original/manifest.json" ]; then
-        action=upgrade
-    else
-        action=install
-    fi
-fi
 if [ -z "$action" ] || [ "$action" = menu ]; then
-    printf 'Windows Modern · NixOS 测试\n1. 初次安装（备份、完整构建、安装）\n2. 增量升级（仅更新变化的组件）\n3. 卸载（恢复原桌面、清理测试文件）\n'
+    printf 'Windows Modern · NixOS 测试\n1. 首次清洁安装（备份原桌面，重新部署主题）\n2. 增量升级（仅更新变化的组件）\n3. 卸载（恢复原桌面、清理测试文件）\n4. 清洁升级（先卸载旧版，再安装新版并重建任务栏）\n'
     if [ "$with_konsole" -eq 1 ] && [ "$with_dolphin" -eq 1 ]; then
         echo "完整测试：包含 Windows Modern 终端插件与 Explorer 文件管理器补丁。"
     elif [ "$with_konsole" -eq 1 ]; then
@@ -79,13 +77,15 @@ if [ -z "$action" ] || [ "$action" = menu ]; then
     else
         echo "使用 --full（或 --with-konsole / --with-dolphin）启用终端与文件管理器增强；后续升级自动保留。"
     fi
-    read -r -p '请选择 [1/2/3]：' action
+    read -r -p '请选择 [1/2/3/4]：' action
 fi
 case "$action" in
     1|install|all|nixos) action=install ;;
     2|upgrade|update) action=upgrade ;;
     3|uninstall|remove) action=uninstall ;;
-    *) echo "请选择 1、2 或 3。" >&2; exit 2 ;;
+    4|clean-upgrade) action=upgrade; clean=1 ;;
+    auto|apply) action=auto ;;
+    *) echo "请选择 1、2、3 或 4。" >&2; exit 2 ;;
 esac
 systemctl --user cat "$SERVICE" >/dev/null || { echo "未找到 Plasma 用户服务。" >&2; exit 1; }
 
@@ -145,6 +145,8 @@ wait_shell() {
     return 1
 }
 start_shell() {
+    # Planned stops/starts also count towards the unit start limit.
+    systemctl --user reset-failed "$SERVICE" || return 1
     systemctl --user start "$SERVICE" || return 1
     wait_shell
 }
@@ -168,24 +170,28 @@ restore_original() {
     fi
     systemctl --user daemon-reload || result=1
     restore_env || result=1
-    kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
-    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    kbuildsycoca6 --noincremental >/dev/null || result=1
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null || result=1
     start_shell || result=1
     return "$result"
 }
 cleanup_state() {
-    # Only remove the exact test-owned directory. Never follow Nix store
-    # symlinks, and never chmod or delete the archived original snapshot.
-    [ -d "$STATE" ] && [ ! -L "$STATE" ] && [ -f "$STATE/owned-state" ] || return 1
-    local retired
-    retired="$(mktemp -d "$(dirname "$STATE")/.windows-modern-nixos-cleanup.XXXXXX")" || return 1
-    rmdir -- "$retired" || return 1
-    mv -T -- "$STATE" "$retired" || return 1
-    if ! find -P "$retired" -type d -exec chmod u+rwx -- {} + ||
-       ! rm -rf -- "$retired" || [ -e "$retired" ]; then
-        printf '清理未完成，剩余测试文件位于：%s\n' "$retired" >&2
+    # Keep one durable receipt until the last entry is gone. A signal or a
+    # read-only directory must not strand an anonymous partial backup tree.
+    [ -d "$STATE" ] && [ ! -L "$STATE" ] || return 1
+    local receipt="$STATE/cleanup-ready"
+    [ ! -L "$receipt" ] || return 1
+    if [ -f "$STATE/owned-state" ] && [ ! -L "$STATE/owned-state" ]; then
+        local temp
+        temp="$(mktemp "$STATE/.cleanup.XXXXXX")" || return 1
+        printf '%s\n' windows-modern-nixos-cleanup-v1 > "$temp" || return 1
+        mv -T -- "$temp" "$receipt" || return 1
+    elif ! grep -Fxq windows-modern-nixos-cleanup-v1 "$receipt"; then
         return 1
     fi
+    find -P "$STATE" -type d -exec chmod u+rwx -- {} + || return 1
+    find -P "$STATE" -mindepth 1 -maxdepth 1 ! -name cleanup-ready -exec rm -rf -- {} + || return 1
+    rm -- "$receipt" && rmdir -- "$STATE"
 }
 
 # Older versions could successfully restore the desktop, copy its snapshot
@@ -226,10 +232,30 @@ finish_cleanup() {
     if [ -d "$STATE/before-uninstall" ]; then
         cp -a "$STATE/before-uninstall" "$saved/" || return 1
     fi
+    if [ -f "$STATE/pending-build" ]; then
+        local token build
+        token="$(cat "$STATE/pending-build")" || return 1
+        [[ "$token" =~ ^run\.[a-zA-Z0-9]+$ ]] || return 1
+        build="$STATE/builds/$token"
+        if [ -f "$build/previous/manifest.json" ]; then
+            cp -a "$build/previous" "$build/previous-env" "$build/previous-runtime" "$saved/" || return 1
+        fi
+    fi
     printf '原始备份保留于：%s\n' "$saved"
     cleanup_state || return 1
 }
 
+if [ -e "$STATE/cleanup-ready" ] || [ -L "$STATE/cleanup-ready" ]; then
+    if [ -L "$STATE" ] || [ -L "$STATE/cleanup-ready" ] ||
+       [ ! -f "$STATE/cleanup-ready" ] || ! grep -Fxq windows-modern-nixos-cleanup-v1 "$STATE/cleanup-ready"; then
+        echo "清理记录无效，已保留原始备份和安装目录。" >&2
+        exit 1
+    fi
+    cleanup_state
+elif [ -d "$STATE" ] && [ ! -L "$STATE" ] && [ ! -f "$STATE/owned-state" ]; then
+    # Covers interruption between unlinking the final receipt and rmdir.
+    rmdir -- "$STATE" 2>/dev/null || true
+fi
 recover_legacy_residue || {
     echo "无法安全处理旧测试目录，未修改桌面。" >&2
     exit 1
@@ -260,14 +286,24 @@ restore_previous_version() {
     ln -sfn "$old" "$STATE/runtime" || result=1
     systemctl --user daemon-reload || result=1
     restore_env "$d/previous-env" || result=1
-    kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
-    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null 2>&1 || true
+    kbuildsycoca6 --noincremental >/dev/null || result=1
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null || result=1
     start_shell || result=1
     [ "$result" -eq 0 ] || return 1
+    if [ -f "$old/wm-build-token" ]; then
+        cat "$old/wm-build-token" > "$d/active-marker" || return 1
+        mv -T -- "$d/active-marker" "$STATE/active-build" || return 1
+    else
+        # Installations predating per-build tokens never had this marker.
+        rm -f -- "$STATE/active-build" || return 1
+    fi
     rm -f -- "$STATE/pending-build" || return 1
     echo "已恢复升级前的运行时和桌面配置：$old"
 }
-if [ -f "$STATE/pending-build" ]; then
+# Uninstall and clean upgrades restore the original snapshot directly. They
+# do not need to start a failing intermediate version first.
+if [ "$action" != uninstall ] && [ "$clean" -eq 0 ] &&
+   [ ! -f "$STATE/pending-uninstall" ] && [ -f "$STATE/pending-build" ]; then
     pending="$(cat "$STATE/pending-build")"
     if [[ ! "$pending" =~ ^run\.[a-zA-Z0-9]+$ ]] ||
        ! restore_previous_version "$STATE/builds/$pending"; then
@@ -276,10 +312,21 @@ if [ -f "$STATE/pending-build" ]; then
     fi
 fi
 
-if [ "$action" = uninstall ]; then
+clean_uncommitted_state() {
+    if [ -e "$STATE/active-build" ] || [ -e "$STATE/pending-uninstall" ] || [ -e "$STATE/pending-build" ]; then
+        echo "安装记录缺少原始备份清单，已保留恢复数据：$STATE" >&2
+        return 1
+    fi
+    if [ -L "$STATE/runtime" ] && ! systemctl --user is-active --quiet "$SERVICE"; then
+        start_shell || return 1
+    fi
+    cleanup_state
+}
+
+uninstall_current() (
     if [ ! -f "$STATE/original/manifest.json" ]; then
         if [ -f "$STATE/owned-state" ]; then
-            cleanup_state || exit 1
+            clean_uncommitted_state || exit 1
             echo "已清理未完成安装的构建链接和临时资源。"
         else
             echo "没有本脚本的安装记录，不删除其他安装或系统文件。"
@@ -288,10 +335,13 @@ if [ "$action" = uninstall ]; then
     fi
     PROFILE="$(readlink -f "$STATE/runtime")"
     PYTHON="$PROFILE/bin/python3"
-    GI_TYPELIB_PATH="$(cat "$PROFILE/wm-gi-typelib-path")${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-    export GI_TYPELIB_PATH
     [ -x "$PYTHON" ] || { echo "测试运行时缺失，保留备份以免丢失原配置。" >&2; exit 1; }
+    if [ -f "$PROFILE/wm-gi-typelib-path" ]; then
+        GI_TYPELIB_PATH="$(cat "$PROFILE/wm-gi-typelib-path")${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+        export GI_TYPELIB_PATH
+    fi
     remember_env
+    touch "$STATE/pending-uninstall"
     stop_shell
     if ! "$PYTHON" "$ROOT/scripts/nixos-test-state.py" snapshot-current --root "$ROOT" --state "$STATE" --profile "$PROFILE"; then
         start_shell || true
@@ -301,7 +351,35 @@ if [ "$action" = uninstall ]; then
     restore_original || { echo "恢复未完成，已保留全部备份；请重新运行选项 3。" >&2; exit 1; }
     finish_cleanup
     echo "已卸载测试安装，原始桌面配置已恢复。"
+)
+
+if [ "$action" = uninstall ]; then
+    uninstall_current
     exit 0
+fi
+
+if [ -f "$STATE/original/manifest.json" ]; then
+    # Old failed first installs have a manifest and runtime, but no committed
+    # build. Old interrupted uninstalls may already have a before-uninstall
+    # snapshot. That snapshot is created only during explicit removal.
+    if [ "$clean" -eq 1 ] ||
+       { [ -f "$STATE/runtime/wm-build-token" ] && [ ! -s "$STATE/active-build" ]; } ||
+       [ -f "$STATE/pending-uninstall" ] || [ -f "$STATE/before-uninstall/manifest.json" ]; then
+        old_profile="$(readlink -f "$STATE/runtime")"
+        if [ -f "$old_profile/wm-konsole-package" ]; then with_konsole=1; fi
+        if [ -f "$old_profile/wm-dolphin-package" ]; then with_dolphin=1; fi
+        echo "正在用原始备份恢复桌面，恢复完成后执行清洁安装。"
+        uninstall_current
+        action=install
+    elif [ "$action" = auto ]; then
+        action=upgrade
+    fi
+elif [ "$action" = auto ]; then
+    action=install
+fi
+
+if [ "$action" = install ] && [ ! -f "$STATE/original/manifest.json" ] && [ -f "$STATE/owned-state" ]; then
+    clean_uncommitted_state
 fi
 
 upgrading=0
@@ -318,7 +396,7 @@ if [ "$action" = upgrade ]; then
     if [ -f "$old_profile/wm-konsole-package" ]; then with_konsole=1; fi
     if [ -f "$old_profile/wm-dolphin-package" ]; then with_dolphin=1; fi
 elif [ -f "$STATE/original/manifest.json" ]; then
-    echo "已安装测试版，请选择 2 增量升级，或 3 卸载。" >&2
+    echo "已安装测试版，请选择 2 增量升级、3 卸载或 4 清洁升级。" >&2
     exit 1
 fi
 
@@ -357,7 +435,22 @@ for cmd in nix-build nix systemctl busctl plasmashell plasma-apply-lookandfeel p
            plasma-apply-colorscheme plasma-apply-desktoptheme kwriteconfig6 kreadconfig6 kbuildsycoca6; do
     command -v "$cmd" >/dev/null || { echo "缺少当前 Plasma 系统命令：$cmd" >&2; exit 1; }
 done
-systemctl --user is-active --quiet "$SERVICE" || { echo "Plasma 桌面服务未运行。" >&2; exit 1; }
+if ! systemctl --user is-active --quiet "$SERVICE"; then
+    start_shell || { echo "Plasma 桌面服务启动失败，已停止安装。" >&2; exit 1; }
+fi
+verify_panel_layout() {
+    local id layout="$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
+    for id in org.kde.windowsmodern.startmenu org.kde.windowsmodern.systemtray \
+              org.kde.windowsmodern.icontasks org.kde.windowsmodern.digitalclock org.kde.windowsmodern.showdesktop; do
+        if ! grep -Fxq "plugin=$id" "$layout"; then
+            echo "任务栏布局缺少 $id。运行 bash install.sh auto --clean 重建主题任务栏。" >&2
+            return 1
+        fi
+    done
+}
+if [ "$upgrading" -eq 1 ]; then
+    verify_panel_layout
+fi
 konsole_version=""
 if [ "$with_konsole" -eq 1 ]; then
     command -v konsole >/dev/null || { echo "缺少系统 Konsole，无法匹配终端插件版本。" >&2; exit 1; }
@@ -595,6 +688,7 @@ rollback() {
             echo "升级回滚失败，保留原始和升级前备份：$STATE" >&2
         fi
     elif [ -f "$STATE/original/manifest.json" ]; then
+        touch "$STATE/pending-uninstall"
         restore_original && finish_cleanup || echo "自动恢复失败，备份已保留：$STATE" >&2
     else
         start_shell || true
@@ -749,11 +843,7 @@ if ! bash "$ROOT/scripts/theme/switch-mode.sh" --sync-accent; then
 fi
 
 # Do not report success with stock fallback applets or a stale C++ plugin.
-layout="$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
-for id in org.kde.windowsmodern.startmenu org.kde.windowsmodern.systemtray \
-          org.kde.windowsmodern.icontasks org.kde.windowsmodern.digitalclock org.kde.windowsmodern.showdesktop; do
-    grep -qx "plugin=$id" "$layout" || { echo "任务栏未加载 $id" >&2; false; }
-done
+verify_panel_layout
 # A filename match is NOT sufficient. Verify all mapped plugins have
 # exactly the new immutable store paths, inodes, and compiled build token.
 verified=0
@@ -782,9 +872,12 @@ if [ "$upgrading" -eq 1 ]; then
     saved="$(mktemp -d "$backups/upgrade-$(date +%Y%m%d-%H%M%S).XXXXXX")"
     cp -a "$BUILD_DIR/previous" "$BUILD_DIR/previous-env" "$BUILD_DIR/previous-runtime" "$saved/"
     echo "升级前备份：$saved"
+fi
+printf '%s\n' "$BUILD_TOKEN" > "$BUILD_DIR/active-marker"
+mv -T -- "$BUILD_DIR/active-marker" "$STATE/active-build"
+if [ "$upgrading" -eq 1 ]; then
     rm -f -- "$STATE/pending-build"
 fi
-printf '%s\n' "$BUILD_TOKEN" > "$STATE/active-build"
 trap - ERR EXIT INT TERM
 # Only after verification and backup: retire the previous build roots.
 for old_build in "$STATE"/builds/run.*; do
@@ -812,4 +905,4 @@ if [ "$with_dolphin" -eq 1 ]; then
     echo "文件管理器补丁已安装：在开始菜单搜索 Windows Modern Explorer（Windows Modern 文件资源管理器）。"
     echo "原版 Dolphin 保留。"
 fi
-echo "运行同一脚本：auto --full 一键安装或升级，uninstall 卸载恢复。"
+echo "首次安装或增量升级：auto --full。清洁安装或升级：auto --clean --full。卸载恢复：uninstall。"

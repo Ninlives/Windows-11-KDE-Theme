@@ -263,7 +263,7 @@
 
 | ID | 状态 | 任务范围 | 现有实现 / 已知能力 | 剩余工作 / 验收边界 |
 | --- | --- | --- | --- | --- |
-| V01 | I | NixOS 安装、增量更新及回滚源码路径 | 可逆安装器、ABI 匹配、身份核对与备份流程已有 | 仅指已实现路径；真实构建、升级失败及卸载恢复由维护者验收 |
+| V01 | I | NixOS 安装、增量更新及回滚源码路径 | 首次安装清理未提交的暂存目录，增量升级预检任务栏，清洁升级恢复原桌面后重装。卸载按原始清单恢复并核对，清理中断后可续办。外观脚本禁写字节码，校验报告差异路径 | 维护者已报告缺少开始菜单、外观包校验失败和启动限流阻断恢复。修订后的首次安装、增量及清洁升级、限流恢复和卸载待实机验收 |
 | V02 | P | 其他 Plasma 6 环境及 ABI 兼容 | `install.sh` / `uninstall.sh` 分阶段批处理（失败组件拒绝重置面板布局并提示 `--restore`）、`qt-plugin-dir.sh` 插件目录探测、Fedora `fix-dolphin-statusbar.sh` 补丁预检及 Konsole/Dolphin/Kvantum 显式上游版本门控均已核查 | 不同发行版 Qt/Plasma 次版本升级、X11 会话与缺省可选依赖的真实安装恢复待维护者验收 |
 | V03 | I | 完整私有包与公开包边界 | 已有资源 pin、成员/哈希检查、私有包与公开包区分、失败不发布的源码路径 | 维护者实际打包及安装验收另记；体积不是完整性依据 |
 | V04 | P | 全局源码与静态检查覆盖 | 独立静态审查已完成全仓 `source_plan`（653 项输出无漂移）、`verify-svg-aliases.py --check`（5,172 个 SVG 零未登记重复）、`popup-frames.py --check`、`window-frames.py --check`、全部跟踪 Shell 脚本 `bash -n`/`shellcheck`、全部 JSON/XML/SVG/KCFG/RC 解析、全部 `.nix` 语法解析及全部 QML `qmlformat` AST 解析；经维护者批准完成 `nix/test-runtime.nix` 全量隔离编译验证（`systemtray`、`icontasks`、`contextmenu`、`konsole-26.08.3`、`dolphin-26.08.3`、`kvantum-1.1.9` 全部通过 Qt 6.12 / Plasma 6.8.3 编译并修复 `shellshortcutrouter.cpp` `<QDBusPendingCall>` 与 `nativecontextmenu.cpp` `containment()` `const` 限定） | CI 执行与实机集成测试留待维护者批准后运行（未修改或触发任何工作流） |

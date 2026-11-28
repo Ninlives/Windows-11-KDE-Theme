@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exact-path transaction for the reversible NixOS desktop test install."""
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -40,6 +41,8 @@ def exists(path):
 
 def validate(path):
     path = Path(path).absolute()
+    if ".." in path.parts:
+        raise ValueError("Invalid backup path: " + str(path))
     # Only these two app-owned state files may be modified outside data/config.
     if path in (APP_STATE / "dolphinstaterc", APP_STATE / "konsolestaterc"):
         if APP_STATE.is_symlink():
@@ -258,21 +261,32 @@ def snapshot(backup, targets):
 
 def restore(backup):
     manifest = json.loads((backup / "manifest.json").read_text())
-    for key, label in reversed(list(manifest["entries"].items())):
+    # Validate the entire snapshot before removing or replacing any live path.
+    entries = []
+    for key, label in manifest["entries"].items():
         path = validate(key)
-        if label is None:
+        if label is not None and (not isinstance(label, str) or not label.isascii()
+                                  or not label.isdigit() or not exists(backup / "files" / label)):
+            raise ValueError("Missing or invalid backup for " + key)
+        entries.append((path, backup / "files" / label if label is not None else None))
+    parents = sorted((validate(key) for key in manifest["absent_parents"]),
+                     key=lambda path: len(path.parts), reverse=True)
+    for path, source in reversed(entries):
+        if source is None:
             remove(path)
+            if exists(path):
+                raise RuntimeError("Installed path still present after restore: " + str(path))
         else:
-            if not label.isdigit():
-                raise ValueError("Invalid backup entry")
-            replace(backup / "files" / label, path)
-    for name in sorted(manifest["absent_parents"], key=lambda s: len(Path(s).parts), reverse=True):
-        path = validate(name)
+            replace(source, path)
+            if not same_payload(source, path):
+                raise RuntimeError("Restored path differs from backup: " + str(path))
+    for path in parents:
         if path.is_dir() and not path.is_symlink():
             try:
                 path.rmdir()
-            except OSError:
-                pass
+            except OSError as error:
+                if error.errno not in (errno.ENOTEMPTY, errno.EEXIST):
+                    raise
 
 def make_staging(root, state):
     appearance = state / "staged-appearance"
@@ -348,6 +362,25 @@ def retired_global_themes():
     return [DATA / "plasma/look-and-feel/org.kde.windowsmodern.light"]
 
 
+def retired_standalone_packages():
+    # These formerly separate packages now live in the tray and stock shell
+    # overlay. Only claim real directories carrying the matching project ID.
+    retired = []
+    for kind, name in (("plasmoids", "org.kde.windowsmodern.quicksettings"),
+                       ("shells", "org.kde.windowsmodern.lockscreen")):
+        path = validate(DATA / "plasma" / kind / name)
+        metadata = path / "metadata.json"
+        if path.is_symlink() or metadata.is_symlink() or not metadata.is_file():
+            continue
+        try:
+            plugin = json.loads(metadata.read_bytes())["KPlugin"]["Id"]
+        except (ValueError, TypeError, KeyError):
+            continue
+        if plugin == name:
+            retired.append(path)
+    return retired
+
+
 def all_targets(mapping):
     return list(mapping) + compiled_overrides() + retired_global_themes() + [CONFIG / name for name in CONFIG_NAMES] + [
         DATA / "kxmlgui5/dolphin/dolphinui.rc",
@@ -364,20 +397,40 @@ def all_targets(mapping):
     ] + [DATA / "locale" / lang / "LC_MESSAGES" / (domain + ".mo")
          for lang in LANGUAGES for domain in DOMAINS]
 
-def package_digest(path):
+def package_entries(path):
     if not path.is_dir() or path.is_symlink():
-        raise RuntimeError("Expected real applet directory: " + str(path))
-    h = hashlib.sha256()
+        raise RuntimeError("Expected real package directory: " + str(path))
     for item in sorted(path.rglob("*")):
-        relative = item.relative_to(path).as_posix().encode()
+        relative = os.fsencode(item.relative_to(path))
         if item.is_symlink():
-            h.update(b"L\0" + relative + b"\0" + os.fsencode(os.readlink(item)) + b"\0")
+            entry = b"L\0" + relative + b"\0" + os.fsencode(os.readlink(item)) + b"\0"
         elif item.is_file():
-            h.update(b"F\0" + relative + b"\0")
-            h.update(hashlib.sha256(item.read_bytes()).digest())
+            entry = b"F\0" + relative + b"\0" + hashlib.sha256(item.read_bytes()).digest()
         elif item.is_dir():
-            h.update(b"D\0" + relative + b"\0")
+            entry = b"D\0" + relative + b"\0"
+        else:
+            raise RuntimeError("Unsupported package entry: " + str(item))
+        yield relative, entry
+
+
+def package_digest(path):
+    h = hashlib.sha256()
+    for _, entry in package_entries(path):
+        h.update(entry)
     return h.hexdigest()
+
+
+def verify_package(source, installed):
+    expected = dict(package_entries(source))
+    actual = dict(package_entries(installed))
+    for name in sorted(expected.keys() | actual.keys()):
+        if expected.get(name) != actual.get(name):
+            change = "changed"
+            if name not in actual:
+                change = "missing"
+            elif name not in expected:
+                change = "unexpected"
+            raise RuntimeError(f"Installed appearance package differs ({change}): {installed / os.fsdecode(name)}")
 
 
 def same_payload(src, dst):
@@ -424,8 +477,7 @@ def main():
                                  "aurorae": DATA / "aurorae/themes"})
         for kind, destination in destinations.items():
             for source in (appearance / kind).iterdir():
-                if not same_payload(source, destination / source.name):
-                    raise RuntimeError("Installed appearance package differs from staged source: " + source.name)
+                verify_package(source, destination / source.name)
         if any(exists(path) for path in retired_global_themes()):
             raise RuntimeError("Legacy global theme was not retired")
         if (args.profile / "wm-konsole-package").is_file():
@@ -467,14 +519,15 @@ def main():
         validate(dst)
         if not exists(src):
             raise RuntimeError("Missing installation input: " + str(src))
-    targets = all_targets(mapping)
+    obsolete = retired_standalone_packages() if args.upgrade_backup is None else []
+    targets = all_targets(mapping) + obsolete
     # Back up the currently active version before overwriting anything.
     # Preserve the original pre-test baseline independently for uninstall.
     if args.upgrade_backup is not None:
         previous = json.loads((backup / "manifest.json").read_text())
         snapshot(args.upgrade_backup, targets + [Path(key) for key in previous["entries"]])
     snapshot(backup, targets)
-    for path in compiled_overrides() + retired_global_themes():
+    for path in compiled_overrides() + retired_global_themes() + obsolete:
         remove(validate(path))
     # Make writable local copies of file-level configuration symlinks. The
     # original link is restored on uninstall; no Nix configuration is edited.

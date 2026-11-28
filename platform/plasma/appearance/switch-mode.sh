@@ -73,7 +73,7 @@ if [ "$1" = --status-json ]; then
     python="${XDG_STATE_HOME:-$HOME/.local/state}/windows-modern-nixos-test/runtime/bin/python3"
     [ -x "$python" ] || python="$(command -v python3 || true)"
     [ -x "$python" ] || fail "Python 3 is unavailable for appearance status."
-    exec "$python" -I "$(dirname -- "${BASH_SOURCE[0]}")/accent-control.py" --status-json
+    exec "$python" -I -B "$(dirname -- "${BASH_SOURCE[0]}")/accent-control.py" --status-json
 fi
 if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ]; then
     command -v flock >/dev/null || fail "Missing command: flock"
@@ -149,7 +149,7 @@ sync_mode_accent() {
     selection="$(read_key kdeglobals Colors:Selection BackgroundNormal)"
     [ "$selection" != "$missing" ] || { echo "Missing effective KDE selection color." >&2; return 1; }
     python="$(accent_python)" || return 1
-    result="$("$python" -I "$(dirname -- "${BASH_SOURCE[0]}")/sync-accent.py" "$kvdir" "$current_mode" "$selection")" || return 1
+    result="$("$python" -I -B "$(dirname -- "${BASH_SOURCE[0]}")/sync-accent.py" "$kvdir" "$current_mode" "$selection")" || return 1
     printf '%s\n' "$result"
 }
 
@@ -163,7 +163,7 @@ sync_renderer_accent() {
     fi
     guard_config kdeglobals
     python="$(accent_python)" || return 1
-    result="$("$python" -I "$(dirname -- "${BASH_SOURCE[0]}")/accent-control.py" "$current_mode" "$action" -- "$@")" || return $?
+    result="$("$python" -I -B "$(dirname -- "${BASH_SOURCE[0]}")/accent-control.py" "$current_mode" "$action" -- "$@")" || return $?
     case "$result" in
         native) sync_mode_accent "$current_mode" ;;
         changed|unchanged) printf '%s\n' "$result" ;;
@@ -232,7 +232,7 @@ sync_material() {
         [ ! -e "$HOME/.local/share/windows-modern/transparency-off" ] &&
         [ ! -L "$HOME/.local/share/windows-modern/transparency-off" ] || return 0
     python="$(accent_python)" || return 1
-    result="$("$python" -I "$(dirname -- "${BASH_SOURCE[0]}")/window-frames.py" --sync-live "$current_mode")" || return $?
+    result="$("$python" -I -B "$(dirname -- "${BASH_SOURCE[0]}")/window-frames.py" --sync-live "$current_mode")" || return $?
     case "$result" in
         changed)
             # Do not restart KWin or applications. Same-mode reload is best effort.
@@ -250,7 +250,7 @@ publish_kvantum_reload() {
     local python
     [ -f "$config/Kvantum/Windows-modern/accent-bindings.json" ] || return 0
     python="$(accent_python)" || return 1
-    "$python" -I "$(dirname -- "${BASH_SOURCE[0]}")/sync-accent.py" \
+    "$python" -I -B "$(dirname -- "${BASH_SOURCE[0]}")/sync-accent.py" \
         --publish-kvantum-reload "$config/Kvantum/Windows-modern" >/dev/null
 }
 

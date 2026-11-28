@@ -26,20 +26,20 @@ class Recovery(unittest.TestCase):
     def test_failed_start_is_not_masked_by_existing_bus(self):
         lines = self.shell(["start_shell"], """
 SERVICE=plasma-plasmashell.service
-systemctl() { echo start; return 1; }
+systemctl() { echo "$2"; [[ "$2" == reset-failed ]]; }
 wait_shell() { echo stale-bus; return 0; }
 if start_shell; then echo unexpected-success; else echo failure; fi
 """)
-        self.assertEqual(lines, ["start", "failure"])
+        self.assertEqual(lines, ["reset-failed", "start", "failure"])
 
     def test_successful_start_waits_for_service(self):
         lines = self.shell(["start_shell"], """
 SERVICE=plasma-plasmashell.service
-systemctl() { echo start; }
+systemctl() { echo "$2"; }
 wait_shell() { echo wait; return 0; }
 if start_shell; then echo success; fi
 """)
-        self.assertEqual(lines, ["start", "wait", "success"])
+        self.assertEqual(lines, ["reset-failed", "start", "wait", "success"])
 
     def test_restore_env_preserves_failure_and_attempts_all_keys(self):
         with tempfile.TemporaryDirectory() as tmp:
