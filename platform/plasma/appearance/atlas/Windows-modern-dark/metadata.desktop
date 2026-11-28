@@ -13,10 +13,10 @@ X-KDE-PluginInfo-License=GPL-3.0-only
 X-KDE-PluginInfo-EnabledByDefault=true
 
 [ContrastEffect]
-enabled=false
-contrast=0.2
-intensity=0.4
-saturation=1.7
+enabled=true
+contrast=1.1
+intensity=1.0
+saturation=1.5
 
 [AdaptiveTransparency]
 enabled=true

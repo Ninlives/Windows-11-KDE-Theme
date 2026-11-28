@@ -25,12 +25,33 @@ fi
 
 BACKUP_DIR="$HOME/.local/share/windows-modern/backup"
 FONT_DIR="$HOME/.local/share/fonts/selawik"
+LOCAL_26H2_FONT_DIR="$HOME/.local/share/fonts/windows-modern-26h2"
 ALIAS="$HOME/.config/fontconfig/conf.d/60-windows-modern-segoe.conf"
 SELAWIK_URL="https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip"
 SELAWIK_SHA256="3f62c51e05e3b5a1e6241cf92a371f0be2ea1183aa87b30718bbd40832a8d423"
 ensure_dir "$BACKUP_DIR"
 
 has_font() { [ -n "$(fc-list "$1" family)" ]; }
+
+# Import local user-extracted Windows 11 26H2 UI & terminal fonts when present.
+LOCAL_26H2_SRC="${WM_26H2_SOURCE:-$SRC_DIR/26H2}"
+if [ -d "$LOCAL_26H2_SRC/Windows/Fonts" ]; then
+    ensure_dir "$LOCAL_26H2_FONT_DIR"
+    copied_26h2_fonts=0
+    for f in "$LOCAL_26H2_SRC/Windows/Fonts"/segoeui*.ttf \
+             "$LOCAL_26H2_SRC/Windows/Fonts"/Seguivf.ttf \
+             "$LOCAL_26H2_SRC/Windows/Fonts"/consola*.ttf \
+             "$LOCAL_26H2_SRC/Program Files/WindowsApps"/Microsoft.WindowsTerminal_*/CascadiaMono*.ttf \
+             "$LOCAL_26H2_SRC/Program Files/WindowsApps"/Microsoft.WindowsTerminal_*/CascadiaCode*.ttf; do
+        [ -f "$f" ] && [ ! -L "$f" ] || continue
+        cp -f "$f" "$LOCAL_26H2_FONT_DIR/"
+        copied_26h2_fonts=1
+    done
+    if [ "$copied_26h2_fonts" -eq 1 ]; then
+        fc-cache -f "$LOCAL_26H2_FONT_DIR" &>/dev/null || true
+        step "Imported local Windows 11 26H2 fonts (Segoe UI / Cascadia Mono / Consolas)"
+    fi
+fi
 
 # Set a kdeglobals font key, once backing up the previous value, but only
 # when the current family is one of the given distro defaults.
@@ -56,6 +77,8 @@ info "Fonts..."
 # ── UI font: Segoe UI, or Selawik standing in for it ──
 if has_font "Segoe UI"; then
     step "Segoe UI is installed"
+    rm -f "$ALIAS"
+    set_font_if_default font "Segoe UI,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" "Noto Sans" "Cantarell" "DejaVu Sans" "Selawik"
 else
     if ! has_font "Selawik"; then
         step "Segoe UI is not installed: fetching Selawik (Microsoft, OFL)"

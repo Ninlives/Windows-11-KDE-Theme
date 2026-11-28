@@ -7,23 +7,23 @@
     <linearGradient id="shade-right" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="0.55" stop-color="#000000" stop-opacity="0.08"/><stop offset="1" stop-color="#000000" stop-opacity="0.24"/></linearGradient>
     <radialGradient id="shade-corner" cx="1" cy="1" r="1"><stop offset="0" stop-color="#000000" stop-opacity="0.24"/><stop offset="0.4" stop-color="#000000" stop-opacity="0.20"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
   </defs>
-  <g id="topleft" transform="translate(4 4)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="1"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
+  <g id="topleft" transform="translate(4 4)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="0.88"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
   <g id="mask-topleft" transform="translate(80 0) translate(4 4)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#000000"/></g>
-  <g id="topright" transform="translate(60 4) scale(-1 1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="1"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
+  <g id="topright" transform="translate(60 4) scale(-1 1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="0.88"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
   <g id="mask-topright" transform="translate(80 0) translate(60 4) scale(-1 1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#000000"/></g>
-  <g id="bottomleft" transform="translate(4 60) scale(1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="1"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
+  <g id="bottomleft" transform="translate(4 60) scale(1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="0.88"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
   <g id="mask-bottomleft" transform="translate(80 0) translate(4 60) scale(1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#000000"/></g>
-  <g id="bottomright" transform="translate(60 60) scale(-1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="1"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
+  <g id="bottomright" transform="translate(60 60) scale(-1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#2C2C2C" fill-opacity="0.88"/><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 1 A 3 3 0 0 0 1 4 Z" fill="#3F3F3F"/></g>
   <g id="mask-bottomright" transform="translate(80 0) translate(60 60) scale(-1 -1)"><path d="M 0 4 A 4 4 0 0 1 4 0 L 4 4 Z" fill="#000000"/></g>
-  <g id="top" transform="translate(8 4)"><rect width="48" height="4" fill="#2C2C2C" fill-opacity="1"/><rect width="48" height="1" fill="#3F3F3F"/></g>
+  <g id="top" transform="translate(8 4)"><rect width="48" height="4" fill="#2C2C2C" fill-opacity="0.88"/><rect width="48" height="1" fill="#3F3F3F"/></g>
   <g id="mask-top" transform="translate(80 0) translate(8 4)"><rect width="48" height="4" fill="#000000"/></g>
-  <g id="bottom" transform="translate(8 56)"><rect width="48" height="4" fill="#2C2C2C" fill-opacity="1"/><rect y="3" width="48" height="1" fill="#3F3F3F"/></g>
+  <g id="bottom" transform="translate(8 56)"><rect width="48" height="4" fill="#2C2C2C" fill-opacity="0.88"/><rect y="3" width="48" height="1" fill="#3F3F3F"/></g>
   <g id="mask-bottom" transform="translate(80 0) translate(8 56)"><rect width="48" height="4" fill="#000000"/></g>
-  <g id="left" transform="translate(4 8)"><rect width="4" height="48" fill="#2C2C2C" fill-opacity="1"/><rect width="1" height="48" fill="#3F3F3F"/></g>
+  <g id="left" transform="translate(4 8)"><rect width="4" height="48" fill="#2C2C2C" fill-opacity="0.88"/><rect width="1" height="48" fill="#3F3F3F"/></g>
   <g id="mask-left" transform="translate(80 0) translate(4 8)"><rect width="4" height="48" fill="#000000"/></g>
-  <g id="right" transform="translate(56 8)"><rect width="4" height="48" fill="#2C2C2C" fill-opacity="1"/><rect x="3" width="1" height="48" fill="#3F3F3F"/></g>
+  <g id="right" transform="translate(56 8)"><rect width="4" height="48" fill="#2C2C2C" fill-opacity="0.88"/><rect x="3" width="1" height="48" fill="#3F3F3F"/></g>
   <g id="mask-right" transform="translate(80 0) translate(56 8)"><rect width="4" height="48" fill="#000000"/></g>
-  <g id="center" transform="translate(8 8)"><rect width="48" height="48" fill="#2C2C2C" fill-opacity="1"/></g>
+  <g id="center" transform="translate(8 8)"><rect width="48" height="48" fill="#2C2C2C" fill-opacity="0.88"/></g>
   <g id="mask-center" transform="translate(80 0) translate(8 8)"><rect width="48" height="48" fill="#000000"/></g>
   <rect id="shadow-top" x="16" y="84" width="48" height="12" fill="url(#shade-top)"/>
   <rect id="shadow-bottom" x="16" y="152" width="48" height="12" fill="url(#shade-bottom)"/>

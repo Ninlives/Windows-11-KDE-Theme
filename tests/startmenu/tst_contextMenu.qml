@@ -4,6 +4,7 @@ import QtTest
 import "../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components" as Start
 import "../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/code/startMenuMetrics.js" as Metrics
 import "../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/code/controlMetrics.js" as ControlMetrics
+import "../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/code/tools.js" as Tools
 
 Item {
     id: host
@@ -101,6 +102,31 @@ Item {
             mouseClick(row, row.width / 2, row.height / 2);
             tryCompare(invoked, "count", 1);
             tryCompare(menu, "opened", false);
+        }
+        function test_kickerActionIconRoleMapping() {
+            compare(Tools.actionIconRole({actionId: "_kicker_favorite_remove", icon: "bookmark-remove"}), "window-unpin-symbolic");
+            compare(Tools.actionIconRole({actionId: "_kicker_favorite_add", icon: "bookmark-new"}), "window-pin-symbolic");
+            compare(Tools.actionIconRole({actionId: "addToTaskManager"}), "window-pin-symbolic");
+            compare(Tools.actionIconRole({actionId: "editApplication"}), "document-edit-symbolic");
+            compare(Tools.actionIconRole({actionId: "manageApplication"}), "edit-delete-symbolic");
+            compare(Tools.actionIconRole({actionId: "_kicker_forgetRecentDocuments"}), "list-remove-symbolic");
+            compare(Tools.actionIconRole({actionId: "_kicker_jumpListAction", icon: "krunner"}), "search-symbolic");
+            compare(Tools.actionIconRole({actionId: "_kicker_recentDocument", icon: "image-x-generic"}), "");
+
+            menu.open([
+                {text: "KRunner Settings", actionId: "_kicker_jumpListAction", icon: "krunner"},
+                {text: "Bloom.jpg", actionId: "_kicker_recentDocument", icon: "image-x-generic"},
+                {text: "Unpin", actionId: "_kicker_favorite_remove"}
+            ], 12, 12, {});
+            const popup = findChild(menu, "wmStartContextPopup");
+            tryCompare(popup, "opened", true);
+            const jumpRow = popup.contentItem.itemAtIndex(0);
+            const docRow = popup.contentItem.itemAtIndex(1);
+            const unpinRow = popup.contentItem.itemAtIndex(2);
+            compare(findChild(jumpRow, "wmStartActionGlyph").roleName, "search-symbolic");
+            compare(findChild(docRow, "wmStartRecentDocumentIcon").visible, true);
+            compare(findChild(unpinRow, "wmStartActionGlyph").roleName, "window-unpin-symbolic");
+            menu.close();
         }
     }
 }

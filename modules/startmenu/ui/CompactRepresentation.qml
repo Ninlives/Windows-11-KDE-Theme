@@ -7,6 +7,7 @@
  ***************************************************************************/
 
 import QtQuick
+import "components"
 import "taskbarGeometry.js" as TaskbarGeometry
 
 import org.kde.plasma.plasmoid
@@ -30,17 +31,47 @@ Item {
     property var launcherFavorites: null
     property MenuRepresentation dashWindow: null
     property real logoScale: 1
-    // Pointer release already owns its rebound. Keyboard and accessibility
-    // activation synthesize a single press/release cycle instead.
+
+    // Defer popup mapping/unmapping by a few VSync frames on Meta/keyboard
+    // activation so the taskbar panel commits the inward press animation
+    // before synchronous Wayland popup surface setup runs on the GUI thread.
+    Timer {
+        id: keyboardToggleTimer
+        interval: 55
+        repeat: false
+        onTriggered: {
+            if (root.dashWindow)
+                root.dashWindow.toggleMenu();
+        }
+    }
+
+    // Pointer release already owns its rebound. Keyboard, Meta-key and
+    // accessibility activation synthesize a crisp press/rebound cycle.
     function activateStart(pointerActivation = false) {
         if (!dashWindow) return;
-        if (!pointerActivation) {
+        if (pointerActivation) {
+            if (keyboardToggleTimer.running)
+                keyboardToggleTimer.stop();
+            dashWindow.toggleMenu();
+            return;
+        }
+        if (Kirigami.Units.shortDuration <= 0) {
+            dashWindow.toggleMenu();
+            return;
+        }
+        if (keyboardToggleTimer.running) {
+            keyboardToggleTimer.stop();
+            dashWindow.toggleMenu();
+        }
+        if (root.useDefaultLogo) {
+            startLogo.triggerKeyPulse();
+        } else {
             pressMotion.stop();
             releaseMotion.stop();
             settleMotion.stop();
             keyboardMotion.restart();
         }
-        dashWindow.toggleMenu();
+        keyboardToggleTimer.restart();
     }
     NumberAnimation {
         id: pressMotion
@@ -138,17 +169,25 @@ Item {
         visible: root.inPanel && (mouseArea.containsMouse || root.activeFocus || (root.dashWindow?.menuShown ?? false))
     }
 
+    StartLogoIcon {
+        id: startLogo
+        anchors.centerIn: parent
+        width: root.startIconSize
+        height: root.startIconSize
+        visible: root.useDefaultLogo
+        hovered: mouseArea.containsMouse
+        menuOpen: root.dashWindow?.menuShown ?? false
+    }
+
     Kirigami.Icon {
         id: buttonIcon
 
         anchors.centerIn: parent
         width: root.startIconSize
         height: root.startIconSize
+        visible: !root.useDefaultLogo
         roundToIconSize: false
-        source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage
-            : (root.useDefaultLogo ? Qt.resolvedUrl("start-logo.svg") : Plasmoid.configuration.icon)
-        // Windows 11 does not lighten the logo on hover (the tile shows it);
-        // pressing shrinks it slightly, like the other taskbar buttons.
+        source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
         active: false
         scale: root.logoScale
         smooth: true
@@ -161,20 +200,33 @@ Item {
         hoverEnabled: true
 
         onPressed: {
-            keyboardMotion.stop();
-            settleMotion.stop();
-            releaseMotion.stop();
-            pressMotion.restart();
+            if (root.useDefaultLogo) {
+                startLogo.beginPress();
+            } else {
+                keyboardMotion.stop();
+                settleMotion.stop();
+                releaseMotion.stop();
+                pressMotion.restart();
+            }
         }
         onCanceled: {
-            pressMotion.stop();
-            releaseMotion.stop();
-            settleMotion.restart();
+            if (root.useDefaultLogo) {
+                startLogo.cancelPress();
+            } else {
+                pressMotion.stop();
+                releaseMotion.stop();
+                settleMotion.restart();
+            }
         }
         onReleased: {
-            pressMotion.stop();
-            if (containsMouse) releaseMotion.restart();
-            else settleMotion.restart();
+            if (root.useDefaultLogo) {
+                if (containsMouse) startLogo.releaseWithSpring();
+                else startLogo.cancelPress();
+            } else {
+                pressMotion.stop();
+                if (containsMouse) releaseMotion.restart();
+                else settleMotion.restart();
+            }
         }
         onClicked: root.activateStart(true)
 

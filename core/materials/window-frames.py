@@ -176,7 +176,7 @@ def render(mode, active_color=None):
 
 def tint_color(mode, mean):
     base = int(BASE_COLORS[mode][1:3], 16)
-    weight = 0.10 if mode == "dark" else 0.06
+    weight = 0.18 if mode == "dark" else 0.11
     values = [round(base * (1 - weight) + value * weight) for value in mean]
     return "#" + "".join(f"{value:02X}" for value in values)
 

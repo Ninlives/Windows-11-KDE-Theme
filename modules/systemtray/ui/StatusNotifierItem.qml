@@ -33,7 +33,7 @@ AbstractItem {
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
         font.family: Kirigami.Theme.defaultFont.family
-        font.pixelSize: Math.min(16, taskIcon.iconContainer.height)
+        font.pixelSize: Math.max(10, Math.min(13, taskIcon.iconContainer.height - 2))
     }
 
     Kirigami.Icon {

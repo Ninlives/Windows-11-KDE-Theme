@@ -69,12 +69,12 @@ function createFavoriteActions(i18n, favoriteModel, favoriteId) {
 
         if (favoriteModel.isFavorite(favoriteId)) {
             action.text = i18n("Remove from Favorites");
-            action.icon = "bookmark-remove";
+            action.icon = "window-unpin-symbolic";
             action.actionId = "_kicker_favorite_remove";
         } else if (favoriteModel.maxFavorites === -1
                    || favoriteModel.count < favoriteModel.maxFavorites) {
             action.text = i18n("Add to Favorites");
-            action.icon = "bookmark-new";
+            action.icon = "window-pin-symbolic";
             action.actionId = "_kicker_favorite_add";
         } else {
             return null;
@@ -136,9 +136,68 @@ function createFavoriteActions(i18n, favoriteModel, favoriteId) {
 
     return [{
         text: i18n("Show in Favorites"),
-        icon: "favorite",
+        icon: "window-pin-symbolic",
         subActions: actions
     }];
+}
+
+// Map Kicker/Start context-menu action identities and known KCM jump-list
+// icon names to imported Windows 11 Segoe Fluent native glyph roles.
+function actionIconRole(action) {
+    if (!action || action.type === "separator")
+        return "";
+    if (action.checkable)
+        return action.checked ? "emblem-ok-symbolic" : "";
+
+    const actionId = typeof action.actionId === "string" ? action.actionId : "";
+    switch (actionId) {
+    case "_kicker_favorite_remove":
+        return "window-unpin-symbolic";
+    case "_kicker_favorite_add":
+    case "addToTaskManager":
+        return "window-pin-symbolic";
+    case "addToDesktop":
+    case "addToPanel":
+        return "list-add-symbolic";
+    case "editApplication":
+        return "document-edit-symbolic";
+    case "manageApplication":
+        return "edit-delete-symbolic";
+    case "_kicker_forgetRecentDocuments":
+    case "forget":
+    case "forgetAll":
+        return "list-remove-symbolic";
+    case "_kicker_fileItem_openWith":
+        return "document-open-symbolic";
+    case "_kicker_fileItem_properties":
+        return "help-about-symbolic";
+    case "hideApplication":
+        return "view-hidden-symbolic";
+    case "unhideSiblingApplications":
+    case "unhideChildApplications":
+        return "view-visible-symbolic";
+    case "_kicker_recentDocument":
+        return "";
+    default:
+        break;
+    }
+
+    const rawIcon = typeof action.icon === "string"
+        ? action.icon
+        : (typeof action.iconName === "string" ? action.iconName : "");
+    if (!rawIcon) {
+        if (actionId === "_kicker_jumpListAction")
+            return "configure-symbolic";
+        return "";
+    }
+    const clean = rawIcon.trim().replace(/\.svg$/i, "").replace(/^.*\//, "");
+    if (clean === "krunner" || clean === "org.kde.krunner" || clean === "plasma-search")
+        return "search-symbolic";
+    if (clean === "bookmark-remove")
+        return "window-unpin-symbolic";
+    if (clean === "bookmark-new" || clean === "favorite")
+        return "window-pin-symbolic";
+    return rawIcon;
 }
 
 function triggerAction(model, index, actionId, actionArgument) {

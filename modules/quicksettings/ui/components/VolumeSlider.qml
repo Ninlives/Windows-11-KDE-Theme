@@ -11,10 +11,10 @@ Lib.Slider {
 
     Volume.OutputSink { id: output }
     readonly property var sink: output.sink
-    readonly property bool sinkAvailable: output.available
+    readonly property bool sinkAvailable: output.available && !!sink
 
     sliderAccessibleName: i18n("Volume")
-    iconSource: Funcs.volIconName(sinkAvailable ? sink.volume : 0, sinkAvailable ? sink.muted : true)
+    iconSource: Funcs.volIconName(sinkAvailable ? (sink.volume ?? 0) : 0, sinkAvailable ? !!sink.muted : true)
     showArrow: true
     soundOutputDetails: true
     detailsAccessibleName: i18n("Sound output")
@@ -26,7 +26,7 @@ Lib.Slider {
     trackEnabled: sinkAvailable
     from: 0
     to: maxVol
-    value: sinkAvailable ? sink.volume : 0
+    value: sinkAvailable ? (sink.volume ?? 0) : 0
     stepSize: Math.round(maxVol / 100)
 
     onMoved: function (v) {

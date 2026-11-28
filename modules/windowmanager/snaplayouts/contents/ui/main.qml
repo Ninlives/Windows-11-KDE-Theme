@@ -37,6 +37,7 @@ Item {
             return;
         }
         win.interactiveMoveResizeStarted.connect(() => {
+            if (!root) return;
             root.hideSnapAssist();
             root.hideCaptionPicker();
             captionRequest.win = null;
@@ -46,11 +47,13 @@ Item {
                 root.movingWindow = win;
         });
         win.interactiveMoveResizeStepped.connect(() => {
+            if (!root) return;
             if (root.movingWindow === win) {
                 root.update(win);
             }
         });
         win.interactiveMoveResizeFinished.connect(() => {
+            if (!root) return;
             if (root.movingWindow === win) {
                 root.finish(win);
             }
@@ -164,7 +167,7 @@ Item {
         const name = String(win.resourceClass).toLowerCase();
         const desktop = String(win.desktopFileName).toLowerCase();
         return name === "konsole" || name === "org.kde.konsole"
-            || desktop === "org.kde.konsole";
+            || desktop === "org.kde.konsole" || desktop === "windowsmodern-konsole";
     }
 
     function hideCaptionPicker() {

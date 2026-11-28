@@ -34,7 +34,9 @@ APP_IDS = ("org.kde.windowsmodern.startmenu", "org.kde.windowsmodern.showdesktop
            "org.kde.windowsmodern.digitalclock", "org.kde.windowsmodern.search",
            "org.kde.windowsmodern.taskview")
 KONSOLE_LAUNCHER = "windowsmodern-konsole.desktop"
+KONSOLE_SYSTEM_LAUNCHER = "org.kde.konsole.desktop"
 DOLPHIN_LAUNCHER = "windowsmodern-dolphin.desktop"
+DOLPHIN_SYSTEM_LAUNCHER = "org.kde.dolphin.desktop"
 
 def exists(path):
     return path.exists() or path.is_symlink()
@@ -129,6 +131,46 @@ def atomic_json(path, data):
         name = out.name
     os.replace(name, path)
 
+def rewrite_desktop_launcher(source, destination, executable_path):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for line in source.read_text(encoding="utf-8").splitlines():
+        if line.startswith("Exec="):
+            _, command = line.split("=", 1)
+            args = shlex.split(command)
+            suffix = command[len(args[0]):] if args else ""
+            line = f"Exec={executable_path}{suffix}"
+        elif line.startswith("TryExec="):
+            line = f"TryExec={executable_path}"
+        elif line == "DBusActivatable=true":
+            line = "DBusActivatable=false"
+        lines.append(line)
+    destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def stage_local_26h2_fonts(root, state):
+    fonts_out = state / "staged-fonts-26h2"
+    remove(fonts_out)
+    candidate = Path(os.environ.get("WM_26H2_SOURCE", str(root / "26H2")))
+    win_fonts = candidate / "Windows/Fonts"
+    if not win_fonts.is_dir():
+        return
+    selected = []
+    for pattern in ("segoeui*.ttf", "Seguivf.ttf", "consola*.ttf"):
+        selected.extend(sorted(win_fonts.glob(pattern)))
+    win_apps = candidate / "Program Files/WindowsApps"
+    if win_apps.is_dir():
+        for term_dir in sorted(win_apps.glob("Microsoft.WindowsTerminal_*")):
+            for pattern in ("CascadiaMono*.ttf", "CascadiaCode*.ttf"):
+                selected.extend(sorted(term_dir.glob(pattern)))
+    if not selected:
+        return
+    fonts_out.mkdir(parents=True, exist_ok=True)
+    for src in selected:
+        if src.is_file() and not src.is_symlink():
+            shutil.copy2(src, fonts_out / src.name)
+
+
 def plan(root, state, profile):
     native = state / "native"
     result = {}
@@ -158,6 +200,8 @@ def plan(root, state, profile):
         result[DATA / "icons/Windows-Modern-26H2"] = state / "cursors/Windows-Modern-26H2"
     if (state / "shell-assets/manifest.json").is_file():
         result[DATA / "windows-modern/shell-assets"] = state / "shell-assets"
+    if (state / "staged-fonts-26h2").is_dir() and any((state / "staged-fonts-26h2").glob("*.ttf")):
+        result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
     result[DATA / "plasma/shells/org.kde.plasma.desktop"] = state / "staged-shell"
     result[DATA / "applications/windowsmodern-screenshot.desktop"] = root / "config/applications/windowsmodern-screenshot.desktop"
     for name in ("org.kde.haruna.desktop", "org.kde.kwrite.desktop", "io.missioncenter.MissionCenter.desktop"):
@@ -207,6 +251,12 @@ def plan(root, state, profile):
         )
         # The regular snapshot/restore transaction owns this exact new entry.
         result[DATA / "applications" / KONSOLE_LAUNCHER] = launcher
+        konsole_pkg = Path((profile / "wm-konsole-package").read_text(encoding="utf-8").strip())
+        stock_konsole_desktop = konsole_pkg / "share/applications" / KONSOLE_SYSTEM_LAUNCHER
+        if stock_konsole_desktop.is_file():
+            sys_launcher = state / "staged-launchers" / KONSOLE_SYSTEM_LAUNCHER
+            rewrite_desktop_launcher(stock_konsole_desktop, sys_launcher, command)
+            result[DATA / "applications" / KONSOLE_SYSTEM_LAUNCHER] = sys_launcher
     if (profile / "wm-dolphin-package").is_file():
         binary = profile / "bin/windows-modern-dolphin"
         if not binary.is_file() or not os.access(binary, os.X_OK):
@@ -230,6 +280,12 @@ def plan(root, state, profile):
             encoding="utf-8",
         )
         result[DATA / "applications" / DOLPHIN_LAUNCHER] = launcher
+        dolphin_pkg = Path((profile / "wm-dolphin-package").read_text(encoding="utf-8").strip())
+        stock_dolphin_desktop = dolphin_pkg / "share/applications" / DOLPHIN_SYSTEM_LAUNCHER
+        if stock_dolphin_desktop.is_file():
+            sys_launcher = state / "staged-launchers" / DOLPHIN_SYSTEM_LAUNCHER
+            rewrite_desktop_launcher(stock_dolphin_desktop, sys_launcher, command)
+            result[DATA / "applications" / DOLPHIN_SYSTEM_LAUNCHER] = sys_launcher
     return result
 
 def snapshot(backup, targets):
@@ -345,6 +401,7 @@ def make_staging(root, state):
     lock = shell / "contents/lockscreen"
     shutil.copytree(root / "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen", lock)
     make_writable(lock, files=True)
+    stage_local_26h2_fonts(root, state)
     # Keep the shipped sign-in portrait, not the unrelated account-control icon.
 
 COMPILED_IDS = ("org.kde.windowsmodern.systemtray", "org.kde.windowsmodern.icontasks")
@@ -391,6 +448,9 @@ def all_targets(mapping):
         DATA / "konsole/WindowsModern.profile",
         DATA / "konsole/WindowsModern-tabs.css",
         DATA / "icons/Windows-Modern-26H2",
+        DATA / "fonts/windows-modern-26h2",
+        DATA / "applications" / KONSOLE_SYSTEM_LAUNCHER,
+        DATA / "applications" / DOLPHIN_SYSTEM_LAUNCHER,
         DATA / "windows-modern/shell-assets",
         DATA / "windows-modern/backup/app-appearance.json",
         DATA / "windows-modern/transparency-off",

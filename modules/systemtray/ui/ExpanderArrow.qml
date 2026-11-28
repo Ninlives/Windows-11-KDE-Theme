@@ -20,6 +20,7 @@ PlasmaCore.ToolTipArea {
     id: tooltip
 
     required property SystemTrayState trayState
+    active: !tooltip.trayState.overflowOpen
     signal resetHiddenSelectionRequested()
 
     readonly property int arrowAnimationDuration: Kirigami.Units.shortDuration > 0

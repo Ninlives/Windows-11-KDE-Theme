@@ -36,7 +36,7 @@ Item {
     // Never derive the window's initial size from an effectively hidden
     // QQuickLayout. The native popup is sized before the window is mapped.
     readonly property bool overflowHome: trayState.overflowMode && !trayState.activeApplet
-    readonly property rect screenRect: Plasmoid.screenGeometry
+    readonly property rect screenRect: Plasmoid.screenGeometry || Qt.rect(0, 0, 0, 0)
     readonly property int availableWidth: PopupGeometry.availableExtent(screenRect.width,
         trayRoot.vertical ? trayRoot.panelExtent : 0, 24, 720)
     readonly property int availableHeight: PopupGeometry.availableExtent(screenRect.height,
@@ -47,9 +47,9 @@ Item {
         availableWidth / (quickHome || quickDetail ? TrayMetrics.quickPanelWidth : TrayMetrics.standardFlyoutWidth),
         availableHeight / TrayMetrics.quickDetailMinimumHeight))
     readonly property bool quickHome: !trayState.activeApplet && !trayState.overflowMode
-    // One rounded settings card for home and all themed detail pages. Never
-    // switch between KSVG frame insets and our card when navigating.
-    readonly property bool customCard: quickHome || themedActive
+    // One rounded settings card for home, overflow and all themed detail pages.
+    // Never switch between KSVG frame insets and our card when navigating.
+    readonly property bool customCard: quickHome || themedActive || overflowHome
     readonly property bool quickDetail: themedActive && trayState.quickSettingsRoute
     readonly property int frameWidth: customCard ? 0 : Math.round(popupDialog.margins.left + popupDialog.margins.right)
     readonly property int frameHeight: customCard ? 0 : Math.round(popupDialog.margins.top + popupDialog.margins.bottom)

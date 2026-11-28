@@ -36,8 +36,10 @@ MouseArea {
 
     required property var plasmoidItem
 
-    readonly property real panelHeight: parent ? parent.height : height
     readonly property var panelWindow: main.Window.window
+    readonly property real panelHeight: parent && parent.height > 0
+        ? parent.height
+        : (panelWindow && panelWindow.height > 0 ? panelWindow.height : 48)
     readonly property rect panelGeometry: panelWindow
         ? Qt.rect(panelWindow.x, panelWindow.y, panelWindow.width, panelWindow.height) : Qt.rect(0, 0, 0, 0)
     onPanelGeometryChanged: if (clockDialog && clockDialog.visible) clockDialog.visible = false
@@ -88,7 +90,8 @@ MouseArea {
             if (!clockDialog.visible) return;
             const a = main.mapToGlobal(0, 0);
             const panel = main.panelGeometry;
-            const screen = Plasmoid.screenGeometry;
+            const screen = Plasmoid.screenGeometry || Qt.rect(0, 0, 0, 0);
+            if (screen.width <= 0 || screen.height <= 0) return;
             const x = clockDialog.x, y = clockDialog.y;
             const w = clockDialog.width, h = clockDialog.height;
             const location = Plasmoid.location;
@@ -183,9 +186,9 @@ MouseArea {
 
     // The panel sizes applets from their Layout hints; without them the
     // clock got a square cell and a full-year date overflowed it.
-    readonly property int leadingInset: 4
-    readonly property int trailingInset: showBell ? 0 : Kirigami.Units.smallSpacing
-    readonly property int bellCellWidth: 24
+    readonly property int leadingInset: 6
+    readonly property int trailingInset: showBell ? 2 : Kirigami.Units.smallSpacing
+    readonly property int bellCellWidth: 28
     readonly property int bellIconSize: Math.max(1, Math.min(16, Math.floor(panelHeight)))
     implicitWidth: panelContent.implicitWidth + leadingInset + trailingInset
     implicitHeight: panelHeight
@@ -311,7 +314,7 @@ MouseArea {
         anchors.fill: parent
         anchors.leftMargin: main.leadingInset
         anchors.rightMargin: main.trailingInset
-        spacing: 4
+        spacing: 8
 
         ColumnLayout {
             id: contentLayout

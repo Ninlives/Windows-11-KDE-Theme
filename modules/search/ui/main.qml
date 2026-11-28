@@ -90,8 +90,9 @@ PlasmoidItem {
 
             property Connections actionEvents: Connections {
                 target: watcher.action
+                ignoreUnknownSignals: true
                 function onEnabledChanged() { Qt.callLater(root.refreshSearchState); }
-                function onDestroyed() { Qt.callLater(root.refreshSearchState); }
+                function onDestroyedChanged() { Qt.callLater(root.refreshSearchState); }
             }
 
             Component.onCompleted: refresh()

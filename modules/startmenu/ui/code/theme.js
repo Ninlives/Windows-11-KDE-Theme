@@ -46,6 +46,6 @@ var opacityHidden = 0.0;
 
 // Use the same neutral surfaces as the shell popup frames.
 function isDark(color) { return ColorType.isDark(color); }
-function menuSurface(bg) { return isDark(bg) ? "#2C2C2C" : "#F9F9F9"; }
+function menuSurface(bg) { return isDark(bg) ? "#EE282828" : "#F2F9F9F9"; }
 function menuBorder(bg) { return ColorType.cardBorder(isDark(bg)); }
 

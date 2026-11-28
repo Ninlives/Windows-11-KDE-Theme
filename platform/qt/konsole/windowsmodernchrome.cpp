@@ -45,12 +45,14 @@
 
 namespace
 {
-constexpr int GripSize = 5; // Logical pixels; Qt handles output scaling.
+constexpr int GripSize = 4; // Logical pixels; Qt handles output scaling.
+constexpr int FrameBorder = 1;
 constexpr int CaptionWidth = 46;
 constexpr int CaptionHeight = 34;
 constexpr int NewTabWidth = 30;
+constexpr int NewDividerWidth = 1;
 constexpr int ProfilesWidth = 24;
-constexpr int NewControlsWidth = NewTabWidth + ProfilesWidth + 4;
+constexpr int NewControlsWidth = NewTabWidth + NewDividerWidth + ProfilesWidth + 4;
 constexpr auto ToggleName = "wmKonsoleChromeToggle";
 const std::array<Qt::Edges, 8> Edges = {
     Qt::LeftEdge, Qt::RightEdge, Qt::TopEdge, Qt::BottomEdge,
@@ -291,7 +293,7 @@ protected:
         // Rasterize the original path at the widget's device scale, then tint
         // its alpha mask. No theme lookup, no drawn substitute glyph.
         paintNativeGlyph(painter, this, m_useAlternate ? m_alternate : m_primary,
-                         m_compact ? 12 : 16, foreground);
+                         m_compact ? 12 : 12, foreground);
         if (hasFocus()) {
             painter.setPen(foreground);
             painter.drawRect(rect().adjusted(1, 1, -2, -2));
@@ -636,7 +638,17 @@ private:
             m_corner->removeEventFilter(this);
         delete m_newGroup.data();
         delete m_strip.data(); // Never delete upstream controls.
+        if (m_ownedCorner && m_tabs && m_corner) {
+            if (m_tabs->cornerWidget(Qt::TopRightCorner) == m_corner.data())
+                m_tabs->setCornerWidget(nullptr, Qt::TopRightCorner);
+            delete m_corner.data();
+        } else if (m_cornerWasHidden && m_corner) {
+            m_corner->hide();
+        }
+        m_ownedCorner = false;
+        m_cornerWasHidden = false;
         m_newGroup = nullptr;
+        m_newDivider = nullptr;
         m_profiles = nullptr;
         m_reserve = nullptr;
         m_strip = nullptr;
@@ -649,12 +661,11 @@ private:
     bool ensureStrip()
     {
         QWidget *corner = m_tabs->cornerWidget(Qt::TopRightCorner);
-        auto *layout = corner ? qobject_cast<QBoxLayout *>(corner->layout()) : nullptr;
-        if (!layout || !corner->isVisibleTo(m_window.data()))
-            return false;
         auto *left = m_tabs->cornerWidget(Qt::TopLeftCorner);
-        if (m_strip && m_newGroup && m_nativeNew && corner == m_corner.data()
+        if (m_strip && m_newGroup && m_nativeNew && corner && corner == m_corner.data()
             && (!left || left == m_nativeNew.data())) {
+            if (corner->isHidden())
+                corner->show();
             if (left)
                 m_tabs->setCornerWidget(nullptr, Qt::TopLeftCorner);
             return true;
@@ -664,6 +675,25 @@ private:
         auto *nativeNew = qobject_cast<QToolButton *>(m_tabs->cornerWidget(Qt::TopLeftCorner));
         if (!nativeNew || !nativeNew->menu())
             return false;
+
+        corner = m_tabs->cornerWidget(Qt::TopRightCorner);
+        bool ownedCorner = false;
+        bool cornerWasHidden = false;
+        QBoxLayout *layout = corner ? qobject_cast<QBoxLayout *>(corner->layout()) : nullptr;
+        if (!corner) {
+            corner = new QWidget(m_tabs.data());
+            auto *cornerLayout = new QHBoxLayout(corner);
+            cornerLayout->setContentsMargins(0, 0, 0, 0);
+            cornerLayout->setSpacing(0);
+            m_tabs->setCornerWidget(corner, Qt::TopRightCorner);
+            layout = cornerLayout;
+            ownedCorner = true;
+        } else if (!layout) {
+            return false;
+        } else {
+            cornerWasHidden = corner->isHidden();
+        }
+        corner->show();
 
         auto *strip = new QWidget(corner);
         strip->setAutoFillBackground(true);
@@ -694,21 +724,31 @@ private:
         group->setFixedWidth(NewControlsWidth);
         group->setAutoFillBackground(true);
         auto *buttons = new QHBoxLayout(group);
-        buttons->setContentsMargins(2, 0, 2, 0);
+        buttons->setContentsMargins(2, 4, 2, 0);
         buttons->setSpacing(0);
         auto *newTab = new CaptionButton(tr("New tab"), QStringLiteral("tab-new-symbolic"), group,
                                          false, QString(), true, NewTabWidth);
+        auto *divider = new QWidget(group);
+        divider->setFixedSize(NewDividerWidth, 14);
+        divider->setAutoFillBackground(true);
         auto *profiles = new CaptionButton(tr("Open profiles and containers"), QStringLiteral("go-down-symbolic"),
                                            group, false, QString(), true, ProfilesWidth);
         if (!minimize->valid() || !maximize->valid() || !close->valid()
             || !newTab->valid() || !profiles->valid()) {
             delete group;
             delete strip;
+            if (ownedCorner) {
+                m_tabs->setCornerWidget(nullptr, Qt::TopRightCorner);
+                delete corner;
+            } else if (cornerWasHidden) {
+                corner->hide();
+            }
             return false;
         }
         for (auto *button : {minimize, maximize, close})
             row->addWidget(button);
         buttons->addWidget(newTab, 0, Qt::AlignVCenter);
+        buttons->addWidget(divider, 0, Qt::AlignVCenter);
         buttons->addWidget(profiles, 0, Qt::AlignVCenter);
         connect(minimize, &QAbstractButton::clicked, m_window.data(), &QWidget::showMinimized);
         connect(maximize, &QAbstractButton::clicked, this, [this] { toggleMaximized(); });
@@ -729,8 +769,11 @@ private:
         m_drag = drag;
         m_maximize = maximize;
         m_corner = corner;
+        m_ownedCorner = ownedCorner;
+        m_cornerWasHidden = cornerWasHidden;
         m_reserve = reserve;
         m_newGroup = group;
+        m_newDivider = divider;
         m_profiles = profiles;
         m_nativeNew = nativeNew;
         corner->installEventFilter(this);
@@ -856,14 +899,20 @@ private:
         }
         QString style = m_originalStyle;
         style.replace(QStringLiteral("QTabWidget {\n    background: #0C0C0C;"),
-                      QStringLiteral("QTabWidget {\n    background: #2D2D2D;"));
-        style.replace(QStringLiteral("min-width: 180px;"), QStringLiteral("min-width: 72px;"));
-        style.replace(QStringLiteral("max-width: 232px;"), QStringLiteral("max-width: 216px;"));
+                      QStringLiteral("QTabWidget {\n    background: #202020;"));
+        style.replace(QStringLiteral("QTabBar {\n    background: #2D2D2D;"),
+                      QStringLiteral("QTabBar {\n    background: #202020;"));
+        style.replace(QStringLiteral("min-width: 180px;"), QStringLiteral("min-width: 148px;"));
+        style.replace(QStringLiteral("max-width: 232px;"), QStringLiteral("max-width: 236px;"));
         style.replace(QStringLiteral("min-height: 34px;"), QStringLiteral("min-height: 28px;"));
         style.replace(QStringLiteral("padding: 4px 12px;"), QStringLiteral("padding: 2px 10px;"));
+        style.replace(QStringLiteral("margin: 4px 1px 0px;"), QStringLiteral("margin: 6px 1px 0px 6px;"));
+        style.replace(QStringLiteral("QTabBar::tab:!selected:hover {\n    background: #3A3A3A;"),
+                      QStringLiteral("QTabBar::tab:!selected:hover {\n    background: #2D2D2D;"));
         if (!dark) {
             // The active Campbell tab stays joined to its dark terminal.
-            style.replace(QStringLiteral("#2D2D2D"), QStringLiteral("#F3F3F3"));
+            style.replace(QStringLiteral("#202020"), QStringLiteral("#F3F3F3"));
+            style.replace(QStringLiteral("#2D2D2D"), QStringLiteral("#E5E5E5"));
             style.replace(QStringLiteral("#CCCCCC"), QStringLiteral("#444444"));
             style.replace(QStringLiteral("#3A3A3A"), QStringLiteral("#E4E4E4"));
             style.replace(QStringLiteral("#454545"), QStringLiteral("#D8D8D8"));
@@ -886,7 +935,7 @@ private:
             m_tabGlyphs.clear();
         QPalette colors = m_bar->palette();
         if (themeStyle() && !m_appliedStyle.isEmpty()) {
-            const QColor background(dark ? QStringLiteral("#2D2D2D") : QStringLiteral("#F3F3F3"));
+            const QColor background(dark ? QStringLiteral("#202020") : QStringLiteral("#F3F3F3"));
             const QColor foreground(dark ? QStringLiteral("#F2F2F2") : QStringLiteral("#1A1A1A"));
             colors.setColor(QPalette::Button, background);
             colors.setColor(QPalette::Window, background);
@@ -898,6 +947,21 @@ private:
             m_strip->setPalette(colors);
         if (m_newGroup->palette() != colors)
             m_newGroup->setPalette(colors);
+        if (m_newDivider) {
+            QPalette divPalette = m_newDivider->palette();
+            divPalette.setColor(QPalette::Window,
+                dark ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 28));
+            if (m_newDivider->palette() != divPalette)
+                m_newDivider->setPalette(divPalette);
+        }
+        if (m_window) {
+            QPalette winPal = m_window->palette();
+            const QColor frameColor(dark ? QStringLiteral("#333333") : QStringLiteral("#CFCFCF"));
+            if (winPal.color(QPalette::Window) != frameColor) {
+                winPal.setColor(QPalette::Window, frameColor);
+                m_window->setPalette(winPal);
+            }
+        }
         const bool maximized = m_window->isMaximized();
         m_maximize->setAlternate(maximized);
         m_maximize->setLabel(maximized ? tr("Restore") : tr("Maximize"));
@@ -907,7 +971,8 @@ private:
     {
         if (!m_active)
             return;
-        const QMargins margins = m_savedMargins + (enabled ? QMargins(GripSize, GripSize, GripSize, GripSize) : QMargins());
+        const QMargins margins = m_savedMargins
+            + (enabled ? QMargins(FrameBorder, FrameBorder, FrameBorder, FrameBorder) : QMargins());
         if (m_window->contentsMargins() != margins)
             m_window->setContentsMargins(margins);
 
@@ -919,11 +984,16 @@ private:
             return;
         }
         const int w = m_window->width(), h = m_window->height(), g = GripSize;
+        const int topRightExclude = 3 * CaptionWidth;
         const std::array<QRect, 8> areas = {
-            QRect(0, g, g, qMax(0, h - 2 * g)), QRect(w - g, g, g, qMax(0, h - 2 * g)),
-            QRect(g, 0, qMax(0, w - 2 * g), g), QRect(g, h - g, qMax(0, w - 2 * g), g),
-            QRect(0, 0, g, g), QRect(w - g, 0, g, g),
-            QRect(0, h - g, g, g), QRect(w - g, h - g, g, g)
+            QRect(0, g, g, qMax(0, h - 2 * g)),
+            QRect(w - g, CaptionHeight, g, qMax(0, h - CaptionHeight - g)),
+            QRect(g, 0, qMax(0, w - g - topRightExclude), g),
+            QRect(g, h - g, qMax(0, w - 2 * g), g),
+            QRect(0, 0, g, g),
+            QRect(w - g, 0, g, g),
+            QRect(0, h - g, g, g),
+            QRect(w - g, h - g, g, g)
         };
         const std::array<Qt::CursorShape, 8> cursors = {
             Qt::SizeHorCursor, Qt::SizeHorCursor, Qt::SizeVerCursor, Qt::SizeVerCursor,
@@ -1055,11 +1125,14 @@ private:
     QPointer<QTabWidget> m_tabs;
     QPointer<QTabBar> m_bar;
     QPointer<QWidget> m_corner;
+    bool m_ownedCorner = false;
+    bool m_cornerWasHidden = false;
     QPointer<QWidget> m_strip;
     QPointer<QWidget> m_drag;
     QPointer<CaptionButton> m_maximize;
     QPointer<QWidget> m_reserve;
     QPointer<QWidget> m_newGroup;
+    QPointer<QWidget> m_newDivider;
     QPointer<CaptionButton> m_profiles;
     QPointer<QToolButton> m_nativeNew;
     QPointer<QObject> m_dragOwner;

@@ -6,14 +6,21 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QHash>
 #include <QIcon>
 #include <QImageReader>
+#include <QKeySequence>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPalette>
 #include <QPixmap>
+#include <QPointer>
+#include <QProxyStyle>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStyleFactory>
+#include <QStyleOptionMenuItem>
 #include <QVariant>
 
 namespace {
@@ -143,6 +150,318 @@ void setMenuActionIcon(QAction *action, bool dark, const QColor &accent)
                                    action->property("wmMenuShellAsset").toString(),
                                    dark, accent));
 }
+
+bool menuHasLeadingColumn(const QMenu *menu)
+{
+    if (!menu) return false;
+    for (const auto *action : menu->actions()) {
+        if (!usable(action)) continue;
+        if (action->isCheckable() || !action->icon().isNull())
+            return true;
+    }
+    return false;
+}
+
+QAction *actionForRect(const QMenu *menu, const QRect &rect)
+{
+    if (!menu) return nullptr;
+    const QPoint probe = rect.center();
+    if (auto *direct = menu->actionAt(probe))
+        return direct;
+    for (auto *candidate : menu->actions()) {
+        if (usable(candidate) && menu->actionGeometry(candidate) == rect)
+            return candidate;
+    }
+    return nullptr;
+}
+
+QString visibleShortcutText(const QMenu *menu, const QAction *action, const QString &tabPart)
+{
+    // Windows 11 desktop background menus show shortcuts only on genuine edit
+    // verbs (Paste / Undo / Redo), never KDE's F5 or Ctrl+Shift+D clutter.
+    if (!action || !menu) return {};
+    if (!action->property("wmMenuShowShortcut").toBool())
+        return {};
+    if (!tabPart.isEmpty())
+        return tabPart;
+    return action->shortcut().toString(QKeySequence::NativeText);
+}
+
+void paintFluentChevron(QPainter *painter, const QRect &rect, bool rtl, const QColor &color, bool dark)
+{
+    const QString role = rtl ? QStringLiteral("actions/go-previous-symbolic")
+                             : QStringLiteral("actions/go-next-symbolic");
+    const QIcon glyph = nativeMenuIcon(role, {}, {}, dark, {});
+    if (!glyph.isNull()) {
+        painter->save();
+        painter->setOpacity(painter->opacity() * 0.78);
+        glyph.paint(painter, rect, Qt::AlignCenter, QIcon::Normal);
+        painter->restore();
+        return;
+    }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    QPen pen(color, 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    painter->setPen(pen);
+    painter->setBrush(Qt::NoBrush);
+    const qreal cx = rect.center().x() + 0.5;
+    const qreal cy = rect.center().y() + 0.5;
+    const qreal dx = rtl ? -2.2 : 2.2;
+    QPainterPath path;
+    path.moveTo(cx - dx, cy - 4.0);
+    path.lineTo(cx + dx, cy);
+    path.lineTo(cx - dx, cy + 4.0);
+    painter->drawPath(path);
+    painter->restore();
+}
+
+void paintFluentCheckmark(QPainter *painter, const QRect &rect, const QColor &color, bool dark)
+{
+    const QIcon glyph = nativeMenuIcon(QStringLiteral("actions/dialog-ok-symbolic"),
+                                       QStringLiteral("emblems/emblem-ok-symbolic"), {}, dark, {});
+    if (!glyph.isNull()) {
+        glyph.paint(painter, rect, Qt::AlignCenter, QIcon::Normal);
+        return;
+    }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    QPen pen(color, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    painter->setPen(pen);
+    painter->setBrush(Qt::NoBrush);
+    const QRectF r(rect);
+    QPainterPath path;
+    path.moveTo(r.left() + r.width() * 0.20, r.top() + r.height() * 0.54);
+    path.lineTo(r.left() + r.width() * 0.42, r.top() + r.height() * 0.76);
+    path.lineTo(r.left() + r.width() * 0.82, r.top() + r.height() * 0.28);
+    painter->drawPath(path);
+    painter->restore();
+}
+
+// Scoped WinUI MenuFlyoutPresenter style applied exclusively to the desktop
+// context menu and its submenus. Eliminates QStyleSheetStyle's rectangular
+// corner bleed, truncated submenu item widths, mid-row shortcut tab stops,
+// and solid Win95 submenu triangles without touching global app styling.
+class DesktopMenuStyle final : public QProxyStyle
+{
+public:
+    DesktopMenuStyle(bool dark, bool translucent, QMenu *owner)
+        : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion")))
+        , m_dark(dark)
+        , m_translucent(translucent)
+        , m_owner(owner)
+    {
+        setParent(owner);
+    }
+
+    void setAppearance(bool dark, bool translucent)
+    {
+        m_dark = dark;
+        m_translucent = translucent;
+    }
+
+    int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const override
+    {
+        switch (metric) {
+        case PM_MenuPanelWidth:
+            return 5; // 1px outer stroke + 4px WinUI inner padding
+        case PM_MenuHMargin:
+        case PM_MenuVMargin:
+            return 0;
+        case PM_SmallIconSize:
+            return 16;
+        case PM_SubMenuOverlap:
+            return -4;
+        case PM_MenuDesktopFrameWidth:
+            return 0;
+        default:
+            return QProxyStyle::pixelMetric(metric, option, widget);
+        }
+    }
+
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option,
+                           const QSize &contentsSize, const QWidget *widget) const override
+    {
+        if (type != CT_MenuItem)
+            return QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
+        const auto *mi = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+        if (!mi)
+            return QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
+        if (mi->menuItemType == QStyleOptionMenuItem::Separator)
+            return QSize(16, 9);
+
+        const auto *menu = qobject_cast<const QMenu *>(widget);
+        const bool hasLead = menuHasLeadingColumn(menu);
+        const int leading = hasLead ? 36 : 12;
+        const QString raw = mi->text;
+        const qsizetype tabPos = raw.indexOf(QLatin1Char('\t'));
+        const QString label = tabPos >= 0 ? raw.left(tabPos) : raw;
+        const QString tabShortcut = tabPos >= 0 ? raw.mid(tabPos + 1) : QString();
+
+        const QAction *matched = nullptr;
+        if (menu) {
+            for (auto *candidate : menu->actions()) {
+                if (usable(candidate) && candidate->text() == label) {
+                    matched = candidate;
+                    break;
+                }
+            }
+        }
+        const QString shortcut = visibleShortcutText(menu, matched, tabShortcut);
+
+        const QFontMetrics fm(mi->font);
+        const int labelWidth = fm.horizontalAdvance(QKeySequence::mnemonic(label).isEmpty()
+            ? label : QString(label).remove(QLatin1Char('&')));
+        int shortcutBlock = 0;
+        if (!shortcut.isEmpty()) {
+            QFont scFont = mi->font;
+            scFont.setPixelSize(qMax(11, fm.height() - 4));
+            shortcutBlock = 24 + QFontMetrics(scFont).horizontalAdvance(shortcut);
+        }
+        const int trailing = (mi->menuItemType == QStyleOptionMenuItem::SubMenu) ? 28 : 12;
+        const int width = qMax(202, leading + labelWidth + shortcutBlock + trailing);
+        return QSize(width, 32);
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+                       QPainter *painter, const QWidget *widget) const override
+    {
+        if (element == PE_FrameMenu)
+            return;
+        if (element == PE_PanelMenu) {
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            const QRectF bounds = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
+            QPainterPath path;
+            path.addRoundedRect(bounds, 8.0, 8.0);
+
+            const QColor surface = m_translucent
+                ? (m_dark ? QColor(0x24, 0x24, 0x24, 200) : QColor(0xF9, 0xF9, 0xF9, 212))
+                : (m_dark ? QColor(0x20, 0x20, 0x20, 255) : QColor(0xF9, 0xF9, 0xF9, 255));
+            const QColor border = m_dark
+                ? QColor(255, 255, 255, m_translucent ? 28 : 24)
+                : QColor(0, 0, 0, 22);
+
+            painter->setCompositionMode(QPainter::CompositionMode_Source);
+            painter->fillRect(option->rect, Qt::transparent);
+            painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
+            painter->fillPath(path, surface);
+            painter->setPen(QPen(border, 1.0));
+            painter->setBrush(Qt::NoBrush);
+            painter->drawPath(path);
+            painter->restore();
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+
+    void drawControl(ControlElement element, const QStyleOption *option,
+                     QPainter *painter, const QWidget *widget) const override
+    {
+        if (element == CE_MenuEmptyArea)
+            return;
+        if (element != CE_MenuItem) {
+            QProxyStyle::drawControl(element, option, painter, widget);
+            return;
+        }
+        const auto *mi = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+        if (!mi) return;
+
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+
+        if (mi->menuItemType == QStyleOptionMenuItem::Separator) {
+            const int y = mi->rect.center().y();
+            const QColor line = m_dark ? QColor(255, 255, 255, 22) : QColor(0, 0, 0, 18);
+            painter->fillRect(QRect(mi->rect.left() + 6, y, qMax(0, mi->rect.width() - 12), 1), line);
+            painter->restore();
+            return;
+        }
+
+        const auto *menu = qobject_cast<const QMenu *>(widget);
+        const bool rtl = mi->direction == Qt::RightToLeft;
+        const bool enabled = (mi->state & State_Enabled) != 0;
+        const bool selected = enabled && (mi->state & State_Selected) != 0;
+        const bool sunken = enabled && (mi->state & State_Sunken) != 0;
+        const QRect pill = mi->rect.adjusted(0, 2, 0, -2);
+
+        if (selected || sunken) {
+            QPainterPath pillPath;
+            pillPath.addRoundedRect(QRectF(pill), 4.0, 4.0);
+            const QColor fill = m_dark
+                ? QColor(255, 255, 255, sunken ? 15 : 22)
+                : QColor(0, 0, 0, sunken ? 15 : 10);
+            painter->fillPath(pillPath, fill);
+        }
+
+        const QColor primaryText = !enabled
+            ? (m_dark ? QColor("#777777") : QColor("#A0A0A0"))
+            : (m_dark ? QColor("#FFFFFF") : QColor("#1B1B1B"));
+        const QColor secondaryText = !enabled
+            ? primaryText
+            : (m_dark ? QColor("#9D9D9D") : QColor("#616161"));
+
+        const bool hasLead = menuHasLeadingColumn(menu);
+        if (hasLead) {
+            const int iconX = rtl ? (pill.right() - 8 - 16 + 1) : (pill.left() + 8);
+            const QRect iconRect(iconX, pill.center().y() - 7, 16, 16);
+            if (mi->checked) {
+                paintFluentCheckmark(painter, iconRect, primaryText, m_dark);
+            } else if (!mi->icon.isNull()) {
+                mi->icon.paint(painter, iconRect, Qt::AlignCenter,
+                               enabled ? QIcon::Normal : QIcon::Disabled);
+            }
+        }
+
+        const QString raw = mi->text;
+        const qsizetype tabPos = raw.indexOf(QLatin1Char('\t'));
+        const QString label = tabPos >= 0 ? raw.left(tabPos) : raw;
+        const QString tabShortcut = tabPos >= 0 ? raw.mid(tabPos + 1) : QString();
+        const QAction *action = actionForRect(menu, mi->rect);
+        const QString shortcut = visibleShortcutText(menu, action, tabShortcut);
+
+        const bool isSubMenu = (mi->menuItemType == QStyleOptionMenuItem::SubMenu);
+        if (isSubMenu) {
+            const int chevX = rtl ? (pill.left() + 8) : (pill.right() - 8 - 12 + 1);
+            const QRect chevRect(chevX, pill.center().y() - 5, 12, 12);
+            paintFluentChevron(painter, chevRect, rtl, secondaryText, m_dark);
+        }
+
+        const int leadPad = hasLead ? 36 : 12;
+        int trailPad = isSubMenu ? 28 : 12;
+        if (!shortcut.isEmpty() && !isSubMenu) {
+            QFont scFont = mi->font;
+            scFont.setPixelSize(qMax(11, QFontMetrics(mi->font).height() - 4));
+            const QFontMetrics scFm(scFont);
+            const int scWidth = scFm.horizontalAdvance(shortcut);
+            const QRect scRect = rtl
+                ? QRect(pill.left() + 12, pill.top(), scWidth + 2, pill.height())
+                : QRect(pill.right() - 12 - scWidth, pill.top(), scWidth + 2, pill.height());
+            painter->setFont(scFont);
+            painter->setPen(secondaryText);
+            painter->drawText(scRect, Qt::AlignVCenter | (rtl ? Qt::AlignLeft : Qt::AlignRight), shortcut);
+            trailPad = scWidth + 28;
+        }
+
+        const QRect textRect = rtl
+            ? QRect(pill.left() + trailPad, pill.top(),
+                    qMax(0, pill.width() - leadPad - trailPad), pill.height())
+            : QRect(pill.left() + leadPad, pill.top(),
+                    qMax(0, pill.width() - leadPad - trailPad), pill.height());
+        painter->setFont(mi->font);
+        painter->setPen(primaryText);
+        const int mnemonicFlag = (mi->state & State_KeyboardFocusChange)
+            ? Qt::TextShowMnemonic : Qt::TextHideMnemonic;
+        painter->drawText(textRect,
+                          Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft) | Qt::TextSingleLine | mnemonicFlag,
+                          painter->fontMetrics().elidedText(label, Qt::ElideRight, textRect.width(), mnemonicFlag));
+        painter->restore();
+    }
+
+private:
+    bool m_dark = true;
+    bool m_translucent = false;
+    QPointer<QMenu> m_owner;
+};
 }
 DesktopMenuLayout::DesktopMenuLayout()
 {
@@ -222,7 +541,10 @@ QList<QAction *> DesktopMenuLayout::build(const QList<QAction *> &nativeActions,
     }
     separator(&m_separator1);
     auto *paste = named(nativeActions, QStringLiteral("paste"));
-    if (paste) paste->setText(i18nd(domain, "Paste"));
+    if (paste) {
+        paste->setText(i18nd(domain, "Paste"));
+        paste->setProperty("wmMenuShowShortcut", true);
+    }
     useSymbolic(paste, QStringLiteral("actions/edit-paste-symbolic"),
                 QStringLiteral("windows.paste.svg"));
     add(paste);
@@ -231,6 +553,7 @@ QList<QAction *> DesktopMenuLayout::build(const QList<QAction *> &nativeActions,
     // Keep the native actions and their live operation-specific text.
     if (!undo) undo = named(nativeActions, QStringLiteral("undo"));
     if (usable(undo) && undo->isEnabled()) {
+        undo->setProperty("wmMenuShowShortcut", true);
         useSymbolic(undo, QStringLiteral("actions/edit-undo-symbolic"),
                     QStringLiteral("windows.undo.svg"));
         add(undo);
@@ -238,6 +561,7 @@ QList<QAction *> DesktopMenuLayout::build(const QList<QAction *> &nativeActions,
     if (undo) used.insert(undo);
     auto *redo = named(nativeActions, QStringLiteral("redo"));
     if (usable(redo) && redo->isEnabled()) {
+        redo->setProperty("wmMenuShowShortcut", true);
         useSymbolic(redo, QStringLiteral("actions/edit-redo-symbolic"),
                     QStringLiteral("windows.redo.svg"));
         add(redo);
@@ -338,37 +662,30 @@ bool DesktopMenuLayout::darkMode(const QString &plasmaTheme, const QString &sche
     return paletteDark;
 }
 
-void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark)
+void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark, bool translucent)
 {
     if (!menu) return;
-    const bool rtl = menu->layoutDirection() == Qt::RightToLeft;
     // Only the desktop background menu and its attached submenus get
     // this surface. Never change the application's global style.
-    // WinUI MenuFlyoutPresenter: 8px overlay radius, 1px stroke, 32px item min height (24 + 4 + 4).
-    const QString sheet = QStringLiteral(
-        "QMenu { background-color: %1; color: %2; border: 1px solid %3;"
-        "border-radius: 8px; padding: 4px; min-width: 204px; }"
-        "QMenu::item { min-height: 24px; padding: %7;"
-        "margin: 1px 2px; border-radius: 4px; background: transparent; }"
-        "QMenu::item:selected:enabled { background-color: %4; }"
-        "QMenu::item:pressed:enabled { background-color: %8; }"
-        "QMenu::item:disabled { color: %5; }"
-        "QMenu::separator { height: 1px; background: %6; margin: 4px 4px; }"
-        "QMenu::icon { %9: 8px; width: 16px; height: 16px; }"
-    ).arg(dark ? QStringLiteral("#202020") : QStringLiteral("#F9F9F9"),
-          dark ? QStringLiteral("#FFFFFF") : QStringLiteral("#1B1B1B"),
-          dark ? QStringLiteral("#383838") : QStringLiteral("#E1E1E1"),
-          dark ? QStringLiteral("#303030") : QStringLiteral("#EEEEEE"),
-          dark ? QStringLiteral("#777777") : QStringLiteral("#A0A0A0"),
-          dark ? QStringLiteral("#343434") : QStringLiteral("#E5E5E5"),
-          rtl ? QStringLiteral("4px 32px 4px 24px") : QStringLiteral("4px 24px 4px 32px"),
-          dark ? QStringLiteral("#2B2B2B") : QStringLiteral("#F2F2F2"),
-          rtl ? QStringLiteral("right") : QStringLiteral("left"));
     if (!menu->property("wmDesktopMenuStyled").toBool()) {
         menu->setProperty("wmDesktopMenuOriginalStyle", menu->styleSheet());
         menu->setProperty("wmDesktopMenuOriginalPalette", QVariant::fromValue(menu->palette()));
+        menu->setProperty("wmDesktopMenuOriginalMinWidth", menu->minimumWidth());
+        menu->setProperty("wmDesktopMenuOriginalTranslucent",
+                          menu->testAttribute(Qt::WA_TranslucentBackground));
+        menu->setProperty("wmDesktopMenuOriginalNoShadow",
+                          menu->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
         menu->setProperty("wmDesktopMenuStyled", true);
     }
+    menu->setProperty("wmDesktopMenuDark", dark);
+    menu->setProperty("wmDesktopMenuTranslucent", translucent);
+
+    menu->setAttribute(Qt::WA_TranslucentBackground, true);
+    if (!menu->isVisible())
+        menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+    if (!menu->styleSheet().isEmpty())
+        menu->setStyleSheet(QString());
+
     QPalette palette = menu->palette();
     const QColor bg(dark ? "#202020" : "#F9F9F9");
     const QColor fg(dark ? "#FFFFFF" : "#1B1B1B");
@@ -378,26 +695,53 @@ void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark)
     for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(role, fg);
     menu->setPalette(palette);
+
     if (!menu->property("wmDesktopMenuPreserveIcons").toBool()) {
         for (auto *action : menu->actions()) setMenuActionIcon(action, dark, accent);
     }
-    if (menu->styleSheet() != sheet) menu->setStyleSheet(sheet);
+
+    auto *customStyle = dynamic_cast<DesktopMenuStyle *>(menu->style());
+    if (!customStyle) {
+        customStyle = new DesktopMenuStyle(dark, translucent, menu);
+        menu->setStyle(customStyle);
+    } else {
+        customStyle->setAppearance(dark, translucent);
+    }
+    menu->setMinimumWidth(212);
+    menu->updateGeometry();
+    menu->update();
 }
 
 void DesktopMenuLayout::restoreAppearance(QMenu *menu)
 {
     if (!menu || !menu->property("wmDesktopMenuStyled").toBool()) return;
-    const auto previous = menu->property("wmDesktopMenuOriginalStyle").toString();
+    const auto previousSheet = menu->property("wmDesktopMenuOriginalStyle").toString();
     const auto palette = menu->property("wmDesktopMenuOriginalPalette").value<QPalette>();
+    const int previousMinWidth = menu->property("wmDesktopMenuOriginalMinWidth").toInt();
+    const bool previousTranslucent = menu->property("wmDesktopMenuOriginalTranslucent").toBool();
+    const bool previousNoShadow = menu->property("wmDesktopMenuOriginalNoShadow").toBool();
     for (auto *action : menu->actions()) {
         const auto icon = action->property("wmMenuOriginalIcon");
         if (!icon.isValid()) continue;
         action->setIcon(icon.value<QIcon>());
         action->setProperty("wmMenuOriginalIcon", QVariant());
     }
+    if (auto *customStyle = dynamic_cast<DesktopMenuStyle *>(menu->style())) {
+        menu->setStyle(nullptr);
+        customStyle->deleteLater();
+    }
     menu->setProperty("wmDesktopMenuStyled", QVariant());
+    menu->setProperty("wmDesktopMenuDark", QVariant());
+    menu->setProperty("wmDesktopMenuTranslucent", QVariant());
     menu->setProperty("wmDesktopMenuOriginalStyle", QVariant());
     menu->setProperty("wmDesktopMenuOriginalPalette", QVariant());
-    menu->setStyleSheet(previous);
+    menu->setProperty("wmDesktopMenuOriginalMinWidth", QVariant());
+    menu->setProperty("wmDesktopMenuOriginalTranslucent", QVariant());
+    menu->setProperty("wmDesktopMenuOriginalNoShadow", QVariant());
+    menu->setMinimumWidth(previousMinWidth);
+    menu->setAttribute(Qt::WA_TranslucentBackground, previousTranslucent);
+    if (!menu->isVisible())
+        menu->setWindowFlag(Qt::NoDropShadowWindowHint, previousNoShadow);
+    menu->setStyleSheet(previousSheet);
     menu->setPalette(palette);
 }

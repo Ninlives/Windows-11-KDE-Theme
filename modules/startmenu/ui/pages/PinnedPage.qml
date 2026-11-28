@@ -23,8 +23,11 @@ ColumnLayout {
 
     property alias favoritesList: favoritesListView
     property int columns: width >= 8 * Metrics.gridCellWidth ? 8 : (width >= 430 ? 6 : (width >= 320 ? 4 : 3))
-    readonly property bool showAllPinned: Plasmoid.configuration.showAllPinned
-    readonly property int previewRows: Math.max(1, Plasmoid.configuration.numberRows)
+    property bool fallbackShowAllPinned: false
+    readonly property bool showAllPinned: Plasmoid.configuration
+        ? Boolean(Plasmoid.configuration.showAllPinned)
+        : fallbackShowAllPinned
+    readonly property int previewRows: Math.max(1, Number(Plasmoid.configuration?.numberRows) || 3)
 
     signal showAllAppsRequested
     signal keyNavUpFromList
@@ -80,7 +83,11 @@ ColumnLayout {
             iconName: pinnedPage.showAllPinned ? "go-up" : "go-down"
             text: pinnedPage.showAllPinned ? i18n("Show less") : i18n("Show all")
             onClicked: {
-                Plasmoid.configuration.showAllPinned = !pinnedPage.showAllPinned;
+                const next = !pinnedPage.showAllPinned;
+                if (Plasmoid.configuration)
+                    Plasmoid.configuration.showAllPinned = next;
+                else
+                    pinnedPage.fallbackShowAllPinned = next;
                 if (!pinnedPage.showAllPinned) {
                     favoritesListView.currentIndex = -1;
                     favoritesListView.positionViewAtBeginning();
@@ -138,8 +145,12 @@ ColumnLayout {
         Keys.onEnterPressed: pinnedPage.activateCurrent()
 
         onCurrentIndexChanged: {
-            if (currentIndex >= pinnedPage.columns * pinnedPage.previewRows)
-                Plasmoid.configuration.showAllPinned = true;
+            if (currentIndex >= pinnedPage.columns * pinnedPage.previewRows) {
+                if (Plasmoid.configuration)
+                    Plasmoid.configuration.showAllPinned = true;
+                else
+                    pinnedPage.fallbackShowAllPinned = true;
+            }
         }
 
         Keys.onUpPressed: event => {

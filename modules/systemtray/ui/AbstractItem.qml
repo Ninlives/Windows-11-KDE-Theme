@@ -250,7 +250,7 @@ PlasmaCore.ToolTipArea {
             readonly property int size: abstractItem.inVisibleLayout
                 ? (abstractItem.groupedQuickSettings ? abstractItem.trayRoot.coreItemSize : abstractItem.trayRoot.itemSize)
                 : Math.max(1, Math.min(
-                Math.round(24 * Plasmoid.configuration.scale / 100),
+                Math.round(16 * Plasmoid.configuration.scale / 100),
                 Math.floor(Math.min(abstractItem.width, abstractItem.height) - 2 * abstractItem.overflowInset)))
 
             Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter

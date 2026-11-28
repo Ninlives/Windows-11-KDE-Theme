@@ -108,8 +108,8 @@ function groupHoverRect(run, panelExtent, vertical) {
 function itemHoverRect(width, height, panelExtent, vertical) {
     const cross = Math.max(0, Math.min(vertical ? width : height, panelExtent - 8));
     return vertical
-        ? {x: (width - cross) / 2, y: 2, width: cross, height: Math.max(0, height - 4)}
-        : {x: 2, y: (height - cross) / 2, width: Math.max(0, width - 4), height: cross};
+        ? {x: (width - cross) / 2, y: 0, width: cross, height: Math.max(0, height)}
+        : {x: 0, y: (height - cross) / 2, width: Math.max(0, width), height: cross};
 }
 
 function visualIndex(index, count, vertical, reversed) {

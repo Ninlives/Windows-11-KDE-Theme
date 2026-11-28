@@ -258,20 +258,20 @@ echo ""
 echo " QML tests:"
 if command -v qmltestrunner6 &>/dev/null || command -v qmltestrunner &>/dev/null \
    || [ -x /usr/lib64/qt6/bin/qmltestrunner ] || [ -x /usr/lib/qt6/bin/qmltestrunner ]; then
-    if QT_QPA_PLATFORM=offscreen tests/run-qml-tests.sh >/dev/null 2>&1; then
+    if QT_QPA_PLATFORM=offscreen bash tests/run-qml-tests.sh >/dev/null 2>&1; then
         pass "QML test suites (tests/*/tst_*.qml)"
     else
-        fail "QML tests failed — run: tests/run-qml-tests.sh"
+        fail "QML tests failed — run: bash tests/run-qml-tests.sh"
     fi
 else
     warn "qmltestrunner not installed — skipped (CI runs it)"
 fi
 
 # ── Settings backups (issue #7) ─────────────────────────────────────
-if tests/backup/test.sh >/dev/null 2>&1; then
+if bash tests/backup/test.sh >/dev/null 2>&1; then
     pass "settings backup and restore (tests/backup/test.sh)"
 else
-    fail "settings backup test failed — run: tests/backup/test.sh"
+    fail "settings backup test failed — run: bash tests/backup/test.sh"
 fi
 
 if python3 -m unittest discover -s tests/apps -v >/dev/null 2>&1; then

@@ -16,8 +16,14 @@ Item {
     property int historyIndex: -1
     property string draftCommand: ""
     property alias commandText: commandField.text
+    property int targetX: 0
+    property int targetY: 0
     readonly property bool opened: dialog.visible
-    readonly property rect windowGeometry: Qt.rect(dialog.x, dialog.y, dialog.width, dialog.height)
+    readonly property rect windowGeometry: Qt.rect(
+        opened ? dialog.x : targetX,
+        opened ? dialog.y : targetY,
+        dialog.width,
+        dialog.height)
     readonly property bool canRun: commandText.trim().length > 0 && !commandField.inputMethodComposing
 
     signal historyUpdated(var history)
@@ -43,8 +49,10 @@ Item {
 
     function positionWindow() {
         if (workArea.width <= 0 || workArea.height <= 0) return;
-        dialog.x = Math.round(workArea.x + Math.max(0, (workArea.width - dialog.width) / 2));
-        dialog.y = Math.round(workArea.y + Math.max(0, (workArea.height - dialog.height) / 2));
+        targetX = Math.round(workArea.x + Math.max(0, (workArea.width - dialog.width) / 2));
+        targetY = Math.round(workArea.y + Math.max(0, (workArea.height - dialog.height) / 2));
+        dialog.x = targetX;
+        dialog.y = targetY;
     }
     function open(area) {
         if (!area || area.width <= 0 || area.height <= 0) return;

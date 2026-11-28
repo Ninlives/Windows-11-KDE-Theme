@@ -51,8 +51,8 @@ function tileFill(dark, hovered, pressed) {
 }
 function tileBorder(dark) { return dark ? "#3B3B3B" : "#E5E5E5"; }
 function cardFill(dark, acrylic) {
-    if (dark) return acrylic ? "#FA252525" : "#242424";
-    return acrylic ? "#F7F2F2F2" : "#F2F2F2";
+    if (dark) return acrylic ? "#C8202020" : "#242424";
+    return acrylic ? "#D6F3F3F3" : "#F2F2F2";
 }
 function cardBorder(dark) { return dark ? "#383838" : "#DCDCDC"; }
 function divider(dark) { return dark ? "#18FFFFFF" : "#12000000"; }

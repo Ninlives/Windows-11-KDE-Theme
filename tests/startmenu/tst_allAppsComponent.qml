@@ -101,7 +101,7 @@ TestCase {
         const pinnedComponent = Qt.createComponent("../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/pages/PinnedPage.qml");
         tryVerify(() => pinnedComponent.status !== Component.Loading);
         verify(pinnedComponent.status === Component.Ready, pinnedComponent.errorString());
-        const pinned = pinnedComponent.createObject(null, {width: 480, height: 240});
+        const pinned = pinnedComponent.createObject(this, {width: 480, height: 240});
         verify(pinned !== null);
         pinned.favoritesList.model = catalogApps;
         let activatedCount = 0;

@@ -10,7 +10,15 @@ TerminalMargin=8
 ColorScheme=Campbell
 BoldIntense=false
 AntiAliasFonts=true
-Font=Cascadia Mono,12,-1,5,50,0,0,0,0,0
+Font=Cascadia Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+AlternatingBars=0
+ErrorBars=0
+AlternatingBackground=0
+ErrorBackground=0
+
+[Semantic]
+SemanticHints=0
+LineNumbers=0
 
 [Scrolling]
 ScrollBarPosition=2

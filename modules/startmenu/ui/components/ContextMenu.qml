@@ -5,6 +5,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../code/startMenuMetrics.js" as Metrics
+import "../code/tools.js" as Tools
 
 Item {
     id: contextMenu
@@ -190,14 +191,25 @@ Item {
                         Layout.preferredWidth: Metrics.menuGlyphSize
                         Layout.preferredHeight: Metrics.menuGlyphSize
                         Layout.alignment: Qt.AlignVCenter
+                        readonly property bool recentDocumentRow: row.modelData.actionId === "_kicker_recentDocument"
+                        readonly property string resolvedRole: Tools.actionIconRole(row.modelData)
                         NativeGlyph {
+                            id: actionGlyph
                             objectName: "wmStartActionGlyph"
                             anchors.fill: parent
+                            visible: !parent.recentDocumentRow
                             // App/runner action names are not application identity icons.
-                            // Keep unknown actions text-only rather than using the theme.
-                            roleName: row.modelData.checkable
-                                ? (row.modelData.checked ? "emblem-ok-symbolic" : "")
-                                : (typeof row.modelData.icon === "string" ? row.modelData.icon : "")
+                            // Map semantic Start/Kicker actions to Fluent glyphs and keep
+                            // unverified custom desktop-action icons text-only.
+                            roleName: parent.resolvedRole
+                        }
+                        Kirigami.Icon {
+                            objectName: "wmStartRecentDocumentIcon"
+                            anchors.fill: parent
+                            visible: parent.recentDocumentRow && !!row.modelData.icon
+                            source: visible ? row.modelData.icon : ""
+                            roundToIconSize: false
+                            active: false
                         }
                     }
                     QQC2.Label {

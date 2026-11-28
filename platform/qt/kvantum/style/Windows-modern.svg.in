@@ -1810,38 +1810,38 @@
   <path d="m22 473v57l2 1e-5v-57z" fill="${control_surface}" opacity=".8"/>
   <rect transform="rotate(90)" x="473" y="-22" width="57" height="6" fill="url(#linearGradient4855-3)" opacity=".15" stroke-width="1.037"/>
  </g>
-  <path id="menu-normal" d="M111 473h48v48h-48z" fill="${popup_surface}" opacity=".98"/>
+  <path id="menu-normal" d="M111 473h48v48h-48z" fill="${popup_surface}" opacity=".82"/>
  <g id="menu-normal-left" transform="translate(103 473)">
-  <path d="M0 0h1v48H0z" fill="${popup_border}" opacity=".98"/>
-  <path d="M1 0h7v48H1z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M0 0h1v48H0z" fill="${popup_border}" opacity=".82"/>
+  <path d="M1 0h7v48H1z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-top" transform="translate(111 465)">
-  <path d="M0 0h48v1H0z" fill="${popup_border}" opacity=".98"/>
-  <path d="M0 1h48v7H0z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M0 0h48v1H0z" fill="${popup_border}" opacity=".82"/>
+  <path d="M0 1h48v7H0z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-right" transform="translate(167 473) scale(-1 1)">
-  <path d="M0 0h1v48H0z" fill="${popup_border}" opacity=".98"/>
-  <path d="M1 0h7v48H1z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M0 0h1v48H0z" fill="${popup_border}" opacity=".82"/>
+  <path d="M1 0h7v48H1z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-bottom" transform="translate(111 529) scale(1 -1)">
-  <path d="M0 0h48v1H0z" fill="${popup_border}" opacity=".98"/>
-  <path d="M0 1h48v7H0z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M0 0h48v1H0z" fill="${popup_border}" opacity=".82"/>
+  <path d="M0 1h48v7H0z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-topleft" transform="translate(103 465)">
-  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".98"/>
-  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".82"/>
+  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-topright" transform="translate(167 465) scale(-1 1)">
-  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".98"/>
-  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".82"/>
+  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-bottomleft" transform="translate(103 529) scale(1 -1)">
-  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".98"/>
-  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".82"/>
+  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-normal-bottomright" transform="translate(167 529) scale(-1 -1)">
-  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".98"/>
-  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".98"/>
+  <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity=".82"/>
+  <path d="M8 1A7 7 0 0 0 1 8H8Z" fill="${popup_surface}" opacity=".82"/>
  </g>
  <g id="menu-shadow-bottom" transform="matrix(.96 0 0 1 -36.236 -412.45)" fill-rule="evenodd">
   <g id="bottom" transform="matrix(-1 0 0 -.57142 302.75 1081.5)" fill="#343031">

@@ -18,8 +18,9 @@ class UninstallEntry(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / "scripts/install-lib.sh").write_text('echo generic; exit 0\n')
             (root / "install-nixos.sh").write_text('echo "nixos $*"; exit 0\n')
+            real_grep = shutil.which("grep") or "/usr/bin/grep"
             (root / "grep").write_text(
-                '#!/bin/sh\nexec /usr/bin/grep "$1" "$2" "$TEST_OS_RELEASE"\n'
+                f'#!/bin/sh\nexec "{real_grep}" "$1" "$2" "$TEST_OS_RELEASE"\n'
             )
             (root / "grep").chmod(0o755)
             env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", TEST_OS_RELEASE=str(root / "os-release"))

@@ -99,6 +99,11 @@ Item {
         if (slider.value !== before) slider.moved();
     }
 
+    onIconClickableChanged: {
+        if (!iconClickable && leadingSlot.activeFocus)
+            leadingSlot.focus = false;
+        leadingSlot.activeFocusOnTab = Qt.binding(() => root.iconClickable);
+    }
     onTrackEnabledChanged: resetWheelInput()
     onVisibleChanged: if (!visible) resetWheelInput()
     onPressedChanged: if (pressed) resetWheelInput()
@@ -124,6 +129,7 @@ Item {
         columnSpacing: root.trackGap
 
         Item {
+            id: leadingSlot
             objectName: "wmFluentSliderLeadingSlot"
             visible: root.iconSource.length > 0
             activeFocusOnTab: root.iconClickable

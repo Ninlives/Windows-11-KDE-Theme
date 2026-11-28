@@ -586,6 +586,24 @@ post_kwin_effects() {
         kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true
         changed=1
     fi
+    if [ ! -f "$TRANSPARENCY_OFF_FILE" ]; then
+        if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled)" ]; then
+            kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+            changed=1
+        fi
+        if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key contrastEnabled)" ]; then
+            kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
+            changed=1
+        fi
+        if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" ]; then
+            kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 12
+            changed=1
+        fi
+        if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)" ]; then
+            kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 2
+            changed=1
+        fi
+    fi
     if [ "$changed" -eq 1 ]; then
         kwin_reconfigure
     fi

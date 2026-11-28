@@ -54,18 +54,37 @@ if [ "$action" = transparency ]; then
 fi
 variant=dark
 clean=0
-with_konsole=0
-with_dolphin=0
+with_konsole=auto
+with_dolphin=auto
 for arg in "$@"; do
     case "$arg" in
         --light) variant=light ;;
         --dark) variant=dark ;;
         --with-konsole) with_konsole=1 ;;
+        --without-konsole) with_konsole=0 ;;
         --with-dolphin) with_dolphin=1 ;;
+        --without-dolphin) with_dolphin=0 ;;
+        --minimal) with_konsole=0; with_dolphin=0 ;;
         --clean) clean=1 ;;
         --full) with_konsole=1; with_dolphin=1 ;;
     esac
 done
+if [ "$with_konsole" = auto ]; then
+    if command -v konsole >/dev/null 2>&1 &&
+       [[ "$(LC_ALL=C konsole --version 2>/dev/null | sed -n 's/^konsole \([0-9][0-9.]*\)$/\1/p')" =~ ^26\.08\.[0-9]+$ ]]; then
+        with_konsole=1
+    else
+        with_konsole=0
+    fi
+fi
+if [ "$with_dolphin" = auto ]; then
+    if command -v dolphin >/dev/null 2>&1 &&
+       [[ "$(LC_ALL=C dolphin --version 2>/dev/null | sed -n 's/^dolphin \([0-9][0-9.]*\)$/\1/p')" =~ ^26\.08\.[0-9]+$ ]]; then
+        with_dolphin=1
+    else
+        with_dolphin=0
+    fi
+fi
 if [ -z "$action" ] || [ "$action" = menu ]; then
     printf 'Windows Modern · NixOS 测试\n1. 首次清洁安装（备份原桌面，重新部署主题）\n2. 增量升级（仅更新变化的组件）\n3. 卸载（恢复原桌面、清理测试文件）\n4. 清洁升级（先卸载旧版，再安装新版并重建任务栏）\n'
     if [ "$with_konsole" -eq 1 ] && [ "$with_dolphin" -eq 1 ]; then
@@ -167,6 +186,9 @@ restore_original() {
     if ! "$PYTHON" "$ROOT/scripts/nixos-test-state.py" restore --root "$ROOT" --state "$STATE" --profile "$PROFILE"; then
         start_shell || true
         return 1
+    fi
+    if command -v fc-cache >/dev/null 2>&1; then
+        fc-cache -f "$DATA/fonts" >/dev/null 2>&1 || true
     fi
     systemctl --user daemon-reload || result=1
     restore_env || result=1
@@ -729,11 +751,46 @@ set_profile_env "$plugin"
 start_shell
 
 export WM_SHORTCUT_BACKUP="$STATE/shortcut-backup.json"
+if [ -d "$DATA/fonts/windows-modern-26h2" ] && command -v fc-cache >/dev/null 2>&1; then
+    fc-cache -f "$DATA/fonts/windows-modern-26h2" >/dev/null 2>&1 || true
+fi
+if command -v fc-list >/dev/null 2>&1; then
+    if [ -n "$(fc-list 'Segoe UI' family 2>/dev/null)" ]; then
+        cur_ui_font="$(kreadconfig6 --file kdeglobals --group General --key font)"
+        cur_ui_family="${cur_ui_font%%,*}"
+        case "$cur_ui_family" in
+            ""|"Noto Sans"|"Cantarell"|"DejaVu Sans"|"Selawik"|"Segoe UI")
+                kwriteconfig6 --notify --file kdeglobals --group General --key font "Segoe UI,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" ;;
+        esac
+    fi
+    if [ -n "$(fc-list 'Cascadia Mono' family 2>/dev/null)" ]; then
+        cur_fixed_font="$(kreadconfig6 --file kdeglobals --group General --key fixed)"
+        cur_fixed_family="${cur_fixed_font%%,*}"
+        case "$cur_fixed_family" in
+            ""|"Noto Sans Mono"|"Hack"|"DejaVu Sans Mono"|"Monospace"|"Liberation Mono"|"Cascadia Mono")
+                kwriteconfig6 --notify --file kdeglobals --group General --key fixed "Cascadia Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1" ;;
+        esac
+    fi
+fi
+if [ "$with_konsole" -eq 1 ] && [ -x "$PROFILE/bin/windows-modern-konsole" ]; then
+    kwriteconfig6 --file kdeglobals --group General --key TerminalApplication "$PROFILE/bin/windows-modern-konsole"
+    kwriteconfig6 --file kdeglobals --group General --key TerminalService org.kde.konsole.desktop
+fi
 kbuildsycoca6 --noincremental >/dev/null
 # The shell popup supplies its bottom/top/side edge slide hint. Preserve
 # explicit user animation settings, including reduced-motion preferences.
 if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled)" ]; then
     kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true
+fi
+if [ ! -f "$HOME/.local/share/windows-modern/transparency-off" ] && [ ! -f "$DATA/windows-modern/transparency-off" ]; then
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+    kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
+    if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" ]; then
+        kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 12
+    fi
+    if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)" ]; then
+        kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 2
+    fi
 fi
 if [ "$upgrading" -eq 0 ]; then
     plasma-apply-lookandfeel -a org.kde.windowsmodern.dark --resetLayout

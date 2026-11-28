@@ -75,7 +75,15 @@ FocusScope {
         scheduleSplitBlur();
     }
     onAllowSplitAcrylicChanged: {
-        if (!allowSplitAcrylic) splitAcrylic = false;
+        if (!allowSplitAcrylic) {
+            blurUpdate.stop();
+            splitAcrylic = false;
+            if (clockApplet && clockApplet.flyoutOpen && splitBlurProvider) {
+                splitBlurProvider.setSplitPopupBlur(expandedRoot,
+                    notificationPanel, calendarPanel, notificationPanel.radius, false);
+            }
+            return;
+        }
         scheduleSplitBlur();
     }
     Connections {

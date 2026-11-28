@@ -1811,10 +1811,10 @@ class WindowMaterialTests(unittest.TestCase):
             self.assertEqual(analyze([red, cyan])["colorization_argb"], "0xAFD44343")
 
     def test_bounded_tint(self):
-        self.assertEqual(frames.tint_color('dark', (0, 0, 0)), '#1D1D1D')
-        self.assertEqual(frames.tint_color('dark', (255, 255, 255)), '#363636')
-        self.assertEqual(frames.tint_color('light', (0, 0, 0)), '#EAEAEA')
-        self.assertEqual(frames.tint_color('light', (255, 255, 255)), '#F9F9F9')
+        self.assertEqual(frames.tint_color('dark', (0, 0, 0)), '#1A1A1A')
+        self.assertEqual(frames.tint_color('dark', (255, 255, 255)), '#484848')
+        self.assertEqual(frames.tint_color('light', (0, 0, 0)), '#DEDEDE')
+        self.assertEqual(frames.tint_color('light', (255, 255, 255)), '#FAFAFA')
 
     def test_active_and_inactive_aurorae(self):
         for mode in ('light', 'dark'):
@@ -1861,13 +1861,13 @@ class WindowMaterialTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 svg = elements(render_kvantum_svg(ROOT, mode))
                 self.assertEqual(svg['menu-normal'].get('fill'), color)
-                self.assertEqual(svg['menu-normal'].get('opacity'), '.98')
+                self.assertEqual(svg['menu-normal'].get('opacity'), '.82')
                 for part in ('top', 'bottom', 'left', 'right', 'topleft', 'topright',
                              'bottomleft', 'bottomright'):
                     item = svg['menu-normal-' + part]
                     self.assertEqual(len(item), 2)
                     self.assertEqual([x.get('fill') for x in item], [border, color])
-                    self.assertTrue(all(x.get('opacity') == '.98' for x in item))
+                    self.assertTrue(all(x.get('opacity') == '.82' for x in item))
                 config = render_kvantum_config(ROOT, mode)
                 menu = config.split('[Menu]\n', 1)[1].split('[MenuItem]', 1)[0]
                 for side in ('top', 'bottom', 'left', 'right'):

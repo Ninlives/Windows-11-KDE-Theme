@@ -20,7 +20,7 @@ QtObject {
     // Dark detached flyout base matches WinUI SolidBackgroundFillColorSecondary (#FF1C1C1C @326554);
     // alpha is used only after the native rounded-region blur is enabled.
     readonly property color detachedPanel: isDark ? "#1C1C1C" : ColorType.cardFill(false, false)
-    readonly property color acrylicPanel: isDark ? "#F21C1C1C" : ColorType.cardFill(false, true)
+    readonly property color acrylicPanel: isDark ? "#C81C1C1C" : ColorType.cardFill(false, true)
     // WinUI LayerOnAcrylicFillColorDefault (#09FFFFFF Dark @326463); keeps calendar header darker than body.
     readonly property color calendarBodyTint: isDark ? "#09FFFFFF" : "#80FFFFFF"
     readonly property color panelTint: isDark ? Qt.rgba(0, 0, 0, 0.10) : Qt.rgba(1, 1, 1, 0.30)

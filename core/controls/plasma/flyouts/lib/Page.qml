@@ -47,21 +47,21 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 0
+        hoverEnabled: true
         clip: true
         leftPadding: 0
         rightPadding: 0
         topPadding: 0
         bottomPadding: 0
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-        HoverHandler { id: viewportHover }
         ScrollBar.vertical: FluentScrollBar {
             objectName: "wmDetailScrollBar"
             dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-            viewportHovered: viewportHover.hovered
+            viewportHovered: scrollView.hovered
             scrolling: !!scrollView.contentItem && !!scrollView.contentItem.moving
         }
-        Kirigami.WheelHandler {
-            target: scrollView
+        readonly property Kirigami.WheelHandler wheelHandler: Kirigami.WheelHandler {
+            target: scrollView.contentItem
             filterMouseEvents: true
             keyNavigationEnabled: false
             verticalStepSize: 120

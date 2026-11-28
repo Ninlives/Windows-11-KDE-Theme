@@ -323,6 +323,7 @@ uninstall_component() {
             rm_path "$HOME/.config/fontconfig/conf.d/20-windows-modern-greyscale.conf"
             rm_path "$HOME/.config/plasma-workspace/env/windows-modern-greyscale-text.sh"
             rm_path "$HOME/.local/share/fonts/selawik"
+            rm_path "$HOME/.local/share/fonts/windows-modern-26h2"
             fc-cache &>/dev/null || true
             info "Fonts restored. Cascadia Mono stays installed (remove it with your package manager)."
             ;;

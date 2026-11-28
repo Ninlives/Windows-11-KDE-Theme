@@ -40,18 +40,19 @@ PlasmaComponents3.ScrollView {
     hoverEnabled: true
     padding: 0
     background: null
-    HoverHandler { id: viewportHover }
     QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
     QQC2.ScrollBar.vertical: Lib.FluentScrollBar {
         width: hiddenTasksView.metrics.railWidth
         policy: hiddenTasksView.scrolls ? QQC2.ScrollBar.AlwaysOn : QQC2.ScrollBar.AlwaysOff
         dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-        viewportHovered: viewportHover.hovered
+        viewportHovered: hiddenTasksView.hovered || viewportHover.hovered
         scrolling: hiddenTasks.moving || hiddenTasks.flicking
     }
 
     GridView {
         id: hiddenTasks
+
+        HoverHandler { id: viewportHover }
 
         readonly property int columns: 5
 

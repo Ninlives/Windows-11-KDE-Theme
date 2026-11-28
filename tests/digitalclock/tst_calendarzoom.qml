@@ -93,7 +93,8 @@ Item {
             const levels = findAll(view, it => it.level !== undefined && it.active !== undefined);
             compare(levels.length, 3);
             tryVerify(() => levels.every(l => l.opacity === (l.active ? 1 : 0)
-                                              && l.scale === (l.active ? 1 : (view.zoom > l.level ? 0.9 : 1.1))));
+                                              && l.scale === (l.active ? 1 : (view.zoom > l.level ? 0.9 : 1.1)))
+                            && (view.zoom !== CalendarView.Zoom.Month || days().length === 42));
         }
 
         function clickHeader() {

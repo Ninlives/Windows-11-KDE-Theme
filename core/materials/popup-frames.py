@@ -15,17 +15,17 @@ POSITIONS = ("center", "top", "bottom", "left", "right", "topleft",
 def render(template, mode, role, variant):
     dialog = role == "dialogs/background.svg"
     r = 8 if dialog else 4
-    acrylic = dialog and variant == "translucent"
+    acrylic = variant != "solid"
     # Light shell values sampled from the Windows reference. The same
     # neutral tint is used by the opaque fallback and acrylic variant.
     # Keep tooltip geometry and material separate.
     if dialog:
         fill = "#202020" if mode == "dark" else "#F2F2F2"
-        opacity = ("0.95" if mode == "dark" else "0.97") if acrylic else "1"
+        opacity = ("0.78" if mode == "dark" else "0.84") if acrylic else "1"
         border = "#383838" if mode == "dark" else "#DCDCDC"
     else:
         fill = "#2C2C2C" if mode == "dark" else "#F9F9F9"
-        opacity = "1"
+        opacity = ("0.88" if mode == "dark" else "0.92") if acrylic else "1"
         border = "#3F3F3F" if mode == "dark" else "#E5E5E5"
     a, b, far = 4+r, 4+r+48, 4+2*r+48
     sr, send = r+12, 2*(r+12)+48
