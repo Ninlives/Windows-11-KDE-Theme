@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import runpy
 import struct
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -687,9 +688,11 @@ class WindowMaterialTests(unittest.TestCase):
     def test_lab_shade_byte_boundaries(self):
         sync = runpy.run_path(str(ROOT / "scripts/theme/sync-accent.py"))
         mix = sync["_mix_lab_shade"]
-        # Formula-level checks, not new native reference observations.
-        # 25 * 58 / 100 = 14.5; binary float formerly rounded it to 14.
-        self.assertEqual(mix((0, 0, 0), (25, 25, 25), 58), (15, 15, 15))
+        # Exact uxtheme.dll 0x18003fd89 IEEE-754 float64 weights:
+        # int(25 * 0.58 + 0 * 0.42000000000000004 + 0.5) == 14, verified on
+        # live Windows 11 26H2 (26300.9974) hue-green (#008725 -> #34FE4E).
+        self.assertEqual(mix((0, 0, 0), (25, 25, 25), 58), (14, 14, 14))
+        self.assertEqual(sync["derive_custom_lab_palette"]("#008725")["AccentLight2"], "#34FE4E")
         # Restore saturation while preserving the mixed hue and lightness.
         self.assertEqual(mix((200, 100, 100), (100, 200, 100), 50), (185, 185, 65))
         # The old HLS hue-zero convention still applies to an achromatic mix.
@@ -1223,7 +1226,7 @@ class WindowMaterialTests(unittest.TestCase):
                 except OSError:
                     pass  # Pillow builds without a WebP encoder.
                 else:
-                    with self.assertRaisesRegex(ValueError, "reviewed PNG contract"):
+                    with self.assertRaisesRegex(ValueError, "reviewed PNG/TIFF/ICO contract"):
                         decode(webp)
             with self.assertRaises(ValueError):
                 decode(root)
@@ -1614,7 +1617,14 @@ class WindowMaterialTests(unittest.TestCase):
                                  native["generate_matrix_tables"](linear))
             for tag in (b"A2B0", b"A2B1"):
                 mixed[directory:directory + 4] = tag
-                self.assertIsNone(select(bytes(mixed)))
+                for profile_class in (b"mntr", b"scnr"):
+                    mixed[12:16] = profile_class
+                    with self.assertRaises(native["UnsupportedMatrixProfile"]):
+                        native["generate_matrix_tables"](bytes(mixed))
+                    self.assertEqual(select(bytes(mixed))(225, 48, 48),
+                                     select(control)(225, 48, 48))
+                    self.assertNotEqual(select(bytes(mixed))(225, 48, 48),
+                                        select(linear)(225, 48, 48))
 
     def test_full_domain_icc_bundle_selection(self):
         native = runpy.run_path(str(ROOT / "scripts/theme/wallpaper-icc.py"))
@@ -1896,7 +1906,7 @@ class WindowMaterialTests(unittest.TestCase):
                 for prefix in ('slidercursor-', 'slidercursor-tickless-'):
                     for state in ('normal', 'pressed', 'focused', 'disabled'):
                         item = nodes[prefix + state]
-                        ring = next(child for child in item if child.get('r') == '7')
+                        ring = next(child for child in item if child.get('r') == '8.5')
                         self.assertEqual(ring.get('stroke-width'), '1')
                         self.assertEqual(ring.get('stroke'),
                                          'none' if mode == 'dark' else '#D5D5D5')
@@ -2441,9 +2451,15 @@ class WindowMaterialTests(unittest.TestCase):
             "window-frames.py",
             "appearance-packages.py",
         )
+        cache_prefixes = {
+            "theme-files.py": "windows_modern_theme_files",
+            "accent-algorithms.py": "windows_modern_accent_algorithms",
+            "accent-renderers.py": "windows_modern_accent_renderers",
+            "appearance-host.py": "windows_modern_appearance_host",
+        }
         loaded = {}
         for name in names:
-            path = scripts_dir / name
+            path = (scripts_dir / name).absolute()
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             imported = {
                 alias.name
@@ -2456,9 +2472,15 @@ class WindowMaterialTests(unittest.TestCase):
                 if isinstance(node, ast.ImportFrom) and node.module
             }
             self.assertNotIn("runpy", imported, name)
-            mod_spec = importlib.util.spec_from_file_location(f"wm_test_{name}", path)
-            module = importlib.util.module_from_spec(mod_spec)
-            mod_spec.loader.exec_module(module)
+            prefix = cache_prefixes.get(name)
+            key = f"{prefix}:{path.as_posix()}" if prefix else f"wm_test_{name}"
+            module = sys.modules.get(key)
+            if module is None:
+                mod_spec = importlib.util.spec_from_file_location(key, path)
+                module = importlib.util.module_from_spec(mod_spec)
+                if prefix:
+                    sys.modules[key] = module
+                mod_spec.loader.exec_module(module)
             loaded[name] = module
 
         algorithms = loaded["accent-algorithms.py"]
@@ -2587,6 +2609,275 @@ class WindowMaterialTests(unittest.TestCase):
             (absent_kvantum / "Windows-modernDark.svg").write_text(SVG, encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Incomplete"):
                 frames.sync_live_material("dark", control)
+
+    def test_generated_rgb_lut_and_family_boundaries(self):
+        native = runpy.run_path(str(ROOT / "scripts/theme/wallpaper-icc.py"))
+        sync = runpy.run_path(str(ROOT / "scripts/theme/sync-accent.py"))
+        precision = (ROOT / "scripts/capture-windows-icc-precision.ps1").read_text(encoding="utf-8-sig")
+        select = native["transform_for_profile"]
+
+        def build_profile(version, dev_class, color_space, pcs, tag_items):
+            header = bytearray(128)
+            header[4:8] = b"lcms"
+            header[8] = version
+            header[12:16] = dev_class
+            header[16:20] = color_space
+            header[20:24] = pcs
+            header[36:40] = b"acsp"
+            struct.pack_into(">3i", header, 68, *native["D50"])
+            directory = bytearray(struct.pack(">I", len(tag_items)))
+            offset = 132 + 12 * len(tag_items)
+            body = bytearray()
+            for sig, payload in tag_items:
+                directory.extend(struct.pack(">4sII", sig, offset, len(payload)))
+                pad = (-len(payload)) % 4
+                body.extend(payload + bytes(pad))
+                offset += len(payload) + pad
+            out = header + directory + body
+            struct.pack_into(">I", out, 0, len(out))
+            return bytes(out)
+
+        desc_tag = b"text\x00\x00\x00\x00synthetic\x00"
+        cprt_tag = b"text\x00\x00\x00\x00public-domain\x00"
+        wtpt_tag = b"XYZ \x00\x00\x00\x00" + struct.pack(">3i", *native["D50"])
+
+        with patch.dict(select.__globals__, {"read_full_bundle": lambda: None}):
+            controls = {}
+            for digest, expected_grid in native["RGB_LUT_GRID_SHA"].items():
+                encoded = re.search(r"'" + digest + r"' = '([^']+)'", precision)
+                self.assertIsNotNone(encoded)
+                profile = base64.b64decode(encoded[1], validate=True)
+                self.assertEqual(native["sha"](profile), digest)
+                tables = native["generate_rgb_lut_tables"](profile)
+                self.assertEqual(tuple(map(len, tables)), (768, 98304, 3072))
+                self.assertEqual(native["_table_hash"](tables[1]), expected_grid)
+                self.assertEqual(native["_table_hash"](tables[2]), native["GENERATED_OUTPUT_SHA"])
+                controls[digest] = select(profile)
+                self.assertIsNotNone(controls[digest])
+
+            identity_lut = controls["D32E4F221D8FBA508546D930EC200C200AEAAAE95EA22E23331B68D3495BF1A4"]
+            zyx_lut = controls["086832DEE2195FBFC5FAF48A48C30CF2301D70CBA9C92CA46C11E6257C5DBB18"]
+            self.assertNotEqual(identity_lut(225, 48, 48), zyx_lut(225, 48, 48))
+
+            # mft1 (8-bit CLUT, non-power-of-2 3x3x3 grid) on scnr and prtr
+            identity_mat = struct.pack(">9i", 65536, 0, 0, 0, 65536, 0, 0, 0, 65536)
+            mft1_in = bytes(range(256)) * 3
+            mft1_clut = bytearray()
+            for ir in range(3):
+                for ig in range(3):
+                    for ib in range(3):
+                        x = int(round((0.4360747 * (ir / 2) + 0.3850649 * (ig / 2) + 0.1430804 * (ib / 2)) * 128))
+                        y = int(round((0.2225045 * (ir / 2) + 0.7168786 * (ig / 2) + 0.0606169 * (ib / 2)) * 128))
+                        z = int(round((0.0139322 * (ir / 2) + 0.0971045 * (ig / 2) + 0.7141733 * (ib / 2)) * 128))
+                        mft1_clut.extend((x, y, z))
+            mft1_tag = b"mft1\x00\x00\x00\x00\x03\x03\x03\x00" + identity_mat + mft1_in + bytes(mft1_clut) + mft1_in
+            scnr_mft1 = build_profile(2, b"scnr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mft1_tag)])
+            prtr_mft1 = build_profile(2, b"prtr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag),
+                (b"A2B0", mft1_tag), (b"B2A0", mft1_tag)])
+            self.assertIsNotNone(select(scnr_mft1))
+            self.assertEqual(select(scnr_mft1)(200, 100, 50), select(prtr_mft1)(200, 100, 50))
+            # prtr without B2A0 is rejected per icm32 0x18001b340.
+            self.assertIsNone(select(build_profile(2, b"prtr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mft1_tag)])))
+
+            # ICC v4 mAB with asymmetric 3x4x5 16-bit CLUT and A2B1 precedence over A2B0
+            a_curves = b"".join(b"curv\x00\x00\x00\x00\x00\x00\x00\x01" + struct.pack(">H", g) + b"\x00\x00"
+                                for g in (0x0100, 0x0120, 0x0140))
+            b_curves = (b"curv\x00\x00\x00\x00\x00\x00\x00\x00") * 3
+            clut_words = []
+            for ir in range(3):
+                for ig in range(4):
+                    for ib in range(5):
+                        fr, fg, fb = ir / 2, ig / 3, ib / 4
+                        clut_words.extend((
+                            int(round((0.4360747 * fr + 0.3850649 * fg + 0.1430804 * fb) * 32768)),
+                            int(round((0.2225045 * fr + 0.7168786 * fg + 0.0606169 * fb) * 32768)),
+                            int(round((0.0139322 * fr + 0.0971045 * fg + 0.7141733 * fb) * 32768)),
+                        ))
+            clut_hdr = bytes((3, 4, 5)) + bytes(13) + bytes((2, 0, 0, 0))
+            clut_block = clut_hdr + struct.pack(f">{len(clut_words)}H", *clut_words)
+            clut_padded = clut_block + bytes((-len(clut_block)) % 4)
+            a_off = 32
+            clut_off = a_off + len(a_curves)
+            b_off = clut_off + len(clut_padded)
+            mab_tag = (b"mAB \x00\x00\x00\x00\x03\x03\x00\x00"
+                       + struct.pack(">5I", b_off, 0, 0, clut_off, a_off)
+                       + a_curves + clut_padded + b_curves)
+            v4_mab = build_profile(4, b"scnr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag),
+                (b"A2B0", mft1_tag), (b"A2B1", mab_tag)])
+            v4_mab_only = build_profile(4, b"scnr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mab_tag)])
+            self.assertIsNotNone(select(v4_mab))
+            self.assertEqual(select(v4_mab)(180, 90, 220), select(v4_mab_only)(180, 90, 220))
+            # mAB requires ICC v4; v2 must fail closed.
+            self.assertIsNone(select(build_profile(2, b"scnr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mab_tag)])))
+
+            # Gray scnr / prtr support
+            gray_ktrc = b"curv\x00\x00\x00\x00\x00\x00\x00\x00"
+            for gray_cls in (b"scnr", b"prtr"):
+                gray_prof = build_profile(2, gray_cls, b"GRAY", b"XYZ ", [
+                    (b"wtpt", wtpt_tag), (b"kTRC", gray_ktrc)])
+                self.assertEqual(select(gray_prof)(128), (188, 188, 188))
+
+            # Explicit fail-closed boundaries: Lab PCS, CMYK, link, D2B0
+            lab_pcs = build_profile(2, b"scnr", b"RGB ", b"Lab ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mft1_tag)])
+            cmyk_prof = build_profile(2, b"prtr", b"CMYK", b"Lab ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag), (b"A2B0", mft1_tag)])
+            d2b0_prof = build_profile(4, b"scnr", b"RGB ", b"XYZ ", [
+                (b"desc", desc_tag), (b"cprt", cprt_tag), (b"wtpt", wtpt_tag),
+                (b"A2B0", mab_tag), (b"D2B0", b"mpet\x00\x00\x00\x00")])
+            for rejected in (lab_pcs, cmyk_prof, d2b0_prof):
+                self.assertIsNone(select(rejected))
+
+            try:
+                from PIL import Image
+            except ImportError:
+                return
+            zyx_profile = base64.b64decode(
+                re.search(r"'086832DEE2195FBFC5FAF48A48C30CF2301D70CBA9C92CA46C11E6257C5DBB18' = '([^']+)'", precision)[1],
+                validate=True,
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                tagged = Path(tmp) / "zyx.png"
+                with Image.new("RGB", (2, 1), (225, 48, 48)) as image:
+                    image.save(tagged, icc_profile=zyx_profile)
+                r, g, b = zyx_lut(225, 48, 48)
+                self.assertEqual(sync["decode_wallpaper_bitmap"](tagged),
+                                 (2, 1, bytes((b, g, r, 255)) * 2))
+                lab_png = Path(tmp) / "lab.png"
+                with Image.new("RGB", (1, 1), (225, 48, 48)) as image:
+                    image.save(lab_png, icc_profile=lab_pcs)
+                with self.assertRaisesRegex(ValueError, "reviewed RGB8 ICC transform"):
+                    sync["decode_wallpaper_bitmap"](lab_png)
+
+    def test_live_26h2_wallpaper_sweep_and_container_alpha(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("optional Pillow unavailable")
+        sync = runpy.run_path(str(ROOT / "scripts/theme/sync-accent.py"))
+        analyze = sync["analyze_wallpapers"]
+        decode = sync["decode_wallpaper_bitmap"]
+
+        def rgba_png_bytes(width, height, top_rgba, bot_rgba, split_row):
+            def chunk(tag, payload):
+                crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+                return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+            row_top = b"\x00" + struct.pack(">I", top_rgba) * width
+            row_bot = b"\x00" + struct.pack(">I", bot_rgba) * width
+            raw = row_top * split_row + row_bot * (height - split_row)
+            ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+            return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+        # All 23 live Windows 11 26H2 (Build 26300.9974) d04_d08_wallpaper_sweep observations:
+        # (id, kind, top, bot, split, native_argb, (Light3, Light2, Light1, Accent, Dark1, Dark2, Dark3))
+        default_blue = ("#99EBFF", "#4CC2FF", "#0091F8", "#0078D4", "#0067C0", "#003E92", "#001A68")
+        probes = (
+            ("hue-red", "png", 0xE81123FF, 0x1E1E1EFF, 600, "0xAFD34349",
+             ("#F7B7B3", "#ED9594", "#DA5A5E", "#D34349", "#BC2C32", "#8D2124", "#5F0C0D")),
+            ("hue-orange", "png", 0xF7630CFF, 0x1E1E1EFF, 600, "0xAFD54601",
+             ("#FEB86A", "#FE953F", "#F25501", "#D54601", "#B63701", "#8F2301", "#620D00")),
+            ("hue-amber", "png", 0xFFB900FF, 0x1E1E1EFF, 600, "0xAF9F6700",
+             ("#FDE369", "#FCCB32", "#C78702", "#A16902", "#895202", "#6A3501", "#461300")),
+            ("hue-green", "png", 0x10893EFF, 0x1E1E1EFF, 600, "0xAF008725",
+             ("#79FE7F", "#34FE4E", "#01B62B", "#018725", "#016F1D", "#015113", "#002E07")),
+            ("hue-teal", "png", 0x00B7C3FF, 0x1E1E1EFF, 600, "0xAF008089",
+             ("#7FF9FB", "#3CF2F9", "#05ABB7", "#04818A", "#036971", "#024A52", "#01272D")),
+            ("hue-blue", "png", 0x0078D4FF, 0x1E1E1EFF, 600, "0xAF0076CE",
+             ("#99ECFE", "#61CDFD", "#0493F5", "#0377CF", "#025EB3", "#023E8F", "#011A65")),
+            ("hue-purple", "png", 0x881798FF, 0x1E1E1EFF, 600, "0xAFD700D7",
+             ("#FF90FF", "#FF59FF", "#F900F9", "#D400D4", "#B400B7", "#8C0092", "#5D0067")),
+            ("hue-magenta", "png", 0xE3008CFF, 0x1E1E1EFF, 600, "0xAFD726AF",
+             ("#F7A5F0", "#ED7FDD", "#DF39BB", "#D523AD", "#B61B92", "#8E126F", "#600647")),
+            ("pair-blue-orange", "png", 0x0078D4FF, 0xF7630CFF, 460, "0xAF0076CE",
+             ("#99ECFE", "#61CDFD", "#0493F5", "#0377CF", "#025EB3", "#023E8F", "#011A65")),
+            ("pair-teal-magenta", "png", 0x00B294FF, 0xEA005EFF, 440, "0xAFD5387F",
+             ("#F7B0E8", "#ED8DC9", "#DC4F93", "#D5387F", "#BA2764", "#8D1C45", "#5E0A20")),
+            ("pair-green-purple", "png", 0x107C10FF, 0x744DA9FF, 400, "0xAF008700",
+             ("#85FE66", "#44FD27", "#0AB301", "#038801", "#027001", "#025201", "#012F00")),
+            ("pair-amber-crimson", "png", 0xFFB900FF, 0xD13438FF, 480, "0xAFB75B00",
+             ("#FFD068", "#FFB135", "#DA7200", "#B75B00", "#9C4700", "#7A2E00", "#531000")),
+            ("dark-fallback", "png", 0x05080EFF, 0x040404FF, 500, "0x823772CE",
+             ("#BAE3F6", "#94C2EB", "#5189D7", "#3873CF", "#2B5AB4", "#1C3A8F", "#0A1565")),
+            ("dark-edge-blue", "png", 0x0C1D36FF, 0x080808FF, 500, "0x971B75CF",
+             ("#ABE6F6", "#7EC6EE", "#2C8CE3", "#1C75CF", "#165CB3", "#0E3D8F", "#051865")),
+            ("bright-pastel-cyan", "png", 0xD8F6FAFF, 0xF2F2F2FF, 500, "0x925B777B", default_blue),
+            ("low-chroma-gray", "png", 0x7A7A7AFF, 0x505050FF, 500, "0x7D727272", default_blue),
+            ("near-gray-warm", "png", 0x827C76FF, 0x484848FF, 500, "0x8479716A", default_blue),
+            ("alpha-png-zero-red", "png", 0xFF000000, 0x0078D480, 400, "0xAF0076CE",
+             ("#99ECFE", "#61CDFD", "#0493F5", "#0377CF", "#025EB3", "#023E8F", "#011A65")),
+            ("alpha-tiff-rgba", "tiff", 0xFF000000, 0x0078D480, 400, "0xAFD24444",
+             ("#F7B8AD", "#EC968E", "#D95B58", "#D24444", "#BB2D2D", "#8C2222", "#5E0C0C")),
+            ("format-bmp24", "bmp", 0x00B294FF, 0x202020FF, 520, "0xAF008365",
+             ("#7BFBE1", "#37F9CF", "#05B28A", "#048466", "#036C50", "#024E33", "#012B12")),
+            ("format-jpeg", "jpg", 0x00B294FF, 0x202020FF, 520, "0xAF008365",
+             ("#7BFBE1", "#37F9CF", "#05B28A", "#048466", "#036C50", "#024E33", "#012B12")),
+            ("format-gif", "gif", 0x00B294FF, 0x202020FF, 520, "0xAF008365",
+             ("#7BFBE1", "#37F9CF", "#05B28A", "#048466", "#036C50", "#024E33", "#012B12")),
+            ("format-ico-png", "ico", 0xFF000000, 0x10893E80, 128, "0xAFD24444",
+             ("#F7B8AD", "#EC968E", "#D95B58", "#D24444", "#BB2D2D", "#8C2222", "#5E0C0C")),
+        )
+        roles = ("AccentLight3", "AccentLight2", "AccentLight1", "Accent",
+                 "AccentDark1", "AccentDark2", "AccentDark3")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, kind, top, bot, split_row, expected_argb, expected_shades in probes:
+                with self.subTest(probe=name):
+                    path = root / f"{name}.{kind}"
+                    if kind == "png":
+                        path.write_bytes(rgba_png_bytes(1280, 800, top, bot, split_row))
+                    elif kind == "tiff":
+                        pixels = struct.pack(">I", top) * (1280 * split_row) + struct.pack(">I", bot) * (1280 * (800 - split_row))
+                        with Image.frombytes("RGBA", (1280, 800), pixels) as im:
+                            im.save(path, format="TIFF", compression="raw")
+                    elif kind in ("bmp", "jpg", "gif"):
+                        top_rgb = struct.pack(">I", top)[:3]
+                        bot_rgb = struct.pack(">I", bot)[:3]
+                        pixels = top_rgb * (1280 * split_row) + bot_rgb * (1280 * (800 - split_row))
+                        with Image.frombytes("RGB", (1280, 800), pixels) as im:
+                            fmt = {"bmp": "BMP", "jpg": "JPEG", "gif": "GIF"}[kind]
+                            if fmt == "JPEG":
+                                im.save(path, format="JPEG", quality=75)
+                            else:
+                                im.save(path, format=fmt)
+                    elif kind == "ico":
+                        # Multi-entry ICO (16x16 + 256x256 PNG) to verify largest-frame selection.
+                        small = rgba_png_bytes(16, 16, 0x0078D4FF, 0x0078D4FF, 8)
+                        large = rgba_png_bytes(256, 256, top, bot, split_row)
+                        hdr = struct.pack("<HHH", 0, 1, 2)
+                        e1 = struct.pack("<BBBBHHII", 16, 16, 0, 0, 1, 32, len(small), 6 + 32)
+                        e2 = struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(large), 6 + 32 + len(small))
+                        path.write_bytes(hdr + e1 + e2 + small + large)
+                    result = analyze([path])
+                    self.assertEqual(result["colorization_argb"], expected_argb)
+                    self.assertEqual(result["palette"], dict(zip(roles, expected_shades)))
+
+            # Unmeasured transparent GIF, animated GIF, and CMYK TIFF fail closed.
+            trans_gif = root / "transparent.gif"
+            with Image.new("P", (4, 4), 0) as im:
+                im.putpalette([255, 0, 0, 0, 255, 0] + [0] * 762)
+                im.save(trans_gif, format="GIF", transparency=0)
+            with self.assertRaisesRegex(ValueError, "reviewed PNG/TIFF/ICO contract"):
+                decode(trans_gif)
+
+            anim_gif = root / "animated.gif"
+            with Image.new("RGB", (4, 4), (255, 0, 0)) as f0, Image.new("RGB", (4, 4), (0, 0, 255)) as f1:
+                f0.save(anim_gif, format="GIF", save_all=True, append_images=[f1])
+            with self.assertRaisesRegex(ValueError, "Animated wallpapers"):
+                decode(anim_gif)
+
+            cmyk_tiff = root / "cmyk.tiff"
+            with Image.new("CMYK", (4, 4), (0, 128, 128, 0)) as im:
+                im.save(cmyk_tiff, format="TIFF")
+            with self.assertRaisesRegex(ValueError, "outside the reviewed RGB contract"):
+                decode(cmyk_tiff)
 
 
 if __name__ == '__main__':

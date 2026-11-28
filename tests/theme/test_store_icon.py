@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import importlib.util
 import json
+import runpy
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,7 +18,10 @@ class StoreIconTests(unittest.TestCase):
     def test_reviewed_source_and_mode(self):
         self.assertEqual(store.SOURCES["light"][0], "Microsoft_Store_logo_dark.svg")
         self.assertEqual(store.SOURCES["dark"][0], "Microsoft_Store_logo_light.svg")
-        self.assertIn("Theme=windows-modern-light\n", (ROOT / "plasma/look-and-feel/org.kde.windowsmodern.light/contents/defaults").read_text())
+        appearance = runpy.run_path(str(ROOT / "scripts/theme/appearance-packages.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            light_pkg = appearance["lookfeel"](ROOT, Path(tmp), "light")
+            self.assertIn("Theme=windows-modern-light\n", (light_pkg / "contents/defaults").read_text())
         self.assertIn("Theme=windows-modern\n", (ROOT / "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/defaults").read_text())
 
     def test_unchanged_bytes_for_every_alias_and_mode(self):

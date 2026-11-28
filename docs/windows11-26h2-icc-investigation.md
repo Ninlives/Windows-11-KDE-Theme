@@ -1392,3 +1392,46 @@ An offline reconstruction using the recovered output curve and a
 two-point lattice matches 26 of the 32 inferred 14-bit axis values;
 the remaining six differ by one before destination matrix
 interpolation. The fitted axis is not used by the production decoder.
+
+## Independent forward RGB-to-XYZ CLUT normalization and family boundaries
+
+Static inspection of `icm32.dll` (build 26300.9974) resolves the exact
+fixed-point coordinate pre-scaling and 3D tetrahedral stage evaluation
+that previously differed at six axis positions:
+
+1. Forward RGB stages (`0x18001d549` for `mft2`, `0x180022044` for `mft1`)
+   detach their 256-entry input curves into `tables[0]`, ignore the
+   `3x3` header matrix because the input space is `'RGB '` rather than
+   `'XYZ '`, and evaluate the 32-cube (`axis[i] = (i << 11) | (i << 6) |
+   (i << 1) | (i >> 4)`) against an identity 256-entry input curve
+   (`i * 257`).
+2. Before evaluating the 3D CLUT, `0x180012f5c` pre-scales each 256-entry
+   stage input table for axis grid count `g` via
+   `t = floor(val * 65536 / 65535)` and `scaled[k] = floor(t * (g - 1) / g)`
+   (with a trailing zero sentinel at index 256). At each 32-cube coordinate
+   `v16`, `0x18000f680` computes `d = v16 - (v16 >> 8)` and interpolates
+   `p = ((scaled[d >> 8] * (256 - (d & 255)) + scaled[(d >> 8) + 1] * (d & 255)) >> 8)`.
+3. Uniform power-of-two grids (`g = 1 << k`) use `shift = 16 - k` and
+   `shr_extra = shift - 10`; general or asymmetric `(g0, g1, g2)` grids
+   (`0x180010296`, `0x18001b8f0`) multiply `q_c = p_c * g_c` with
+   `shr_extra = 6`. After 3D tetrahedral accumulation, 16-bit CLUT stages
+   apply `x = acc + (acc >> 16); x -= (x >> 10); pos = x >> shr_extra`
+   (8-bit CLUT stages use `acc + (acc >> 8) + (acc >> 16)` and scale the
+   256-byte `mft1` output curve through `0x180018f84`'s Q12 quarter-step
+   interpolator times 257), interpolate the 1,024-entry output curve at
+   `pos >> 16` / `pos & 0xFFFF`, and feed the resulting `u1Fixed15` XYZ
+   values directly into `_matrix_stage(..., _destination_stage(SRGB_COLORANTS), _identity_curve())`.
+
+`generate_rgb_lut_tables` in `core/palette/wallpaper-icc.py` implements
+this exact integer pipeline for `mft2`, `mft1`, and ICC v4 `mAB `
+(`A-CLUT-B`, 8/16-bit uniform or asymmetric 3D CLUTs) across `mntr`,
+`scnr`, `spac`, and `prtr` profiles with `A2B1 -> A2B0` relative-intent
+precedence over matrix/TRC tags. Both measured 26300.9974 forward `mft2`
+controls (`D32E4F22...` and `086832DE...`) reproduce their native 32-cube
+hashes (`357FDE14...` and `9A868B64...`, 0 / 196,608 differing words) and
+all `16,777,216` RGB8 outputs (`7DA3D42C...` and `4B78538B...`) with zero
+stored or fitted tables. `Lab ` PCS profiles (which depend on `icm32.dll`'s
+433-word binary table at RVA `0x408b0`), `CMYK` 4D LUTs, `link` profiles,
+`D2B*` floating-point `mpet` tags, and `mAB ` stages with unmeasured
+M-curves/matrices remain explicitly fail-closed (`UnsupportedMatrixProfile`),
+and decoder revision 12 invalidates prior cached automatic wallpaper states.

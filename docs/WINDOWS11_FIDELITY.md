@@ -230,14 +230,20 @@ the private resource bundle to the public Actions artifacts.
 ### Start and Search use distinct widths at the same height
 
 The owner clarified that Search is wider than Start and must have the same
-height. Keep the existing Start size preference (560 x 640 small, 768 x 720
-large). Use a wider Search content size (680 x 640 small, 928 x 720 large),
+height. Subsequent decoding of 26300.9974 `StartResources.xbf` (`642 x 750`
+small outer, `834 x 890` large outer at `>= 1600` logical screen width;
+`626 x 734` and `818 x 874` inner surfaces inside the `2 x 8px` KSVG dialog
+frame) together with `SearchUx.UI.dll` (`@0x180b65070`) and
+`SearchUx.Core.dll` (`@0x1800ab450`) (`WideAtStartupDelta = 440` added to
+the `334px` base split pane at `WideAtStartupDeltaMinWidthThreshold = 1024`,
+giving `774 x 750` small outer -> `758 x 734` inner, and `1008 x 890` large
+outer -> `992 x 874` inner) grounds both outer widths directly in the 26H2
+binaries while matching the owner's `~1.21x` screenshot width ratio,
 subject to the same screen/work-area clamp. Preserve the common frame and
 vertical placement; recompute the horizontal anchor using the actual width.
 Search home and search results share one size regardless of query changes.
-The width ratio of approximately 1.21 is derived from the owner's two
-reference screenshots after normalizing their screen widths. Absolute
-logical dimensions and compositor placement still require live calibration.
+Compositor placement and 150% DPI visual parity still require live
+acceptance on the target desktop.
 
 The existing live panel scenario `tests/panel/new_features.py OUT_DIR search`
 measures the photographed rectangle and search-field geometry for Start,

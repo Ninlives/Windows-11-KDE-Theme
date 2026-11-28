@@ -577,13 +577,22 @@ def compare_families(root, report_path, *, full_domain=False):
             raise ValueError("Unexpected native LUT full-domain measurement")
         for value in full["red_slice_sha256"]:
             native["digest_bytes"](value)
+        generated = native["generate_rgb_lut_tables"](profile)
+        generated_replay = native["Rgb8Replay"](generated)
+        generated_actual = b"".join(
+            bytes(generated_replay.convert(*pixel)) for pixel in struct.iter_unpack("3B", colors)
+        )
         row = tables_summary(tables, lut_source)
         row["generated_forward_lut_output_sha256"] = native["_table_hash"](lut_output)
-        row.update(calibration_colors=len(colors) // 3,
+        row.update(grid_independently_generated=True,
+                   generated_grid_differences=sum(a != b for a, b in zip(generated[1], tables[1])),
+                   generated_rgb_differences=sum(a != b for a, b in zip(generated_actual, reference)),
+                   calibration_colors=len(colors) // 3,
                    calibration_different_channels=sum(a != b for a, b in zip(actual, reference)),
                    native_full_sha256=full["sha256"], full_domain_verified=False)
         if full_domain:
             native["verify_full_rgb8"](replay, full)
+            native["verify_full_rgb8"](generated_replay, full)
             row["full_domain_verified"] = True
         result["rgb_lut"][digest] = row
 

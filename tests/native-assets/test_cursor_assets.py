@@ -90,7 +90,8 @@ class CursorAssetTests(unittest.TestCase):
     def test_full_install_and_tamper_verification(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            win = root / "Windows"
+            src_root = root / "source"
+            win = src_root / "Windows"
             (win / "Cursors").mkdir(parents=True)
             for _, rel in cursors.CURSOR_FILE_ROLES.values():
                 target = win / rel
@@ -99,7 +100,7 @@ class CursorAssetTests(unittest.TestCase):
                 else:
                     target.write_bytes(synthetic_cur_32bpp(32, 32, 0, 0, (255, 255, 255, 255)))
             dest = root / "cursor-assets"
-            manifest = cursors.install(root, dest, "26300.9974")
+            manifest = cursors.install(src_root, dest, "26300.9974")
             self.assertEqual(manifest["declared_source_build"], "26300.9974")
             verified = cursors.verify_directory(dest)
             self.assertEqual(verified["theme"], "Windows-Modern-26H2")

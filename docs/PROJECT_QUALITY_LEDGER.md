@@ -23,7 +23,7 @@
 | [01 全局视觉规范与布局](#block-01) | P0 | 1 | 5 | 0 | 0 | 6 | 16.7% |
 | [02 原始图标与光标](#block-02) | P0 | 1 | 4 | 0 | 0 | 5 | 20.0% |
 | [03 基础控件与菜单](#block-03) | P0 | 1 | 3 | 0 | 0 | 4 | 25.0% |
-| [04 动态配色与材质](#block-04) | P0 | 11 | 10 | 3 | 0 | 24 | 45.8% |
+| [04 动态配色与材质](#block-04) | P0 | 14 | 10 | 0 | 0 | 24 | 58.3% |
 | [05 任务栏与系统托盘](#block-05) | P1 | 1 | 6 | 0 | 0 | 7 | 14.3% |
 | [06 开始菜单与搜索](#block-06) | P1 | 4 | 3 | 0 | 0 | 7 | 57.1% |
 | [07 快捷中心与通知中心](#block-07) | P1 | 11 | 4 | 0 | 0 | 15 | 73.3% |
@@ -31,7 +31,7 @@
 | [09 锁屏、登录及启动外观](#block-09) | P1 | 0 | 4 | 0 | 0 | 4 | 0.0% |
 | [10 文件管理器与终端](#block-10) | P2 | 0 | 5 | 0 | 0 | 5 | 0.0% |
 | [11 安装、兼容性与性能](#block-11) | P2（稳定性问题即时处理） | 2 | 6 | 0 | 0 | 8 | 25.0% |
-| 总计 | | 33 | 58 | 3 | 0 | 94 | 35.1% |
+| 总计 | | 36 | 58 | 0 | 0 | 94 | 38.3% |
 
 实机验收：94 项 Pending，0 项有本基线对应的 Pass 记录。新增 4 项架构任务，Q11/V04 从 U 更新为 P；未因文档整理增加 I。任务范围仍可随有证据的遗漏补充，不宣称已列尽全部目标差距。已有功能和源码优势见各行现状，不将 P 项解释为从零开发。
 
@@ -116,17 +116,17 @@
 | ID | 状态 | 任务范围 | 现有实现 / 已知能力 | 剩余工作 / 验收边界 |
 | --- | --- | --- | --- | --- | --- |
 | D01 | I | 手动预设分派和 48 组色阶 | 已由本地 26300.9974 `System32/uxtheme.dll`（`@0x73E80`）与 `windowsudk.shellcommon.dll`（`@0x5DE680`）1,536 字节 `48×8` `COLORREF` 表逐字节复核全部 48 组预设主色与 288 个派生色阶（共 336 个 RGB 值 0 差异），并导出精确 `6×8` 设置色块网格 `PRESET_SWATCH_GRID` | 实机切换各预设色阶与跨渲染器视觉效果待维护者验收 |
-| D02 | P | 自定义饱和色 CIELAB 和近灰 HSL | 两个分支存在 | 校验原始输入、分界和舍入；REF |
+| D02 | I | 自定义饱和色 CIELAB 和近灰 HSL | 基于 26300.9974 `uxtheme.dll`（`0x18003fbd0` IEEE-754 `float64` CIELAB + `.rdata` `@0x18008a3e8` 精确权重对、`0x18004818c`/`0x18004acd8` IEEE-754 `float32` HSL `cvttss2si` 截断及 `0.25 <= L_f32`/`1.0 - double(L_f32) >= 0.25`/`S_f32 >= 0x3e19999a` 分支谓词）对齐 `accent-algorithms.py`；与 `#9F5A8C`、`#808482` 及全部 20 组非回退实机壁纸色阶（140/140 角色）逐字节一致 | 自定义输入在 KDE 深浅色切换与多渲染器下的实机表现待维护者验收 |
 | D03 | I | 位图加权统计及多图汇总 | 已有实现，记录的缓冲区案例相符 | 任意真实桌面输入待验收；解码边界归 D06–D12 |
-| D04 | P | 自动候选归一化及回退 | 原生归一化和七色阶生成已实现 | 确定饱和度/亮度精确边界；REF |
-| D05 | I | Colorization strength（Alpha）计算 | 已有基于测量的候选公式，与材质透明度分离 | 更广图片范围待验收 |
-| D06 | P | 不透明 BMP/JPEG/PNG/WebP 解码和方向 | 已有解码路径 | 核对 WIC 各格式及像素变体，禁止泛化少量测量 |
-| D07 | P | 透明 PNG | RGB/GrayAlpha 共用路径已存在 | 核对 ICC 标记 GrayAlpha、其他像素模式与原版边界 |
-| D08 | O | 透明非 PNG 和未审查像素格式 | 尚无经确认的解码路径 | 确定 Windows 支持及其处理方式再实现；REF |
+| D04 | I | 自动候选归一化及回退 | 对齐 `shell32.dll` 加权种子 `SHLWAPI` `0..240` HLS 归一化与 `uxtheme.dll`（`0x1800481eb..0x180048213`）`MinColorSaturation = float32(150)/1000.0`（`0x3e19999a`）默认蓝（`#0078D4`）回退阈值；26300.9974 实机 23 组多色相/双色/暗部/高亮粉彩/低彩度灰壁纸 `ComputeImageColorizationColor` ARGB（23/23）与 `UISettings` 七色阶（161/161）全部零误差匹配 | 真实桌面多屏组合壁纸与动态切换实机表现待维护者验收 |
+| D05 | I | Colorization strength（Alpha）计算 | 已有基于测量的候选公式，与材质透明度分离；实机 23 组壁纸（`125`、`130`、`132`、`146`、`151`、`175`）全部精确命中 | 更广图片范围待验收 |
+| D06 | P | 不透明 BMP/JPEG/PNG/WebP 解码和方向 | 扩展受支持静态格式至 `BMP`、`GIF`、`ICO`（多尺寸静态图标自动选取最大帧）、`JPEG`、`PNG`、`TIFF`、`WEBP` 与 Exif `1..8` 方向转置（`WALLPAPER_ANALYSIS_REVISION = 12`），实机验证 `BMP`/`JPEG`/`GIF`/`PNG` 26300.9974 取色一致 | 16 位整型、`CMYK` 等非 8 位 RGB 变体保持显式失败拒绝，不静默近似 |
+| D07 | P | 透明 PNG | 未标记及 RGB ICC 标记的透明 PNG（含 `alpha-png-zero-red` 实机 `#AF0076CE` 与 `DecodeAlphaProfile` 边缘/渐变样本）已由预乘路径逐字节复现；GrayAlpha/tRNS 共用同一采样点转换路径 | ICC 标记 `GrayAlpha` 仍属基于已测灰度与 RGB-Alpha 合成的共享实现，尚无独立原生缓存样本 |
+| D08 | P | 透明非 PNG 和未审查像素格式 | 经 26300.9974 实机捕获（`alpha-tiff-rgba` 与 `format-ico-png` 均输出 `#AFD24444`）证实 `CWallpaperRenderer` 将含 Alpha 的 `TIFF`/`ICO` 按直通 RGB 不透明位图转码并已在解码器对齐；动图及 `CMYK`/`16-bit` 明确拒绝 | 未经实机测量的透明 `WebP`/透明 `GIF` 继续显式报错拒绝，不作未验证外推 |
 | D09 | I | 已审查 RGB matrix/TRC ICC | 独立表生成及测量控制的全域证据 | 仅此输入范围；其他 profile 归 D11/D12 |
-| D10 | I | 已审查 D50 Gray8 monitor ICC | 独立网格和两组 gamma 原版数据 | 扩展 sampled/v4 曲线需补原版对比，不将扩展范围视为已验收 |
-| D11 | O | Forward RGB LUT ICC | 输入/输出曲线和测量执行已有，独立 CLUT 尚未还原 | 恢复原生坐标归一化与受支持 profile 分派；禁止拟合表替代；REF |
-| D12 | O | 其他 ICC 家族与组合 | 尚未确定 Windows 解码的完整支持范围 | 确认范围并实现，禁止静默近似转换；REF |
+| D10 | I | 已审查 D50 Gray8 monitor ICC | 独立网格和两组 gamma 原版数据，已扩展复用同分支 `scnr`/`prtr` D50 `GRAYXYZ ` `kTRC` | 扩展 sampled/v4 曲线与非 `mntr` 类属静态分支对齐，实机待验收 |
+| D11 | I | Forward RGB LUT ICC | 在 `wallpaper-icc.py` 独立还原 `icm32.dll` 前向 `RGB -> XYZ` CLUT 归一化（`0x180012f5c` 输入预缩放、`0x18000f680`/`0x180010296` 2 的幂与通用/非对称三维四面体插值、`0x180018f84` `mft1` 8 位输出曲线扩展及 ICC v4 `mAB ` `A-CLUT-B`）；两组 26300.9974 实测 `mft2` 控制网格（`357FDE14...`、`9A868B64...`）共 196,608 项及全域 RGB8 重放零差异，无嵌入或拟合查找表 | 非对称多维网格与真实带 LUT 壁纸在目标桌面会话中待维护者实机验收 |
+| D12 | P | 其他 ICC 家族与组合 | 对齐 `icm32.dll`（`0x18001263c`、`0x1800130ec`）的 `mntr`/`scnr`/`spac`/`prtr` 标签校验与相对色度 `A2B1 -> A2B0` 优先于 matrix/TRC 分派；修正 `capture-windows-26h2-suite.ps1` 合成 LUT 设备类（`scnr`）与只读色阶记录 | `Lab ` PCS（依赖 `icm32.dll` `@0x1800408b0` 433 项二进制表）、`CMYK` 四维网格、`link`、`D2B*` 浮点 `mpet` 及含矩阵/M 曲线的 `mAB ` 保持显式失败关闭（零静默近似） |
 | D13 | I | 原生壁纸发现、事件和缓存失效 | Plasma 静态/幻灯片/定时壁纸适配、WallpaperAccentSource 与事件/缓存路径已有 | 仅计现有托盘宿主中的路径；多屏、活动、分辨率、文件替换待验收。生命周期耦合归 V08 |
 | D14 | I | 强调色选择所有权及原始 RGB 持久化 | 原生选择优先级、待同步状态、事务写入和手动重算已有 | 旧状态无原始输入时保留；竞争/切换待验收 |
 | D15 | I | Windows 风格颜色选择界面和交互 | 新增 `ConfigColors.qml`（系统托盘/快捷设置配置“颜色”页及快捷设置深色模式磁贴右键入口）与 `switch-mode.sh --status-json`/`--reset-native-accent`：支持浅色/深色切换、自动壁纸取色、`6×8` 48 色原版色块网格、`ColorButton` + `#RRGGBB` 自定义输入、7 色阶预览，以及 KDE `kcm_colors` 原生强调色覆盖检测与一键恢复“使用当前配色方案” | KDE 原生 `kcm_colors` 保持独立系统模块边界；实机交互与模式联动待维护者验收 |
@@ -136,7 +136,7 @@
 | D19 | I | 强调色与安装、模式切换集成 | 初始化和同步路径存在 | 完整安装、升级和动态切换待业主验收 |
 | D20 | P | 配色/材质的计算、宿主控制、渲染和事务边界 | `core/palette/accent-algorithms.py` 独立持有预设/CIELAB/HSL 色阶、对比色、手动批次比对及壁纸解码/ICC 预变换/加权取色算法；`core/palette/accent-renderers.py` 独立持有 KDE `.colors` 渲染、Kvantum 强调色绑定与 `live-reload.json` 回执发布；`core/transactions/theme-files.py` 独立持有文件归属验证、原子替换与回滚；`platform/plasma/appearance/appearance-host.py` 独立持有 KDE 配置读取、模式/渲染器判别与实时壁纸 D-Bus 快照校验，`accent-control.py`、`window-frames.py`、`appearance-packages.py` 与 `sync-accent.py` 全部改为 `importlib` 显式模块接口并保留原有命名导出及锁/版本缓存/回滚契约；非 Kvantum 控件样式或无用户目录 Kvantum 时正常同步 KDE `.colors`、Plasma 调色板、Aurorae 标题栏及弹窗透明选择器，Kvantum 本地资源不完整或外链时仍严格拒绝 | 冻结架构清单第 8 项已完成（架构改革 8/8 全部收口）；后续随 D17/M02 等功能还原演进并待维护者实机验收多渲染器与异常竞争场景 |
 | M01 | P | Acrylic 临时表面 | 共享弹窗生成器和 KWin blur，透明关闭时有不透明路径；`PopupEffects` 新增监听并遵循 `windows-modern/transparency-off` 标记，已核实 `Win11Palette` 暗色分离弹层 `#1C1C1C` 与日历 `#09FFFFFF` 对应 `21h1_themeresources.xbf` 角色 | 按原版角色核对背景采样、tint/luminosity、噪声、边缘与合成；不另建无必要渲染器 |
-| M02 | P | Mica 长期窗口表面 | 现有方案为壁纸静态平均 tint，活动/非活动状态有实现 | 确定目标 Mica 算法和可行的宿主实现，解决空间采样与窗口状态；明确不能达到的宿主边界 |
+| M02 | P | Mica 长期窗口表面 | `window-frames.py` 基于主显示器静态壁纸加权采样生成有界深浅色活动窗口 tint（暗色 `#1D1D1D..#363636`、亮色 `#EAEAEA..#F9F9F9`），非活动窗口回退中性底色，并遵循 `transparency-off` 与文件完整性事务保护 | KWin 6.8 Aurorae/Kvantum 架构不提供 DWM 按窗口屏幕坐标实时采样桌面壁纸的双层 Mica 着色器（合成器宿主边界已记录于 `WINDOWS11_FIDELITY.md` 与 `APP_WINDOW_CHROME.md`），待实机视觉验收 |
 | M03 | I | 透明度切换及事务同步 | 现有共享锁、检查式写入、回滚、solid 选择和偏好保存路径 | 仅指源码事务路径；异常终止和实机合成验收另记 |
 | M04 | P | Smoke 模态遮罩与其他表面材质分派 | 完成全仓 19 个模块的弹层/模态/面板表面逐消费者盘点：临时飞出面板与上下文菜单遵循 `DialogShowingWithoutSmokeLayer` 不加全局遮罩，`colorType.js`/`Win11Palette` 暴露 `SmokeFillColorDefault = #4D000000` 供模态对话框使用，分体式快捷设置/媒体/通知/日历卡片统一遵循 `transparency-off` 回退，非 WindowsModern 高对比度配色方案保持原样不被覆盖 | KWin 系统级模态父窗口变暗特效与第三方 Qt 应用模态对话框表现待维护者实机验收 |
 
@@ -171,7 +171,7 @@
 | S01 | I | 开始菜单整体布局 | 按 26H2 `StartResources.xbf`（`Metrics_SmallStartWidth/MaxHeight = 642×750`、`Metrics_LargeStartWidth/MaxHeight = 834×890`、`Metrics_LargeStartScreenWidthThreshold = 1600`、`PinnedListItemWidth/Height = 96×84`）与 `StartCP3SearchBoxMargin = 33` 对齐 `popupPosition.js` 与 `MenuRepresentation.qml`（扣除 8px KSVG 外框后内层 `626×734` / `818×874`、`margin = 25` 即 `8+25=33px` 外边距，精确生成 `576 = 6×96` 小号与 `768 = 8×96` 大号内容列、`56+8=64px` 底栏及全空分区提示） | 多显示器、极端窄高屏裁剪与 100%/125%/150%/200% 实机排版待维护者验收 |
 | S02 | P | 固定、推荐、全部应用和分类 | 补齐大号 Start 8 列固定/网格视图（`>= 768px`）与 3 列首页推荐流、小号 6 列固定与 2 列推荐流；按 `StartResources.xbf` 与 `TileStyles.xbf` 对齐 `156×156` 分类卡片（`AllAppsCategoryCardWidth/Height = 156`）与 `40px` 列表行/分组头高度（`Metrics_AllAppsGridItem/Header_Height_Stack = 40`），保留 `>= 3` 应用建类阈值与真实 Kicker 模型，不添加假服务 | KDE Kicker `FavoritesModel` 为扁平收藏列表，不支持原版固定区自定义应用文件夹合并（All Apps Category 视图独立提供分类文件夹）；拖拽重排与各视图切换待实机验收 |
 | S03 | I | 字母索引、分类切换和键盘 | 保留 ICU 拼音/假名/谚文与 `#`/`world` 分组；补齐 `AllAppsPage` 分类卡片网格与分类展开网格的键盘方向键导航（`keyNavigationEnabled`）及顶行回退焦点链，修复 `AlphabeticalAppsView` 与 `LetterIndex` 的 RTL 左右方向键镜像，补齐 `LetterIndex` `Home`/`End` 首尾可用字母跳转、`OpenKeySpline`/`CloseKeySpline` 缩放曲线，以及分类/字母索引统一的 `AToolButton` 返回按钮 | 读屏器播报与多语种输入环境下实机交互待维护者验收 |
-| S04 | P | 搜索首页、结果及页面几何 | `popupPosition.js` 同步将 Search 调整为与 Start 等高且保持约 `1.21×` 外框宽度的 `758×734` / `992×874` 内层尺寸（对应 `774×750` / `1008×890` 外框）；`SearchHome` 统一接入 `StartScrollBar`，`SearchPage` 补齐筛选胶囊 RTL 排布、`24px` 非整数缩放结果图标与 150ms 防闪烁无结果提示（`wmStartSearchNoResults`） | `SearchUx.Core.dll` 宽版 Search 运行时目标宽度尚待同缩放截图实机标定；素材归 A05，入口/状态协议归 V07/V08 |
+| S04 | P | 搜索首页、结果及页面几何 | 核实 26300.9974 `SearchUx.UI.dll`（`@0x180b65070`）与 `SearchUx.Core.dll`（`@0x1800ab450`）`WideAtStartupDelta = 440`（`WideAtStartupDeltaMinWidthThreshold = 1024`，叠于 `334px` 基础分栏得 `774px` 小号搜索外框，大屏 `>= 1600px` 对应 `1008px` 外框），与 `popupPosition.js` 的 `758×734` / `992×874` 内层尺寸完全吻合；`SearchHome` 统一接入 `StartScrollBar`，`SearchPage` 补齐筛选胶囊 RTL 排布、`24px` 非整数缩放结果图标与 150ms 防闪烁无结果提示（`wmStartSearchNoResults`） | 150% 缩放下与原版同比例截图及 KWin 合成器定位仍待维护者实机验收；素材归 A05，入口/状态协议归 V07/V08 |
 | S05 | I | 搜索真实功能和输入 | 复用 Kicker/Milou 本地应用、文件、系统设置、电源动作、计算器与单位换算及 `SearchHome` 本地建议/快捷搜索/常用应用（无在线推广）；为 `StartSearchField` 新增尾随清除按钮（`wmStartSearchClearButton`，动态扩展 `trailingInset` 并支持 RTL 镜像与清除后保焦），保留 CJK IME 预编辑临时显影与完整键盘导航 | 不同输入法框架（Fcitx5/IBus）与本地索引实机响应待维护者验收 |
 | S06 | I | 账号、电源和上下文菜单 | 按 `TileStyles.xbf`（`Metrics_AccountBadgeMenuFlyout_MaxWidth = 278`）、`UserTileView.xbf` 与 `PowerOptionsView.xbf` 对齐底栏弹层宽度上限与菜单职责分离：账户菜单承载账户设置、锁定、注销与切换用户，电源菜单承载睡眠（遵循 `showSleepButton`）、休眠、关机、重启（遵循 `showRestartButton`）及无可用电源项提示（`ShutdownNoChoicesTextBlock`）；`ContextMenu` 补齐多 Activity `subActions` 子菜单展开与勾选项显示 | 真实会话锁定、切换用户、睡眠/休眠与多 Activity 收藏待维护者实机验收；系统认证归 L01/L02 |
 | S07 | P | 开始/搜索动效和自身状态 | 内部子页与弹层（`RecommendedPage`、`AllAppsPage` 分类浮层、`LetterIndex`）接入 `StartResources.xbf` 的 `OpenKeySpline = 0,0 0,1` / `CloseKeySpline = 1,0 1,1` 并遵循系统减弱动画门控；补齐任务栏 Search 打开时点击 Start 原地切换回 Start 首页、点击任务栏 Search 图标/胶囊或 `Win+S` 对称收起、点击任务栏完整搜索框保持焦点等状态机切换 | 外层 `PlasmaCore.Dialog` 打开/收起位移动画受 KWin/Plasma 宿主控制，与原版 `StartSlideDistance` 的实机观感及焦点恢复待维护者验收；跨弹窗关系归 Q15 |
@@ -646,3 +646,7 @@ Windows 取色/色阶算术、ICC 查表重放、`WALLPAPER_ANALYSIS_REVISION=11
 - 2026-11-28 工作块 02–06（原始图标/原版光标、基础控件/桌面右键菜单、动态配色/材质、任务栏/系统托盘、开始菜单/搜索）依次推进与提交（`03ad323`、`74c2db1`、`ef88d75`、`ef0cfdc`、`64eee79`）：完成 26H2 原版光标导入器（`A09` `P→I`）、桌面右键菜单完整动词顺序与双色强调图标/终端启动（`C01` `P→I`）、`uxtheme.dll`/`windowsudk.shellcommon.dll` 48 组 336 色阶逐字节复核与 `ConfigColors.qml` 颜色设置界面（`D01`/`D15` `P→I`、`M04` `U→P`）、任务栏启动器/搜索/任务视图/显示桌面入口及跳转列表 294px/捕获隐私指示器/预览高亮收口（`T06` `P→I`），以及 Start/Search `642×750` 与 `834×890` 原版 CP3 几何、8 列网格、搜索清除按钮、账户/电源菜单分离与 `OpenKeySpline`/`CloseKeySpline` 曲线对齐（`S01`/`S03`/`S05`/`S06` `P→I`）。仅做源码、26H2 只读解析与完整差异静态审查，未运行构建、自动化测试、CI、打包或实机验收。
 
 - 2026-11-28 工作块 07（快捷中心、剪贴板、通知中心与日历 `Q01`–`Q15`）推进与复核：基于 testing 基线 `64eee79e`，按 26H2 `ActionCenter/Styling/Styles.Win11.xbf` 与 `styles.xbf`（`NotificationCenterFlyoutWidth = 360`、`NotificationCenterFlyoutMargin = 12,8,12,0`、`NotificationCenterFlyoutActualWidth = 312`、`GroupHeaderMinHeight = 32`、`AppLogoIconSize = 16`）将通知/日历飞出卡片默认宽度由 `320` 对齐为 `336px`（内层 `312px`），补齐通知分组头 `32px` 最小高度、`16px` 非整数缩放应用图标、内联回复框 `32px` 最小高度与勿扰横幅 RTL 对齐；补齐 `CalendarView` 月视图左右方向键与月份标题 RTL 镜像及 `CalendarGrid`/`CalendarZoomGrid` 减弱动画无闪烁守卫；补齐 `ActionPanel` 空屏守卫、`Tile`/`SplitTile` 键盘菜单键入口、`Page`/`DetailPage` `Alt+Left`（RTL `Alt+Right`）/ `Back` 返回快捷键、`Footer` RTL 继承、`NetworkPage` 非主动断开连接失败反馈（`Can't connect to this network`）、`BluetoothPage` 分组头截断与 RTL、`VolumeMixerSection` 单应用图标点击/键盘静音切换、`InputDeviceSection` 麦克风音量/静音滑块、`BatteryPage` 无电池台式机动态标题（`Power Mode`）与电量条 RTL、`MediaCard` 封面圆角遮罩与 DPR `sourceSize`、`ClipboardPage` 上下方向键/`Delete` 键与图片预览 DPR `sourceSize`、`EmojiPicker` 清除搜索按钮与网格键盘导航、`windows-shortcuts.py` 检测到 `org.gnome.NetworkDisplays` 时的条件 `Win+K` 绑定/备份恢复，以及 `Win+V` 关闭时的 `restoreShellPopupFocus()` 焦点组恢复。`Q01`/`Q02`/`Q04`–`Q07`/`Q09`/`Q11`/`Q13`–`Q15` 由 `P` 更新为 `I`（已实现 32/94 = 34.0%），`Q03`/`Q08`/`Q10`/`Q12` 因宿主边界与实机比例复核要求保持 `P`；未运行构建、自动化测试、CI、打包或实机验收。
+
+- 2026-11-28 工作块 08–11（窗口管理/Snap Assist/Run、锁屏/登录/壁纸音效、Dolphin Explorer/应用一致性、静态与隔离编译覆盖）推进与提交（`867f003`、`72f9a37`、`1070542`）：完成 `SnapAssistPicker` 后续槽位填充、`RunDialog` 历史回溯与 `Cancel`（`W09` `P→I`）、锁屏休眠项与登录密码显隐/键盘切用户、26H2 壁纸与 18 项系统音效盘点、Dolphin `26.08.3` 标题栏置顶标签条与精简右键菜单补丁（`E04` `explorer-chrome.patch` + `compact-contextmenu.patch` + `nix/dolphin-chrome.nix`）、一键 `./26H2` 自动素材导入与 `install.sh auto --full` 通道，并通过 `nix/test-runtime.nix` 完成全部 C++/Qt6/KF6 原生插件及隔离 Konsole/Dolphin/Kvantum 构建验证。
+
+- 2026-11-29 工作块 04（动态配色与 ICC `D02`/`D04`/`D06`–`D08`/`D11`/`D12`/`M02`）及 `S04` 全面收口与本地验证：基于维护者提供的 26300.9974 实机采集报告与本地 `26H2` 系统二进制（`uxtheme.dll`、`shell32.dll`、`icm32.dll`、`mscms.dll`、`SearchUx.{Core,UI}.dll`），在 `core/palette/accent-algorithms.py` 对齐 `uxtheme.dll` IEEE-754 `float64` CIELAB（`.rdata` `@0x18008a3e8` 权重对）与 `float32` HSL `cvttss2si` 截断分支及 `float32(150)/1000.0` 自动取色饱和度回退边界（实机 23/23 壁纸 `ComputeImageColorizationColor` ARGB 与 161/161 `UISettings` 色阶全部零差异匹配）；扩展壁纸静态容器至 `BMP`/`GIF`/`ICO`（多尺寸最大帧）/`JPEG`/`PNG`/`TIFF`/`WEBP` 并对齐 `TIFF`/`ICO` 直通 RGB 不透明转码（`WALLPAPER_ANALYSIS_REVISION = 12`）；在 `core/palette/wallpaper-icc.py` 独立还原 `icm32.dll` 前向 `RGB -> XYZ` CLUT 归一化（`mft2`、`mft1` 与 ICC v4 `mAB ` `A-CLUT-B`，实测 `357FDE14...` 与 `9A868B64...` 共 196,608 个网格项及全域 RGB8 重放零差异），对齐 `mntr`/`scnr`/`spac`/`prtr` 标签校验与 `A2B1 -> A2B0` 优先级并保持 `Lab ` PCS、`CMYK`、`link`、`D2B*` 显式失败关闭；核实 `SearchUx.{Core,UI}.dll` `WideAtStartupDelta = 440`（`334 + 440 = 774px` 外框 -> `758px` 内层）并记录 `S04`/`M02` 边界；修复 `scripts/capture-windows-26h2-suite.ps1` 合成 LUT 设备类与只读色阶输出。`D02`/`D04` 由 `P` 更新为 `I`，`D11` 由 `O` 更新为 `I`，`D08`/`D12` 由 `O` 更新为 `P`，全表 94 项任务首次实现未完成项与待盘点项双清零（`I = 36`、`P = 58`、`O = 0`、`U = 0`），通过本地 Python/QML 单元套件与 `nix/test-runtime.nix` `--full` 构建复核，交付维护者实机验收（`Pass = 0` 保持不变）。

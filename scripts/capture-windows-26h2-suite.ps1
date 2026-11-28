@@ -770,7 +770,9 @@ namespace WindowsModern.Suite26H2
                 tags.Add(new KeyValuePair<string, byte[]>("cprt", MakeDescTagV2("public-domain")));
                 tags.Add(new KeyValuePair<string, byte[]>("wtpt", MakeXyzTag(0x0000F6D6u, 0x00010000u, 0x0000D32Du)));
                 tags.Add(new KeyValuePair<string, byte[]>("A2B0", lutBytes));
-                return BuildIccProfile(0x02400000u, "mntr", "RGB ", "XYZ ", tags);
+                // Use 'scnr' (input device class): icm32.dll 0x18001218c accepts forward A2B0
+                // without requiring a reverse B2A0 table (unlike 'mntr' 0x1800127ac).
+                return BuildIccProfile(0x02400000u, "scnr", "RGB ", "XYZ ", tags);
             }
         }
 
@@ -814,7 +816,7 @@ namespace WindowsModern.Suite26H2
                 tags.Add(new KeyValuePair<string, byte[]>("cprt", MakeDescTagV2("public-domain")));
                 tags.Add(new KeyValuePair<string, byte[]>("wtpt", MakeXyzTag(0x0000F6D6u, 0x00010000u, 0x0000D32Du)));
                 tags.Add(new KeyValuePair<string, byte[]>("A2B0", lut.ToArray()));
-                return BuildIccProfile(0x02400000u, "mntr", "RGB ", "Lab ", tags);
+                return BuildIccProfile(0x02400000u, "scnr", "RGB ", "Lab ", tags);
             }
         }
 
@@ -911,7 +913,7 @@ namespace WindowsModern.Suite26H2
                 tags.Add(new KeyValuePair<string, byte[]>("cprt", MakeMlucTag("Public domain diagnostic profile")));
                 tags.Add(new KeyValuePair<string, byte[]>("wtpt", MakeXyzTag(0x0000F6D6u, 0x00010000u, 0x0000D32Du)));
                 tags.Add(new KeyValuePair<string, byte[]>("A2B0", mab.ToArray()));
-                return BuildIccProfile(0x04300000u, "mntr", "RGB ", "XYZ ", tags);
+                return BuildIccProfile(0x04300000u, "scnr", "RGB ", "XYZ ", tags);
             }
         }
 
@@ -1254,86 +1256,18 @@ foreach ($rn in $roleNames) {
     }
 }
 
-function Convert-HslToHex([double]$H, [double]$S, [double]$L) {
-    $c = (1.0 - [Math]::Abs(2.0 * $L - 1.0)) * $S
-    $hp = ($H % 360.0) / 60.0
-    $x = $c * (1.0 - [Math]::Abs(($hp % 2.0) - 1.0))
-    $r1 = 0.0; $g1 = 0.0; $b1 = 0.0
-    if ($hp -lt 1.0)      { $r1 = $c; $g1 = $x; $b1 = 0.0 }
-    elseif ($hp -lt 2.0)  { $r1 = $x; $g1 = $c; $b1 = 0.0 }
-    elseif ($hp -lt 3.0)  { $r1 = 0.0; $g1 = $c; $b1 = $x }
-    elseif ($hp -lt 4.0)  { $r1 = 0.0; $g1 = $x; $b1 = $c }
-    elseif ($hp -lt 5.0)  { $r1 = $x; $g1 = 0.0; $b1 = $c }
-    else                  { $r1 = $c; $g1 = 0.0; $b1 = $x }
-    $m = $L - $c / 2.0
-    $r = [Math]::Min(255, [Math]::Max(0, [int][Math]::Round(($r1 + $m) * 255.0)))
-    $g = [Math]::Min(255, [Math]::Max(0, [int][Math]::Round(($g1 + $m) * 255.0)))
-    $b = [Math]::Min(255, [Math]::Max(0, [int][Math]::Round(($b1 + $m) * 255.0)))
-    return '#{0:X2}{1:X2}{2:X2}' -f $r, $g, $b
-}
-
-$colorSet = New-Object 'System.Collections.Generic.HashSet[string]'
-$colorList = New-Object 'System.Collections.Generic.List[object]'
-function Add-SweepColor([string]$Hex, [string]$Group) {
-    $u = $Hex.ToUpperInvariant()
-    if ($colorSet.Add($u)) {
-        $colorList.Add([ordered]@{
-            input_rgb = $u
-            group = $Group
-            ramp = $native::QueryRampForHex($u, $typeIds, $roleNames)
-        })
-    }
-}
-
-# 1a. All 48 Windows preset tiles
-foreach ($p in @(
-    '#FFB900','#FF8C00','#F7630C','#CA5010','#DA3B01','#EF6950','#D13438','#FF4343',
-    '#E74856','#E81123','#EA005E','#C30052','#E3008C','#BF0077','#C239B3','#9A0089',
-    '#0078D4','#0063B1','#8E8CD8','#6B69D6','#8764B8','#744DA9','#B146C2','#881798',
-    '#0099BC','#2D7D9A','#00B7C3','#038387','#00B294','#018574','#00CC6A','#10893E',
-    '#7A7574','#5D5A58','#68768A','#515C6B','#567C73','#486860','#498205','#107C10',
-    '#767676','#4C4A48','#69797E','#4A5459','#647C64','#525E54','#847545','#7E735F'
-)) {
-    Add-SweepColor $p 'preset'
-}
-
-# 1b. 24 hues (every 15 deg) x 8 saturation/lightness combinations
-$slGrid = @(
-    @(1.00, 0.50), @(1.00, 0.32), @(1.00, 0.72),
-    @(0.75, 0.50), @(0.50, 0.50), @(0.25, 0.50),
-    @(0.12, 0.35), @(0.12, 0.70)
-)
-for ($hue = 0; $hue -lt 360; $hue += 15) {
-    foreach ($sl in $slGrid) {
-        Add-SweepColor (Convert-HslToHex $hue $sl[0] $sl[1]) 'multi_hue_grid'
-    }
-}
-
-# 1c. Near-gray HSL vs CIELAB boundary sweep + neutral grays + channel rounding boundaries
-foreach ($g in @(0, 1, 15, 16, 31, 32, 48, 63, 64, 96, 119, 120, 127, 128, 160, 191, 192, 224, 240, 254, 255)) {
-    Add-SweepColor ('#{0:X2}{0:X2}{0:X2}' -f $g) 'neutral_gray'
-}
-foreach ($base in @(48, 96, 120, 160, 208)) {
-    for ($delta = 1; $delta -le 18; $delta++) {
-        $hi = [Math]::Min(255, $base + $delta)
-        $lo = [Math]::Max(0, $base - $delta)
-        $mid = $base
-        Add-SweepColor ('#{0:X2}{1:X2}{2:X2}' -f $hi, $mid, $lo) 'chroma_boundary_warm'
-        Add-SweepColor ('#{0:X2}{1:X2}{2:X2}' -f $lo, $mid, $hi) 'chroma_boundary_cool'
-        Add-SweepColor ('#{0:X2}{1:X2}{2:X2}' -f $lo, $hi, $mid) 'chroma_boundary_green'
-        Add-SweepColor ('#{0:X2}{1:X2}{2:X2}' -f $hi, $lo, $hi) 'chroma_boundary_magenta'
-    }
-}
-foreach ($b in @('#7F0000','#800000','#FF7F7F','#FF8080','#897866','#8A7866','#8B7866')) {
-    Add-SweepColor $b 'explicit_boundary'
-}
-
+# Note: uxtheme!GetColorFromPreference reads the active session's cached
+# ImmersiveSystemAccent* AccentPalette slots rather than recomputing ramps from
+# arbitrary synthetic ImmersiveColorPreference structs. Record the verified
+# live UISettings/uxtheme ramp directly instead of emitting cached duplicates;
+# use capture-windows-manual-accent-batch.ps1 for interactive manual sweeps.
 $d02Section = [ordered]@{
     type_ids = $typeIds
     live_user_preference_hresult = ('0x{0:X8}' -f [uint32]$hrPref)
     live_ui_settings_matches_uxtheme = $liveAgreement
-    sample_count = $colorList.Count
-    samples = $colorList
+    live_ui_settings_ramp = $liveUiColors
+    live_uxtheme_ramp = $liveUxthemeRamp
+    note = 'GetColorFromPreference returns the active session AccentPalette cache; per-color sweeps require live preference updates.'
 }
 
 # ---------------------------------------------------------------------------

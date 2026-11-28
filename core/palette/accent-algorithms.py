@@ -124,6 +124,24 @@ def rgb(value):
     return "#" + "".join(f"{x:02X}" for x in channels[:3])
 
 
+def _f32(value):
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+_F32_EPS = struct.unpack("<f", struct.pack("<I", 0x34800000))[0]
+_F32_ONE_SIXTH = struct.unpack("<f", struct.pack("<I", 0x3E2AAAAB))[0]
+_F32_ONE_THIRD = struct.unpack("<f", struct.pack("<I", 0x3EAAAAAB))[0]
+_F32_TWO_THIRDS = struct.unpack("<f", struct.pack("<I", 0x3F2AAAAB))[0]
+_UXTHEME_MIN_SAT_F32 = struct.unpack("<f", struct.pack("<I", 0x3E19999A))[0]
+_UXTHEME_HSL_OFFSETS = tuple(
+    struct.unpack("<f", struct.pack("<I", bits))[0]
+    for bits in (
+        0x3E2E147B, 0x3DCCCCCD, 0x3D4CCCCD, 0x00000000,
+        0xBD4CCCCD, 0xBDCCCCCD, 0xBE2E147B,
+    )
+)
+
+
 def custom_hsl_coordinates(channels):
     lo, hi = min(channels), max(channels)
     lightness = Fraction(lo + hi, 510)
@@ -135,129 +153,246 @@ def custom_hsl_coordinates(channels):
 CUSTOM_LAB_MIN_SATURATION = Fraction(3, 20)
 
 
+def _uxtheme_rgb_to_hsl_f32(channels):
+    """Exact uxtheme.dll 0x180028c96 + 0x180029708 IEEE-754 float32 RGB->HSL."""
+    inv255 = _f32(255.0)
+    r, g, b = (_f32(_f32(float(c)) / inv255) for c in channels)
+    mx = max(r, g, b)
+    mn = min(r, g, b)
+    sm = _f32(mn + mx)
+    diff = _f32(mx - mn)
+    light = _f32(sm * _f32(0.5))
+    if abs(diff) < _F32_EPS:
+        return _f32(0.0), _f32(0.0), light
+    sat = _f32(diff / sm) if light <= _f32(0.5) else _f32(diff / _f32(_f32(2.0) - sm))
+    rc = _f32(_f32(_f32(mx - r) * _F32_ONE_SIXTH) / diff)
+    gc = _f32(_f32(_f32(mx - g) * _F32_ONE_SIXTH) / diff)
+    bc = _f32(_f32(_f32(mx - b) * _F32_ONE_SIXTH) / diff)
+    if abs(_f32(r - mx)) < _F32_EPS:
+        hue = _f32(bc - gc)
+    elif abs(_f32(g - mx)) < _F32_EPS:
+        hue = _f32(_f32(rc + _F32_ONE_THIRD) - bc)
+    else:
+        hue = _f32(_f32(gc + _F32_TWO_THIRDS) - rc)
+    if hue < _f32(0.0):
+        hue = _f32(hue + _f32(1.0))
+    elif hue > _f32(1.0):
+        hue = _f32(hue - _f32(1.0))
+    return hue, sat, light
+
+
+def _uxtheme_hue2rgb_f32(p, q, t):
+    """Exact uxtheme.dll 0x1800675b8 float32 hue helper."""
+    if t < _f32(0.0):
+        t = _f32(t + _f32(1.0))
+    if t > _f32(1.0):
+        t = _f32(t + _f32(-1.0))
+    if t < _F32_ONE_SIXTH:
+        return _f32(_f32(_f32(_f32(q - p) * t) * _f32(6.0)) + p)
+    if t < _f32(0.5):
+        return q
+    if t < _F32_TWO_THIRDS:
+        return _f32(_f32(_f32(_f32(q - p) * _f32(_F32_TWO_THIRDS - t)) * _f32(6.0)) + p)
+    return p
+
+
+def _uxtheme_hsl_to_rgb_f32(hue, sat, light):
+    """Exact uxtheme.dll 0x18004e390 + 0x18004acd8 float32 HSL->RGB with truncation."""
+    if abs(sat) < _F32_EPS:
+        rf = gf = bf = light
+    else:
+        q = (_f32(_f32(sat + _f32(1.0)) * light) if light <= _f32(0.5)
+             else _f32(_f32(sat + light) - _f32(sat * light)))
+        p = _f32(_f32(light + light) - q)
+        rf = _uxtheme_hue2rgb_f32(p, q, _f32(hue + _F32_ONE_THIRD))
+        gf = _uxtheme_hue2rgb_f32(p, q, hue)
+        bf = _uxtheme_hue2rgb_f32(p, q, _f32(hue - _F32_ONE_THIRD))
+    return tuple(max(0, min(255, int(_f32(ch * _f32(255.0))))) for ch in (rf, gf, bf))
+
+
 def uses_custom_lab(channels):
-    lightness, saturation = custom_hsl_coordinates(channels)
-    return (Fraction(1, 4) <= lightness <= Fraction(3, 4)
-            and saturation >= CUSTOM_LAB_MIN_SATURATION)
+    """Exact uxtheme.dll 0x18004824a..0x180048284 manual CIELAB branch predicate."""
+    _, sat, light = _uxtheme_rgb_to_hsl_f32(channels)
+    return (light >= _f32(0.25)
+            and (1.0 - float(light)) >= 0.25
+            and sat >= _UXTHEME_MIN_SAT_F32)
 
 
-def _mix_lab_shade(base, endpoint, percent):
-    """Mix rounded RGB endpoints and restore saturation with exact arithmetic.
+def _uxtheme_rgb_to_hsl_f64(channels):
+    """Exact uxtheme.dll 0x180040944 IEEE-754 float64 RGB->HSL."""
+    r, g, b = channels[0] / 255.0, channels[1] / 255.0, channels[2] / 255.0
+    mx, mn = max(r, g, b), min(r, g, b)
+    s_sum = mn + mx
+    light = s_sum * 0.5
+    if mx == mn:
+        return 0.0, 0.0, light
+    diff = mx - mn
+    denom = (2.0 - mx - mn) if light > 0.5 else s_sum
+    sat = diff / denom
+    if mx == r:
+        hue = ((g - b) / diff + (6.0 if b > g else 0.0)) / 6.0
+    elif mx == g:
+        hue = ((b - r) / diff + 2.0) / 6.0
+    else:
+        hue = ((r - g) / diff + 4.0) / 6.0
+    return hue, sat, light
 
-    The candidate's nominal decimal weights specify half-up rounding.
-    Keep this byte-domain stage separate from the floating-point LAB
-    conversion and the legacy HSL branch's truncation.
+
+def _uxtheme_hsl_to_rgb_f64(hue, sat, light):
+    """Exact uxtheme.dll 0x1800406ac IEEE-754 float64 HSL->RGB with +0.5 truncation."""
+    hue = math.fmod(hue, 1.0)
+    if hue < 0.0:
+        hue += 1.0
+    hue = min(1.0, max(0.0, hue))
+    sat = min(1.0, max(0.0, sat))
+    light = min(1.0, max(0.0, light))
+    v = (sat + 1.0) * light if light <= 0.5 else (light + sat) - (light * sat)
+    if v <= 0.0:
+        return (0, 0, 0)
+    h6 = hue * 6.0
+    m = (light + light) - v
+    sector = int(math.floor(h6))
+    fract = h6 - float(sector)
+    vsf = ((v - m) / v) * v * fract
+    mid1, mid2 = vsf + m, v - vsf
+    if sector == 0:
+        rf, gf, bf = v, mid1, m
+    elif sector == 1:
+        rf, gf, bf = mid2, v, m
+    elif sector == 2:
+        rf, gf, bf = m, v, mid1
+    elif sector == 3:
+        rf, gf, bf = m, mid2, v
+    elif sector == 4:
+        rf, gf, bf = mid1, m, v
+    elif sector == 5:
+        rf, gf, bf = v, m, mid2
+    else:
+        rf, gf, bf = 0.0, 0.0, 0.0
+    return (int(rf * 255.0 + 0.5), int(gf * 255.0 + 0.5), int(bf * 255.0 + 0.5))
+
+
+_UXTHEME_LAB_WEIGHTS = {
+    (82, True): (0.82, 0.18000000000000005),
+    (58, True): (0.58, 0.42000000000000004),
+    (16, True): (0.16, 0.84),
+    (22, False): (0.21999999999999997, 0.78),
+    (50, False): (0.5, 0.5),
+    (82, False): (0.8200000000000001, 0.18),
+}
+
+
+def _mix_lab_shade(base, endpoint, percent, *, light_side=True):
+    """Mix rounded RGB endpoints and restore saturation per uxtheme.dll 0x18003fd89.
+
+    Uses the exact IEEE-754 float64 weight pairs stored in uxtheme.dll
+    .rdata (@0x18008a3e8..0x18008a440) and float64 HSL saturation restoration.
     """
-    mixed = tuple((x * (100 - percent) + y * percent + 50) // 100
-                  for x, y in zip(base, endpoint))
-    _, base_saturation = custom_hsl_coordinates(base)
-    lightness, saturation = custom_hsl_coordinates(mixed)
-    if saturation >= base_saturation:
-        return mixed
-
-    # Scaling the chroma around the same lightness retains the mixed
-    # RGB hue. For an achromatic mix use hue zero, as colorsys did.
-    lo, hi = min(mixed), max(mixed)
-    span = hi - lo
-    positions = (tuple(Fraction(c - lo, span) for c in mixed)
-                 if span else (Fraction(1), Fraction(0), Fraction(0)))
-    chroma = (1 - abs(2 * lightness - 1)) * base_saturation
-    floor = lightness - chroma / 2
-    return tuple(int(255 * (floor + chroma * p) + Fraction(1, 2))
-                 for p in positions)
+    weights = _UXTHEME_LAB_WEIGHTS.get((percent, light_side))
+    if weights is None:
+        w_end = percent / 100.0
+        w_base = 1.0 - w_end
+    else:
+        w_end, w_base = weights
+    mixed = tuple(int(y * w_end + x * w_base + 0.5) for x, y in zip(base, endpoint))
+    _, base_saturation, _ = _uxtheme_rgb_to_hsl_f64(base)
+    hue, saturation, lightness = _uxtheme_rgb_to_hsl_f64(mixed)
+    if base_saturation > saturation:
+        saturation = base_saturation
+    return _uxtheme_hsl_to_rgb_f64(hue, saturation, lightness)
 
 
-# Candidate for the central custom-color branch, not the preset lookup
-# or the wallpaper extractor. Mathematical description:
-# https://gist.github.com/cnbluefire/7ffa04c493c57b8a67f6a8baa2c726f7
-# Use standard sRGB/D65 CIELAB conversions and exact byte-domain HSL arithmetic.
-# Keep the original input distinct from the normalized output Accent.
-def derive_custom_lab_palette(selection):
-    source = tuple(bytes.fromhex(rgb(selection)[1:]))
-    if not uses_custom_lab(source):
-        raise ValueError("Custom accent outside the reviewed CIELAB branch")
-
+def _derive_uxtheme_lab_palette(source):
+    """Exact uxtheme.dll 0x18003fbd0..0x180040b4c IEEE-754 float64 CIELAB ramp."""
     def linear(channel):
-        c = channel / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+        c = channel / 255.0
+        return ((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92
 
     def lab_component(x):
-        return x ** (1 / 3) if x > 0.008856 else 7.787 * x + 16 / 116
+        return x ** (1.0 / 3.0) if x > 0.008856 else x * 7.787 + (16.0 / 116.0)
 
     def inverse_lab_component(x):
-        return x ** 3 if x > 6 / 29 else (x - 16 / 116) / 7.787
-
-    def byte(value):
-        return math.floor(max(0, min(255, value)) + 0.5)
+        return x ** 3.0 if x > (6.0 / 29.0) else (x - (16.0 / 116.0)) * 0.12841854934601665
 
     def encode(channel):
-        c = (12.92 * channel if channel <= 0.0031308
-             else 1.055 * channel ** (1 / 2.4) - 0.055)
-        return byte(255 * c)
+        c = ((channel ** (1.0 / 2.4)) * 1.055 - 0.055 if channel > 0.0031308
+             else channel * 12.92)
+        return int(max(0.0, min(1.0, c)) * 255.0 + 0.5)
 
     r, g, b = map(linear, source)
-    fx, fy, fz = map(lab_component, (
-        (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
-        0.2126 * r + 0.7152 * g + 0.0722 * b,
-        (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
-    ))
-    a, b = 500 * (fx - fy), 200 * (fy - fz)
+    x_val = ((r * 0.4124 + g * 0.3576) + b * 0.1805) * 100.0
+    y_val = ((g * 0.7152 + r * 0.2126) + b * 0.0722) * 100.0
+    z_val = ((r * 0.0193 + g * 0.1192) + b * 0.9505) * 100.0
+    fx, fy, fz = map(lab_component, (x_val / 95.047, y_val / 100.0, z_val / 108.883))
+    a, b_star = (fx - fy) * 500.0, (fy - fz) * 200.0
 
     def from_lab(light):
-        y = (light + 16) / 116
-        x = 0.95047 * inverse_lab_component(y + a / 500)
-        z = 1.08883 * inverse_lab_component(y - b / 200)
-        y = inverse_lab_component(y)
-        return tuple(map(encode, (
-            3.2406 * x - 1.5372 * y - 0.4986 * z,
-            -0.9689 * x + 1.8758 * y + 0.0415 * z,
-            0.0557 * x - 0.2040 * y + 1.0570 * z,
-        )))
+        fy2 = (light + 16.0) / 116.0
+        fx2 = a / 500.0 + fy2
+        fz2 = fy2 - b_star / 200.0
+        x2 = inverse_lab_component(fx2) * 95.047 / 100.0
+        y2 = inverse_lab_component(fy2) * 100.0 / 100.0
+        z2 = inverse_lab_component(fz2) * 108.883 / 100.0
+        return (
+            encode((x2 * 3.2406 - y2 * 1.5372) - z2 * 0.4986),
+            encode(z2 * 0.0415 + (y2 * 1.8758 - x2 * 0.9689)),
+            encode((x2 * 0.0557 - y2 * 0.2040) + z2 * 1.0570),
+        )
 
-    base = from_lab(max(49.0, min(50.0, 116 * fy - 16)))
+    base = from_lab(min(50.0, max(49.0, fy * 116.0 - 16.0)))
     dark, light = from_lab(0.0), from_lab(100.0)
     colors = {
         "Accent": base,
-        "AccentLight1": _mix_lab_shade(base, light, 16),
-        "AccentLight2": _mix_lab_shade(base, light, 58),
-        "AccentLight3": _mix_lab_shade(base, light, 82),
-        "AccentDark1": _mix_lab_shade(base, dark, 22),
-        "AccentDark2": _mix_lab_shade(base, dark, 50),
-        "AccentDark3": _mix_lab_shade(base, dark, 82),
+        "AccentLight1": _mix_lab_shade(base, light, 16, light_side=True),
+        "AccentLight2": _mix_lab_shade(base, light, 58, light_side=True),
+        "AccentLight3": _mix_lab_shade(base, light, 82, light_side=True),
+        "AccentDark1": _mix_lab_shade(base, dark, 22, light_side=False),
+        "AccentDark2": _mix_lab_shade(base, dark, 50, light_side=False),
+        "AccentDark3": _mix_lab_shade(base, dark, 82, light_side=False),
     }
     return {role: "#" + bytes(channels).hex().upper()
             for role, channels in colors.items()}
 
 
-# Candidate for the legacy HSL branch, based on the same mathematical
-# research lead. Use exact rational arithmetic for 8-bit input and nominal
-# decimal offsets: the measured near-gray vector exposes integer
-# boundaries where float32 offsets plus truncation can differ by one.
-# This is not a claim of Windows bitwise parity for all boundary colors.
+def derive_custom_lab_palette(selection):
+    source = tuple(bytes.fromhex(rgb(selection)[1:]))
+    if not uses_custom_lab(source):
+        raise ValueError("Custom accent outside the reviewed CIELAB branch")
+    return _derive_uxtheme_lab_palette(source)
+
+
 def derive_custom_palette(selection):
+    """Derive the custom 7-role ramp matching uxtheme.dll 26300.9974.
+
+    Dispatches saturated mid-lightness colors to the IEEE-754 float64 CIELAB
+    branch (0x18003fbd0) and extreme-lightness or low-saturation colors to
+    the IEEE-754 float32 HSL branch (0x18004818c + 0x18004acd8).
+    """
     source = tuple(bytes.fromhex(rgb(selection)[1:]))
     if uses_custom_lab(source):
-        return derive_custom_lab_palette(selection)
+        return _derive_uxtheme_lab_palette(source)
 
-    lightness, saturation = custom_hsl_coordinates(source)
-    lightness = max(Fraction(1, 4), min(Fraction(3, 4), lightness))
-    scale = 4 * abs(Fraction(1, 2) - lightness)
-    lo, hi = min(source), max(source)
-    span = hi - lo
-    # The relative channel positions retain the input hue. Scaling the
-    # chroma at the new lightness is equivalent to an HSL hue conversion.
-    positions = tuple(Fraction(c - lo, span) if span else Fraction(0)
-                      for c in source)
+    hue, sat, light = _uxtheme_rgb_to_hsl_f32(source)
+    if _f32(0.25) > light:
+        light_c = _f32(0.25)
+    elif 0.25 > (1.0 - float(light)):
+        light_c = _f32(0.75)
+    else:
+        light_c = light
+    scale = _f32(abs(_f32(_f32(0.5) - light_c)) * _f32(2.0))
+    scale = _f32(scale + scale)
+    deltas = tuple(_f32(scale * off) for off in _UXTHEME_HSL_OFFSETS)
+    top = _f32(deltas[0] + light_c)
+    if _f32(1.0) < top:
+        shift = _f32(top + _f32(-1.0))
+    else:
+        shift = min(_f32(0.0), _f32(deltas[6] + light_c))
+    roles = ("AccentLight3", "AccentLight2", "AccentLight1", "Accent",
+             "AccentDark1", "AccentDark2", "AccentDark3")
     result = {}
-    for role, offset in (
-            ("AccentLight3", 17), ("AccentLight2", 10), ("AccentLight1", 5),
-            ("Accent", 0), ("AccentDark1", -5), ("AccentDark2", -10),
-            ("AccentDark3", -17)):
-        level = lightness + scale * Fraction(offset, 100)
-        chroma = (1 - abs(2 * level - 1)) * saturation
-        floor = level - chroma / 2
-        # The HSL branch truncates, unlike the rounded CIELAB branch.
-        channels = (int(255 * (floor + chroma * p)) for p in positions)
+    for role, delta in zip(roles, deltas):
+        level = min(_f32(1.0), max(_f32(0.0), _f32(_f32(light_c + delta) - shift)))
+        channels = _uxtheme_hsl_to_rgb_f32(hue, sat, level)
         result[role] = "#" + bytes(channels).hex().upper()
     return result
 
@@ -402,10 +537,6 @@ def derive_wallpaper_alpha(range_sum, pixel_count):
 WALLPAPER_ANALYSIS_LIMIT = 256
 
 
-def _f32(value):
-    return struct.unpack("<f", struct.pack("<f", value))[0]
-
-
 def _wallpaper_axis_samples(source, target):
     # Pixel-center mapping: (i + 0.5) * source / target - 0.5.
     # Integer coordinates retain the fractional weight without float drift.
@@ -518,10 +649,10 @@ def prepare_premultiplied_wallpaper_bitmap(pixels, width, height):
 # Keep full-image decoding bounded independently of the 256-pixel analysis
 # limit. 40 million pixels allow conventional 8K still images.
 WALLPAPER_DECODE_PIXEL_LIMIT = 40_000_000
-WALLPAPER_IMAGE_FORMATS = ("BMP", "JPEG", "PNG", "WEBP")
+WALLPAPER_IMAGE_FORMATS = ("BMP", "GIF", "ICO", "JPEG", "PNG", "TIFF", "WEBP")
 # Bump when decoder/analysis semantics change; installed automatic state
 # must not reuse a palette computed by the previous decoder.
-WALLPAPER_ANALYSIS_REVISION = 11
+WALLPAPER_ANALYSIS_REVISION = 12
 
 
 @lru_cache(maxsize=1)
@@ -599,10 +730,19 @@ def decode_wallpaper_bitmap(path):
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(path, formats=WALLPAPER_IMAGE_FORMATS) as source:
+                if source.format == "ICO":
+                    if getattr(source, "is_animated", False):
+                        raise ValueError("Animated wallpapers are not supported")
+                    sizes = source.info.get("sizes")
+                    if sizes:
+                        largest = max(sizes, key=lambda sz: (sz[0] * sz[1], sz[0], sz[1]))
+                        if (source.width, source.height) != largest:
+                            source.size = largest
+                            source.load()
+                elif getattr(source, "is_animated", False) or getattr(source, "n_frames", 1) != 1:
+                    raise ValueError("Animated wallpapers are not supported")
                 if source.width * source.height > WALLPAPER_DECODE_PIXEL_LIMIT:
                     raise ValueError("Wallpaper exceeds the analysis decode limit")
-                if getattr(source, "n_frames", 1) != 1:
-                    raise ValueError("Animated wallpapers are not supported")
                 if source.mode not in ("1", "L", "LA", "P", "RGB", "RGBA"):
                     raise ValueError("Wallpaper pixel format is outside the reviewed RGB contract")
                 orientation = source.getexif().get(274, 1)
@@ -624,16 +764,19 @@ def decode_wallpaper_bitmap(path):
                         alpha_image = image if image.mode == alpha_mode else image.convert(alpha_mode)
                         try:
                             if alpha_image.getextrema()[-1] != (255, 255):
-                                if source.format != "PNG":
-                                    raise ValueError("Transparent wallpaper outside the reviewed PNG contract")
-                                if transform is not None:
-                                    return _prepare_wallpaper_bitmap(
-                                        alpha_image.tobytes(), alpha_image.width, alpha_image.height,
-                                        2 if gray else 4, transform)
-                                with alpha_image.convert("RGBa") as premultiplied:
-                                    return prepare_premultiplied_wallpaper_bitmap(
-                                        premultiplied.tobytes(), premultiplied.width,
-                                        premultiplied.height)
+                                if source.format == "PNG":
+                                    if transform is not None:
+                                        return _prepare_wallpaper_bitmap(
+                                            alpha_image.tobytes(), alpha_image.width, alpha_image.height,
+                                            2 if gray else 4, transform)
+                                    with alpha_image.convert("RGBa") as premultiplied:
+                                        return prepare_premultiplied_wallpaper_bitmap(
+                                            premultiplied.tobytes(), premultiplied.width,
+                                            premultiplied.height)
+                                # Live Windows 11 26H2 (26300.9974) CWallpaperRenderer transcodes
+                                # RGBA TIFF and ICO containers as straight-RGB opaque bitmaps.
+                                if source.format not in ("TIFF", "ICO"):
+                                    raise ValueError("Transparent wallpaper outside the reviewed PNG/TIFF/ICO contract")
                         finally:
                             if alpha_image is not image:
                                 alpha_image.close()
@@ -875,22 +1018,22 @@ def derive_automatic_palette(candidate):
 
     Pass the low 24 RGB bits of ImageColor (or the matching DWM
     ColorizationColor), never the wallpaper pixel or final UISettings
-    Accent. None and candidates below the measured saturation boundary
-    select the default blue ramp. The 0.15 boundary is provisional:
-    current samples bracket it but do not establish the exact cutoff.
+    Accent. None and candidates below uxtheme.dll's float32 150/1000
+    MinColorSaturation threshold (0x1800481eb..0x180048213) select the
+    default blue (#0078D4) ramp; accepted candidates use uxtheme.dll's
+    IEEE-754 float64 CIELAB generator without preset lookup.
     """
     if candidate is None:
         return derive_manual_palette("#0078D4")
     color = rgb(candidate)
     channels = tuple(bytes.fromhex(color[1:]))
-    lightness, saturation = custom_hsl_coordinates(channels)
-    if saturation < CUSTOM_LAB_MIN_SATURATION:
+    _, sat, _ = _uxtheme_rgb_to_hsl_f32(channels)
+    if sat < _UXTHEME_MIN_SAT_F32:
         return derive_manual_palette("#0078D4")
+    lightness, _ = custom_hsl_coordinates(channels)
     if not Fraction(1, 4) <= lightness <= Fraction(3, 4):
         raise ValueError("Automatic candidate outside the reviewed CIELAB range")
-    # Automatic image candidates always use CIELAB, including RGB values
-    # that happen to equal a manual preset. Do not apply preset lookup.
-    return derive_custom_lab_palette(color)
+    return _derive_uxtheme_lab_palette(channels)
 
 
 def analyze_wallpapers(paths):

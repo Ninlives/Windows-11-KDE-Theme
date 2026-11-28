@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Single fixed-point RGB8 ICC execution path for Windows wallpaper analysis.
 
-Generate supported matrix/TRC tables independently. Full-domain verified
-local tables supply otherwise unmeasured profile identities to the same
-executor. No approximate secondary color engine or v1 runtime receipt.
+Generate supported matrix/TRC, gray TRC, and forward RGB->XYZ LUT tables
+independently. Full-domain verified local tables supply otherwise unmeasured
+profile identities to the same executor. No approximate secondary color
+engine or v1 runtime receipt.
 """
 import argparse
 import base64
@@ -292,6 +293,10 @@ GRAY_SOURCE_SHA = {
     "FCA615D30B83A208A33AFB4A4FF7EAE18AD3F9BB66EE2872619ACA101A044AC4": "D662C4C21DD794858E0DFA48F16CC34CAD14FDECA787158616CA13F2FE75C28C",
     "CC2F4242F64AA4624D41A3853547F84BBF861A221C738D742959019169085B28": "AF1ADA4828EE82513F952133C77C7931EC306EBEC15183738E5D2B60F2A9CB47",
 }
+RGB_LUT_GRID_SHA = {
+    "D32E4F221D8FBA508546D930EC200C200AEAAAE95EA22E23331B68D3495BF1A4": "357FDE14468585C277429B10365386A8F7E12A90FCAFFAB53CB9E169A644E052",
+    "086832DEE2195FBFC5FAF48A48C30CF2301D70CBA9C92CA46C11E6257C5DBB18": "9A868B64B7B4D70880C338662E01CE448F66207B58AE7E09DA1F17F3644477FC",
+}
 
 
 class UnsupportedMatrixProfile(ValueError):
@@ -324,13 +329,13 @@ def icc_tag_directory(data):
 
 
 def matrix_profile_tags(data, *, gray=False):
+    allowed_classes = (b"mntr", b"scnr", b"prtr") if gray else (b"mntr", b"scnr")
     if (not isinstance(data, bytes) or not 132 <= len(data) <= 1024 * 1024
             or struct.unpack_from(">I", data)[0] != len(data)
-            or data[8] not in (2, 4) or data[12:16] not in (b"mntr", b"scnr")
+            or data[8] not in (2, 4) or data[12:16] not in allowed_classes
             or data[16:24] != (b"GRAYXYZ " if gray else b"RGB XYZ ")
-            or (gray and data[12:16] != b"mntr")
             or data[36:40] != b"acsp" or struct.unpack_from(">3i", data, 68) != D50):
-        raise UnsupportedMatrixProfile("Expected a reviewed D50 matrix or gray monitor profile")
+        raise UnsupportedMatrixProfile("Expected a reviewed D50 matrix or gray profile")
     tags = icc_tag_directory(data)
     # The native forward transform checks A2B1 and A2B0 before the matrix.
     # B2A tables describe the opposite direction and do not displace it.
@@ -340,7 +345,7 @@ def matrix_profile_tags(data, *, gray=False):
                b"view", b"vued", b"lumi", b"meas", b"meta", b"bkpt",
                b"B2A0", b"B2A1", b"B2A2"}
     if gray:
-        allowed = {b"kTRC", b"wtpt", b"desc", b"cprt"}
+        allowed = {b"kTRC", b"wtpt", b"desc", b"cprt", b"bkpt", b"chad"}
     if set(tags) - allowed:
         raise UnsupportedMatrixProfile("ICC profile has unreviewed transform or metadata tags")
     white = tags.get(b"wtpt", b"")
@@ -614,11 +619,287 @@ def generate_gray_tables(profile):
     return source, build_gray_grid(), srgb_output_curve()
 
 
-@lru_cache(maxsize=2)
+def mft1_output_curve(samples):
+    """Expand a 256-byte mft1 output table to the native 1024-entry curve."""
+    if len(samples) != 256:
+        raise UnsupportedMatrixProfile("Expected 256-byte mft1 output curve")
+    # icm32 0x180018f84 interpolates 0..1020 at Q12 quarter-steps with +0x800
+    # rounding, repeats entry 1020 through 1023, and scales bytes by 257.
+    result = []
+    for code in range(1021):
+        i, f = code >> 2, (code & 3) << 10
+        value = samples[i]
+        if f:
+            value += ((samples[i + 1] - value) * f + 2048) >> 12
+        result.append((value & 255) * 257)
+    result.extend((result[-1],) * 3)
+    return tuple(result)
+
+
+def _build_rgb_clut_grid(grid_dims, clut, out_curves_1024, *, precision=2):
+    """Normalize a 3->3 RGB->XYZ CLUT stage into the shared 32-cube."""
+    g0, g1, g2 = grid_dims
+    if (any(not 2 <= g <= 40 for g in grid_dims) or g0 * g1 * g2 > 65536
+            or precision not in (1, 2)):
+        raise UnsupportedMatrixProfile("ICC CLUT dimensions outside reviewed bounds")
+    # Forward RGB stages detach their 256-entry input curves into tables[0]
+    # and evaluate the 32-cube against pre-scaled identity input curves
+    # (icm32 0x18001d549 / 0x180022044 / 0x180012f5c).
+    scaled_in = [
+        tuple((((i * 257 * 65536) // 65535) * (g - 1) // g) & 0xFFFF
+              for i in range(256)) + (0,)
+        for g in grid_dims
+    ]
+    is_pow2 = g0 == g1 == g2 and (g0 & (g0 - 1)) == 0
+    k = (g0 - 1).bit_length() if is_pow2 else 0
+    axis = tuple((i << 11) | (i << 6) | (i << 1) | (i >> 4) for i in range(32))
+    second = _destination_stage(SRGB_COLORANTS)
+    identity = _identity_curve()
+    cube = []
+    for r16 in axis:
+        for g16 in axis:
+            for b16 in axis:
+                p = []
+                for ch, v16 in enumerate((r16, g16, b16)):
+                    d = v16 - (v16 >> 8)
+                    idx, frac = d >> 8, d & 0xFF
+                    v0, v1 = scaled_in[ch][idx], scaled_in[ch][idx + 1]
+                    p.append(((v0 * (256 - frac) + v1 * frac) >> 8) & 0xFFFF)
+                if is_pow2:
+                    shift = 16 - k
+                    w_scale = 1 << shift
+                    f_mask = w_scale - 1
+                    idx_mask = (g0 - 1) << shift
+                    base = (
+                        (((p[0] & idx_mask) >> shift) << (2 * k))
+                        | (((p[1] & idx_mask) >> shift) << k)
+                        | ((p[2] & idx_mask) >> shift)
+                    ) * 3
+                    f = (p[0] & f_mask, p[1] & f_mask, p[2] & f_mask)
+                    c_hi, c_mid = (0, 1) if f[0] >= f[1] else (1, 0)
+                    c_lo = 2
+                    if f[c_mid] < f[2]:
+                        c_lo = c_mid
+                        if f[c_hi] < f[2]:
+                            c_mid, c_hi = c_hi, 2
+                        else:
+                            c_mid = 2
+                    s0 = (1 << ((2 - c_hi) * k)) if p[c_hi] < idx_mask else 0
+                    s1 = s0 | ((1 << ((2 - c_mid) * k)) if p[c_mid] < idx_mask else 0)
+                    s2 = s1 | ((1 << ((2 - c_lo) * k)) if p[c_lo] < idx_mask else 0)
+                    w0, w1, w2, w3 = w_scale - f[c_hi], f[c_hi] - f[c_mid], f[c_mid] - f[c_lo], f[c_lo]
+                    n0, n1, n2, n3 = base, base + s0 * 3, base + s1 * 3, base + s2 * 3
+                    shr_extra = shift - 10
+                else:
+                    w_scale = 65536
+                    q0, q1, q2 = p[0] * g0, p[1] * g1, p[2] * g2
+                    idx3 = (q0 >> 16, q1 >> 16, q2 >> 16)
+                    f = (q0 & 0xFFFF, q1 & 0xFFFF, q2 & 0xFFFF)
+                    base = ((idx3[0] * g1 + idx3[1]) * g2 + idx3[2]) * 3
+                    strides = (g1 * g2 * 3, g2 * 3, 3)
+                    c_hi, c_mid = (0, 1) if f[0] >= f[1] else (1, 0)
+                    c_lo = 2
+                    if f[c_mid] < f[2]:
+                        c_lo = c_mid
+                        if f[c_hi] < f[2]:
+                            c_mid, c_hi = c_hi, 2
+                        else:
+                            c_mid = 2
+                    off0 = strides[c_hi] if idx3[c_hi] < grid_dims[c_hi] - 1 else 0
+                    off1 = off0 + (strides[c_mid] if idx3[c_mid] < grid_dims[c_mid] - 1 else 0)
+                    off2 = off1 + (strides[c_lo] if idx3[c_lo] < grid_dims[c_lo] - 1 else 0)
+                    w0, w1, w2, w3 = w_scale - f[c_hi], f[c_hi] - f[c_mid], f[c_mid] - f[c_lo], f[c_lo]
+                    n0, n1, n2, n3 = base, base + off0, base + off1, base + off2
+                    shr_extra = 6
+                pcs = []
+                for oc in range(3):
+                    acc = (clut[n0 + oc] * w0 + clut[n1 + oc] * w1
+                           + clut[n2 + oc] * w2 + clut[n3 + oc] * w3) & 0xFFFFFFFF
+                    if precision == 2:
+                        x = (acc + (acc >> 16)) & 0xFFFFFFFF
+                        x = (x - (x >> 10)) & 0xFFFFFFFF
+                        pos = x >> shr_extra
+                    else:
+                        x = (acc + (acc >> 8) + (acc >> 16)) & 0xFFFFFFFF
+                        x = (x - (x >> 10)) & 0xFFFFFFFF
+                        pos = (x << (8 - shr_extra)) if shr_extra <= 8 else (x >> (shr_extra - 8))
+                    oi, of = pos >> 16, pos & 0xFFFF
+                    ot = out_curves_1024[oc]
+                    pcs.append(((ot[oi] * (65536 - of) + ot[min(oi + 1, 1023)] * of) >> 16) & 0xFFFF)
+                cube.extend(_matrix_stage(pcs, second, identity))
+    return tuple(cube)
+
+
+def _parse_mab_curves(tag, offset, channels, *, output=False):
+    if offset < 32 or offset % 4 or offset >= len(tag):
+        raise UnsupportedMatrixProfile("Invalid ICC lutAToB curve offset")
+    pos = offset
+    curves = []
+    sizes = (1, 3, 4, 5, 7)
+    for _ in range(channels):
+        if pos + 12 > len(tag):
+            raise UnsupportedMatrixProfile("Truncated ICC lutAToB curve")
+        sig = tag[pos:pos + 4]
+        if sig == b"curv":
+            count = struct.unpack_from(">I", tag, pos + 8)[0]
+            end = pos + 12 + 2 * count
+            if end > len(tag) or count >= (4097 if output else 8192):
+                raise UnsupportedMatrixProfile("ICC lutAToB sampled curve exceeds bounds")
+            if not output:
+                curves.append(matrix_input_curve(tag[pos:end]))
+            elif count == 0:
+                curves.append(mft2_output_curve((0, 65535)))
+            elif count == 1:
+                if struct.unpack_from(">H", tag, pos + 12)[0] != 256:
+                    raise UnsupportedMatrixProfile("Analytic lutAToB B-curve gamma is unreviewed")
+                curves.append(mft2_output_curve((0, 65535)))
+            else:
+                curves.append(mft2_output_curve(struct.unpack_from(f">{count}H", tag, pos + 12)))
+        elif sig == b"para":
+            kind = struct.unpack_from(">H", tag, pos + 8)[0]
+            if kind >= len(sizes):
+                raise UnsupportedMatrixProfile("Invalid ICC lutAToB parametric curve")
+            end = pos + 12 + 4 * sizes[kind]
+            if end > len(tag):
+                raise UnsupportedMatrixProfile("Truncated ICC lutAToB parametric curve")
+            if not output:
+                curves.append(matrix_input_curve(tag[pos:end]))
+            elif kind == 0 and struct.unpack_from(">i", tag, pos + 12)[0] == 65536:
+                curves.append(mft2_output_curve((0, 65535)))
+            else:
+                raise UnsupportedMatrixProfile("Analytic lutAToB B-curve is unreviewed")
+        else:
+            raise UnsupportedMatrixProfile("Unreviewed ICC lutAToB curve type")
+        pos = (end + 3) & ~3
+    return tuple(curves)
+
+
+def rgb_lut_profile_tag(data):
+    """Validate an RGB->XYZ forward LUT profile and select its relative-intent tag."""
+    if (not isinstance(data, bytes) or not 132 <= len(data) <= 1024 * 1024
+            or struct.unpack_from(">I", data)[0] != len(data)
+            or data[8] not in (2, 4)
+            or data[12:16] not in (b"mntr", b"scnr", b"spac", b"prtr")
+            or data[16:20] != b"RGB "):
+        raise UnsupportedMatrixProfile("Expected a reviewed RGB ICC profile")
+    if data[20:24] != b"XYZ ":
+        raise UnsupportedMatrixProfile("Lab PCS ICC profiles are outside the reviewed exact-arithmetic contract")
+    if data[36:40] != b"acsp" or struct.unpack_from(">3i", data, 68) != D50:
+        raise UnsupportedMatrixProfile("Expected a D50-illuminant ICC profile")
+    tags = icc_tag_directory(data)
+    allowed = {b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC", b"wtpt",
+               b"desc", b"cprt", b"chad", b"chrm", b"dmnd", b"dmdd", b"tech",
+               b"view", b"vued", b"lumi", b"meas", b"meta", b"bkpt", b"targ",
+               b"gamt", b"A2B0", b"A2B1", b"A2B2", b"B2A0", b"B2A1", b"B2A2"}
+    if set(tags) - allowed:
+        raise UnsupportedMatrixProfile("ICC profile has unreviewed transform or metadata tags")
+    cls = data[12:16]
+    if b"desc" not in tags or b"cprt" not in tags:
+        raise UnsupportedMatrixProfile("ICC profile is missing required description or copyright tags")
+    white = tags.get(b"wtpt", b"")
+    allowed_whites = (D50, D65_MEDIA_WHITE) if cls in (b"mntr", b"scnr") else (D50,)
+    if (len(white) != 20 or white[:4] != b"XYZ "
+            or struct.unpack_from(">3i", white, 8) not in allowed_whites):
+        raise UnsupportedMatrixProfile("Media white outside the reviewed relative-intent branch")
+    black = tags.get(b"bkpt")
+    if black is not None and (len(black) != 20 or black[:4] != b"XYZ "
+                              or struct.unpack_from(">3i", black, 8) != (0, 0, 0)):
+        raise UnsupportedMatrixProfile("Unreviewed media black point")
+    has_bidir = b"A2B0" in tags and b"B2A0" in tags
+    has_matrix = all(k in tags for k in (b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC"))
+    if cls in (b"spac", b"prtr") and not has_bidir:
+        raise UnsupportedMatrixProfile("Color-space or output ICC profile requires A2B0 and B2A0")
+    if cls == b"mntr":
+        if data[8] == 4 and not (has_bidir or has_matrix):
+            raise UnsupportedMatrixProfile("ICC v4 display profile requires A2B0+B2A0 or matrix/TRC tags")
+        if data[8] == 2 and not (has_bidir or has_matrix):
+            raise UnsupportedMatrixProfile("ICC v2 display profile requires A2B0+B2A0 or matrix/TRC tags")
+    tag = tags.get(b"A2B1") if b"A2B1" in tags else tags.get(b"A2B0")
+    if tag is None:
+        raise UnsupportedMatrixProfile("Missing forward RGB LUT tag")
+    return tag
+
+
+def generate_rgb_lut_tables(profile):
+    """Generate shared RGB8 tables independently for forward RGB->XYZ LUT profiles."""
+    tag = rgb_lut_profile_tag(profile)
+    sig = tag[:4]
+    if sig == b"mft2":
+        if len(tag) < 52 or tag[4:8] != bytes(4) or tag[8:10] != b"\x03\x03" or tag[11] != 0:
+            raise UnsupportedMatrixProfile("Invalid mft2 RGB->XYZ header")
+        grid_points = tag[10]
+        in_cnt, out_cnt = struct.unpack_from(">HH", tag, 48)
+        if not (2 <= grid_points <= 40 and 2 <= in_cnt < 8192 and 2 <= out_cnt <= 4096):
+            raise UnsupportedMatrixProfile("mft2 table counts outside reviewed bounds")
+        try:
+            raw_in, clut, raw_out = read_mft2_tables(tag, 3, grid_points, in_cnt, out_cnt)
+        except ValueError as error:
+            raise UnsupportedMatrixProfile(str(error)) from error
+        source = tuple(v for c in range(3)
+                       for v in sampled_input_curve(raw_in[c * in_cnt:(c + 1) * in_cnt]))
+        out_1024 = tuple(mft2_output_curve(raw_out[c * out_cnt:(c + 1) * out_cnt])
+                         for c in range(3))
+        grid = _build_rgb_clut_grid((grid_points, grid_points, grid_points), clut, out_1024, precision=2)
+    elif sig == b"mft1":
+        if len(tag) < 48 or tag[4:8] != bytes(4) or tag[8:10] != b"\x03\x03" or tag[11] != 0:
+            raise UnsupportedMatrixProfile("Invalid mft1 RGB->XYZ header")
+        grid_points = tag[10]
+        if not 2 <= grid_points <= 40:
+            raise UnsupportedMatrixProfile("mft1 CLUT grid outside reviewed bounds")
+        clut_len = 3 * (grid_points ** 3)
+        if len(tag) != 48 + 768 + clut_len + 768:
+            raise UnsupportedMatrixProfile("Unexpected mft1 payload length")
+        raw_in = tag[48:48 + 768]
+        clut = tag[48 + 768:48 + 768 + clut_len]
+        raw_out = tag[48 + 768 + clut_len:]
+        source = tuple(b * 257 for b in raw_in)
+        out_1024 = tuple(mft1_output_curve(raw_out[c * 256:(c + 1) * 256]) for c in range(3))
+        grid = _build_rgb_clut_grid((grid_points, grid_points, grid_points), clut, out_1024, precision=1)
+    elif sig == b"mAB ":
+        if profile[8] != 4 or len(tag) < 32 or tag[4:8] != bytes(4) or tag[8:12] != b"\x03\x03\x00\x00":
+            raise UnsupportedMatrixProfile("Invalid ICC v4 lutAToB header")
+        b_off, mat_off, m_off, clut_off, a_off = struct.unpack_from(">5I", tag, 12)
+        if mat_off != 0 or m_off != 0 or b_off == 0 or clut_off == 0 or a_off == 0:
+            raise UnsupportedMatrixProfile("ICC lutAToB configuration outside reviewed A-CLUT-B branch")
+        a_curves = _parse_mab_curves(tag, a_off, 3, output=False)
+        b_curves = _parse_mab_curves(tag, b_off, 3, output=True)
+        if clut_off % 4 or clut_off + 20 > len(tag):
+            raise UnsupportedMatrixProfile("Invalid ICC lutAToB CLUT offset")
+        g0, g1, g2 = tag[clut_off:clut_off + 3]
+        precision = tag[clut_off + 16]
+        if (tag[clut_off + 3:clut_off + 16] != bytes(13)
+                or tag[clut_off + 17:clut_off + 20] != bytes(3)
+                or precision not in (1, 2)
+                or any(not 2 <= g <= 40 for g in (g0, g1, g2))
+                or g0 * g1 * g2 > 65536):
+            raise UnsupportedMatrixProfile("Invalid ICC lutAToB CLUT header")
+        nodes = g0 * g1 * g2 * 3
+        clut_end = clut_off + 20 + nodes * precision
+        if clut_end > len(tag):
+            raise UnsupportedMatrixProfile("Truncated ICC lutAToB CLUT payload")
+        clut = (tag[clut_off + 20:clut_end] if precision == 1
+                else struct.unpack_from(f">{nodes}H", tag, clut_off + 20))
+        source = tuple(v for curve in a_curves for v in curve)
+        grid = _build_rgb_clut_grid((g0, g1, g2), clut, b_curves, precision=precision)
+    else:
+        raise UnsupportedMatrixProfile("Unreviewed forward RGB LUT tag type")
+    target = srgb_output_curve()
+    expected = RGB_LUT_GRID_SHA.get(sha(profile))
+    if expected is not None and _table_hash(grid) != expected:
+        raise ValueError("Generated RGB LUT ICC grid differs from the native reference")
+    return source, grid, target
+
+
+@lru_cache(maxsize=4)
 def generated_transform(profile):
     try:
-        tables = (generate_gray_tables(profile) if profile[16:20] == b"GRAY"
-                  else generate_matrix_tables(profile))
+        if profile[16:20] == b"GRAY":
+            tables = generate_gray_tables(profile)
+        else:
+            tags = icc_tag_directory(profile)
+            tables = (generate_rgb_lut_tables(profile)
+                      if (b"A2B1" in tags or b"A2B0" in tags)
+                      else generate_matrix_tables(profile))
     except UnsupportedMatrixProfile:
         return None
     return lru_cache(maxsize=32768)(Rgb8Replay(tables).convert)
@@ -631,7 +912,7 @@ def transform_for_profile(profile):
     if profile[16:20] == b"GRAY":
         # Supplemental receipts contain RGB-input tables only.
         return generated_transform(profile) if len(profile) <= 1024 * 1024 else None
-    if digest in GENERATED_SOURCE_SHA:
+    if digest in GENERATED_SOURCE_SHA or digest in RGB_LUT_GRID_SHA:
         # The independently generated tables are already fully measured for
         # these profiles; don't read or prefer an obsolete private receipt.
         transform = generated_transform(profile)

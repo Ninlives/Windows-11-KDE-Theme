@@ -11,7 +11,9 @@ function surfaceSize(mode, screen, panelExtent, vertical, margin, searching) {
     // Subtract 16px (2 * 8px KSVG dialog frame margin) for the inner rootItem surface.
     const large = mode === 2 || (mode === 0 && screenWidth >= 1600);
     const startWidth = large ? 818 : 626;
-    // Search retains the ~1.21x wider outer flyout (774 / 1008 outer -> 758 / 992 inner) at equal height.
+    // SearchUx.UI.dll (@0x180b65070) / SearchUx.Core.dll (@0x1800ab450):
+    // WideAtStartupDelta = 440 over the 334px base split pane = 774px outer small flyout
+    // (1008px outer large flyout at >= 1600px), yielding 758 / 992px inner rootItem widths.
     const searchWidth = large ? 992 : 758;
     const wantedWidth = searching ? searchWidth : startWidth;
     const wantedHeight = large ? 874 : 734;
