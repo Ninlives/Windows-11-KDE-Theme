@@ -88,9 +88,23 @@ Item {
     readonly property bool allowSplitAcrylic: (Plasmoid.containmentDisplayHints
         & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) === 0
 
+    function applySplitBlur() {
+        if (!popup.customCard || !popup.popupDialog.visible) {
+            popup.splitAcrylic = false;
+            return;
+        }
+        // Reuse the same compositor region helper for one or two
+        // cards. Unioning the settings card with itself is intentional.
+        popup.splitAcrylic = Plasmoid.setSplitPopupBlur(popup,
+            popup.separatedMedia ? mediaCard : settingsSurface, settingsSurface,
+            mediaCard.radius, popup.allowSplitAcrylic);
+    }
+
     function scheduleSplitBlur() {
-        if (customCard && popupDialog.visible) splitBlurTimer.restart();
-        else {
+        if (customCard && popupDialog.visible) {
+            applySplitBlur();
+            splitBlurTimer.restart();
+        } else {
             splitBlurTimer.stop();
             splitAcrylic = false;
         }
@@ -98,17 +112,7 @@ Item {
     Timer {
         id: splitBlurTimer
         interval: 16
-        onTriggered: {
-            if (!popup.customCard || !popup.popupDialog.visible) {
-                popup.splitAcrylic = false;
-                return;
-            }
-            // Reuse the same compositor region helper for one or two
-            // cards. Unioning the settings card with itself is intentional.
-            popup.splitAcrylic = Plasmoid.setSplitPopupBlur(popup,
-                popup.separatedMedia ? mediaCard : settingsSurface, settingsSurface,
-                mediaCard.radius, popup.allowSplitAcrylic);
-        }
+        onTriggered: popup.applySplitBlur()
     }
     onSeparatedMediaChanged: scheduleSplitBlur()
     onCustomCardChanged: scheduleSplitBlur()
@@ -407,6 +411,7 @@ Item {
                     availableHeight: popup.settingsBudget
                     frameInset: 0
                     shellAccent: popup.shellAccent
+                    acrylic: popup.splitAcrylic
                     onVisibleChanged: {
                         if (visible && popup.popupDialog.visible && !popup.trayState.activeApplet)
                             forceActiveFocus();

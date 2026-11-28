@@ -8,6 +8,9 @@ let
   patchDirectory = if builtins.pathExists ../core/source-map.json
     then ../modules/explorer/patches
     else ../app-decorations/dolphin;
+  uiRc = if builtins.pathExists ../core/source-map.json
+    then ../modules/explorer/config/dolphinui.rc
+    else ../config/kxmlgui5/dolphin/dolphinui.rc;
 in
 assert lib.assertMsg (dolphin.version == dolphinVersion)
   "The pinned nixpkgs Dolphin version must match the installed version.";
@@ -21,6 +24,9 @@ dolphin.overrideAttrs (old: {
     (patchDirectory + "/explorer-chrome.patch")
     (patchDirectory + "/compact-contextmenu.patch")
   ];
+  postPatch = (old.postPatch or "") + ''
+    cp ${uiRc} src/dolphinui.rc
+  '';
   cmakeFlags = (old.cmakeFlags or [ ]) ++ [ "-DBUILD_TESTING=OFF" ];
   doCheck = false;
   doInstallCheck = false;

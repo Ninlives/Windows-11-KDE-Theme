@@ -678,8 +678,7 @@ PlasmaExtras.Menu {
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsKeepAbove)
 
                 text: i18nc("action:inmenu", "Keep &Above Others")
-                // No verified Windows equivalent for this KDE-specific action.
-                icon: ""
+                icon: menu.backend.nativeMenuIcon("actions/go-up-symbolic")
 
                 onClicked: tasksModel.requestToggleKeepAbove(menu.modelIndex)
             }
@@ -689,8 +688,7 @@ PlasmaExtras.Menu {
                 checked: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.IsKeepBelow)
 
                 text: i18nc("action:inmenu", "Keep &Below Others")
-                // No verified Windows equivalent for this KDE-specific action.
-                icon: ""
+                icon: menu.backend.nativeMenuIcon("actions/go-down-symbolic")
 
                 onClicked: tasksModel.requestToggleKeepBelow(menu.modelIndex)
             }
@@ -715,8 +713,7 @@ PlasmaExtras.Menu {
                 visible: Qt.platform.pluginName === "wayland"
 
                 text: i18nc("@action:inmenu", "&Hide from Screencast")
-                // No verified Windows equivalent for this KDE-specific action.
-                icon: ""
+                icon: menu.backend.nativeMenuIcon("actions/view-hidden-symbolic")
 
                 onClicked: tasksModel.requestToggleExcludeFromCapture(menu.modelIndex)
             }
@@ -780,7 +777,7 @@ PlasmaExtras.Menu {
         visible: menu.showAdvanced && editModeAction && editModeAction.visible
 
         text: editModeAction ? editModeAction.text : ""
-        icon: ""
+        icon: menu.backend.nativeMenuIcon("actions/document-edit-symbolic")
 
         onClicked: editModeAction.trigger()
 

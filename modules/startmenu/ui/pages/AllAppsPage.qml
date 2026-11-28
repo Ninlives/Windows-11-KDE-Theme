@@ -495,7 +495,7 @@ Item {
             onWheel: wheel => { wheel.accepted = true; }
         }
 
-        Rectangle {
+        StartMenuBackground {
             id: categorySurface
             objectName: "wmStartCategorySurface"
             anchors.centerIn: parent
@@ -508,6 +508,8 @@ Item {
             height: Math.max(1, Math.min(parent.height - 24,
                 84 + Math.max(1, Math.ceil(appCount / appColumns)) * appCellHeight))
             radius: ControlMetrics.cardSurfaceRadius
+            shadow.size: 20
+            shadow.yOffset: 6
             opacity: allAppsPage.inCategory ? 1 : 0
             scale: allAppsPage.inCategory ? 1 : 0.94
             Behavior on opacity {
@@ -526,13 +528,6 @@ Item {
                     easing.bezierCurve: Metrics.openSpline
                 }
             }
-            readonly property bool dark: {
-                const c = Kirigami.Theme.backgroundColor;
-                return (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) < 0.5;
-            }
-            color: dark ? "#252525" : "#F9F9F9"
-            border.width: 1
-            border.color: dark ? "#404040" : "#E4E4E4"
 
             MouseArea { anchors.fill: parent }
 
@@ -543,22 +538,6 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 40
-                    AToolButton {
-                        id: categoryBack
-                        objectName: "wmStartCategoryBack"
-                        text: i18n("Back")
-                        iconName: "go-previous-symbolic"
-                        mirror: true
-                        flat: true
-                        linkStyle: true
-                        onClicked: allAppsPage.backToCategories()
-                        Keys.onDownPressed: {
-                            if (categoryGrid.count > 0) {
-                                if (categoryGrid.currentIndex < 0) categoryGrid.currentIndex = 0;
-                                categoryGrid.forceActiveFocus();
-                            }
-                        }
-                    }
                     PlasmaComponents3.Label {
                         Layout.fillWidth: true
                         text: allAppsPage.categoryTitle
@@ -569,7 +548,6 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                     }
-                    Item { Layout.preferredWidth: categoryBack.width }
                 }
                 GridView {
                     id: categoryGrid
@@ -632,10 +610,8 @@ Item {
                     Keys.onEnterPressed: activateRow(currentIndex)
                     Keys.onEscapePressed: allAppsPage.backToCategories()
                     Keys.onUpPressed: event => {
-                        if (currentIndex < columns) {
+                        if (currentIndex < columns)
                             event.accepted = true;
-                            categoryBack.forceActiveFocus();
-                        }
                     }
                 }
             }

@@ -26,6 +26,7 @@ ColumnLayout {
     property real uiScale: Plasmoid.configuration.scale / 100
     property real availableHeight: Infinity
     property color shellAccent: Kirigami.Theme.highlightColor
+    property bool acrylic: false
 
     // Outer spacing includes the native KSVG dialog frame when present.
     // The separated media window has no native frame and supplies the
@@ -106,6 +107,7 @@ ColumnLayout {
             readonly property real rowGap: Math.round(12 * actionPanel.uiScale)
             readonly property real columnGap: Math.max(0, Math.min(Math.round(14 * actionPanel.uiScale), (width - 3) / 2))
             readonly property color shellAccent: actionPanel.shellAccent
+            readonly property bool acrylic: actionPanel.acrylic
             readonly property real cellWidth: Math.max(0, (width - 2 * columnGap) / 3)
             // Two caption lines are reserved for every tile, keeping
             // the second row aligned even for a long device name.

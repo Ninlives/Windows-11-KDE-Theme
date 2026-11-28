@@ -197,17 +197,23 @@ Item {
                             id: actionGlyph
                             objectName: "wmStartActionGlyph"
                             anchors.fill: parent
-                            visible: !parent.recentDocumentRow
-                            // App/runner action names are not application identity icons.
-                            // Map semantic Start/Kicker actions to Fluent glyphs and keep
-                            // unverified custom desktop-action icons text-only.
-                            roleName: parent.resolvedRole
+                            visible: nativeSource.length > 0
+                            // Prefer semantic Fluent glyphs; fall back to a generic
+                            // Fluent document glyph when a recent-file entry carries no MIME icon.
+                            roleName: parent.recentDocumentRow
+                                ? (!row.modelData.icon ? "document-open-symbolic" : "")
+                                : parent.resolvedRole
                         }
                         Kirigami.Icon {
                             objectName: "wmStartRecentDocumentIcon"
                             anchors.fill: parent
-                            visible: parent.recentDocumentRow && !!row.modelData.icon
+                            visible: (parent.recentDocumentRow && !!row.modelData.icon)
+                                || (!parent.recentDocumentRow && actionGlyph.nativeSource.length === 0
+                                    && typeof row.modelData.icon === "object" && row.modelData.icon !== null)
                             source: visible ? row.modelData.icon : ""
+                            fallback: parent.recentDocumentRow ? "application-octet-stream" : ""
+                            isMask: !parent.recentDocumentRow
+                            color: Kirigami.Theme.textColor
                             roundToIconSize: false
                             active: false
                         }

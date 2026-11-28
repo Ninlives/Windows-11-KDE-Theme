@@ -22,6 +22,7 @@ ColumnLayout {
     property real buttonHeight: -1
     readonly property real uiScale: TrayMetrics.quickTileScale(buttonHeight)
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
+    readonly property bool acrylic: !!(orderView && orderView.acrylic)
     readonly property bool mirroredLayout: LayoutMirroring.enabled
     readonly property int captionHeight: TrayMetrics.quickTileCaptionHeight(uiScale, captionMetrics.lineSpacing)
     FontMetrics { id: captionMetrics; font: caption.font }
@@ -96,7 +97,7 @@ ColumnLayout {
         radius: TrayMetrics.quickTileRadius(tile.uiScale)
         border.width: 1
         border.color: tile.activeFocus ? tile.fg : ColorType.quickTileStroke(tile.dark, tile.active)
-        color: ColorType.quickTileFill(tile.dark, tile.active, false, false, tile.accent)
+        color: tile.acrylic ? "transparent" : ColorType.quickTileFill(tile.dark, tile.active, false, false, tile.accent, false)
 
         // Independent Fluent state brushes fill each half continuously.
         // The shared outline and single divider are preserved.
@@ -112,7 +113,7 @@ ColumnLayout {
             topRightRadius: tile.mirroredLayout ? radius : 0
             bottomRightRadius: topRightRadius
             color: ColorType.quickTileFill(tile.dark, tile.active,
-                toggleMA.containsMouse, toggleMA.containsPress, tile.accent)
+                toggleMA.containsMouse, toggleMA.containsPress, tile.accent, tile.acrylic)
             Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
         }
         Rectangle {
@@ -129,7 +130,7 @@ ColumnLayout {
             border.width: arrowMA.activeFocus ? 1 : 0
             border.color: tile.fg
             color: ColorType.quickTileFill(tile.dark, tile.active,
-                arrowMA.containsMouse, arrowMA.containsPress, tile.accent)
+                arrowMA.containsMouse, arrowMA.containsPress, tile.accent, tile.acrylic)
             Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
         }
 

@@ -218,11 +218,21 @@ Item {
         onWidthChanged: scheduleDialogBlur()
         onHeightChanged: scheduleDialogBlur()
 
+        function applyDialogBlur() {
+            if (!visible || !main.splitBlurProvider)
+                return;
+            main.splitBlurProvider.setSplitPopupBlur(
+                rootItem, dialogBlurSurface, dialogBlurSurface, 8,
+                root.backgroundHints !== PlasmaCore.Dialog.SolidBackground);
+        }
+
         function scheduleDialogBlur() {
-            if (visible && main.splitBlurProvider)
+            if (visible && main.splitBlurProvider) {
+                applyDialogBlur();
                 dialogBlurTimer.restart();
-            else
+            } else {
                 dialogBlurTimer.stop();
+            }
         }
 
         property bool searching: false
@@ -336,7 +346,8 @@ Item {
             LayoutMirroring.childrenInherit: true
 
             readonly property int margin: StartMetrics.contentSideMargin
-            readonly property rect screen: Plasmoid.screenGeometry || Qt.rect(0, 0, 0, 0)
+            readonly property rect screen: (Plasmoid.screenGeometry && Plasmoid.screenGeometry.width !== undefined)
+                ? Plasmoid.screenGeometry : Qt.rect(0, 0, 0, 0)
             readonly property var surfaceSize: PopupPosition.surfaceSize(
                 Plasmoid.configuration.startMenuSize, screen, main.panelExtent, main.verticalPanel, margin, root.searching)
             readonly property bool showRecentSection: Plasmoid.configuration.showRecentSection
@@ -348,20 +359,14 @@ Item {
                 y: -root.margins.top
                 width: Math.max(0, rootItem.width + root.margins.left + root.margins.right)
                 height: Math.max(0, rootItem.height + root.margins.top + root.margins.bottom)
-                visible: false
+                enabled: false
                 onWidthChanged: root.scheduleDialogBlur()
                 onHeightChanged: root.scheduleDialogBlur()
             }
             Timer {
                 id: dialogBlurTimer
                 interval: 16
-                onTriggered: {
-                    if (!root.visible || !main.splitBlurProvider)
-                        return;
-                    main.splitBlurProvider.setSplitPopupBlur(
-                        rootItem, dialogBlurSurface, dialogBlurSurface, 8,
-                        root.backgroundHints !== PlasmaCore.Dialog.SolidBackground);
-                }
+                onTriggered: root.applyDialogBlur()
             }
             // Keep a fixed height and a mode-specific width. Explicit layout
             // limits prevent result contents or the hidden footer from resizing

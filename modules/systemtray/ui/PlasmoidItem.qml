@@ -196,10 +196,17 @@ AbstractItem {
         anchors.centerIn: parent
         width: parent.width
         height: parent.height
-        active: (plasmoidContainer.groupedQuickSettings
-                && (plasmoidContainer.itemId !== "org.kde.plasma.battery" || plasmoidContainer.trayRoot.panelHasBattery))
+        active: plasmoidContainer.itemId === "org.kde.plasma.networkmanagement"
+            || plasmoidContainer.itemId === "org.kde.plasma.volume"
+            || (plasmoidContainer.itemId === "org.kde.plasma.battery" && plasmoidContainer.trayRoot.panelHasBattery)
             || plasmoidContainer.itemId === "org.kde.plasma.clipboard"
             || plasmoidContainer.itemId === "org.kde.plasma.devicenotifier"
+            || plasmoidContainer.itemId === "org.kde.plasma.brightness"
+            || plasmoidContainer.itemId === "org.kde.plasma.notifications"
+            || plasmoidContainer.itemId === "org.kde.plasma.cameraindicator"
+            || plasmoidContainer.itemId === "org.kde.plasma.printmanager"
+            || plasmoidContainer.itemId === "org.kde.kscreen"
+            || plasmoidContainer.itemId === "org.kde.plasma.keyboardindicator"
             || (plasmoidContainer.itemId === "org.kde.plasma.bluetooth"
                 && BluezQt.Manager.bluetoothOperational)
         sourceComponent: {
@@ -210,13 +217,19 @@ AbstractItem {
             case "org.kde.plasma.bluetooth": return bluetoothGlyph;
             case "org.kde.plasma.devicenotifier": return removableGlyph;
             case "org.kde.plasma.clipboard": return clipboardGlyph;
+            case "org.kde.plasma.brightness": return brightnessGlyph;
+            case "org.kde.plasma.notifications": return notificationsGlyph;
+            case "org.kde.plasma.cameraindicator": return cameraGlyph;
+            case "org.kde.plasma.printmanager": return printerGlyph;
+            case "org.kde.kscreen": return displayGlyph;
+            case "org.kde.plasma.keyboardindicator": return keyboardGlyph;
             default: return null;
             }
         }
     }
 
     function panelGlyphFile(name) {
-        for (const context of ["status", "actions", "devices"]) {
+        for (const context of ["status", "actions", "devices", "apps", "categories"]) {
             const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
                 "windows-modern/native-assets/icons/" + context + "/" + name + ".svg", StandardPaths.LocateFile);
             if (String(file).length > 0) return file;
@@ -284,9 +297,51 @@ AbstractItem {
         id: batteryGlyph
         Components.Battery {
             glyphSize: plasmoidContainer.trayRoot.batteryGlyphSize
-            showPercentage: plasmoidContainer.trayRoot.showPanelBatteryPercentage
+            showPercentage: plasmoidContainer.inVisibleLayout && plasmoidContainer.trayRoot.showPanelBatteryPercentage
             percentageWidth: plasmoidContainer.trayRoot.batteryPercentageWidth
             labelPixelSize: 12
+        }
+    }
+
+    Component {
+        id: brightnessGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("brightness-high-symbolic")
+        }
+    }
+
+    Component {
+        id: notificationsGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("notifications-symbolic")
+        }
+    }
+
+    Component {
+        id: cameraGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("camera-web-symbolic")
+        }
+    }
+
+    Component {
+        id: printerGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("document-print-symbolic")
+        }
+    }
+
+    Component {
+        id: displayGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("preferences-desktop-display-symbolic")
+        }
+    }
+
+    Component {
+        id: keyboardGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("input-keyboard-symbolic")
         }
     }
 

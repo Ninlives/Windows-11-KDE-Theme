@@ -32,6 +32,7 @@ def render(template, mode, role, variant):
     values = dict(R=r, I=r-1, A=a, B=b, FAR=far, SR=sr,
                   SA=84+sr, SB=84+send-12, SX=send-12,
                   SEND=send, SYEND=84+send,
+                  CO=f"{r / sr:g}", CM=f"{(r + 12 * 0.45) / sr:g}",
                   FILL=f'fill="{fill}" fill-opacity="{opacity}"',
                   BORDER=border)
     # Content padding is independent of the nine-slice corner geometry.

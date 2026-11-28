@@ -489,7 +489,7 @@ Item {
                 id: powerMenu
                 parent: powerButton
                 popupType: Popup.Item
-                x: LayoutMirroring.enabled ? 0 : powerButton.width - width
+                x: powerButton.LayoutMirroring.enabled ? 0 : powerButton.width - width
                 y: -height - 4
                 width: LockMetrics.lockScreenPowerMenuWidth
                 padding: LockMetrics.powerMenuPadding

@@ -880,6 +880,7 @@ busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
 
 # Install just the new native clipboard binding on both fresh installs and
 # upgrades, without resetting the user's other shortcuts.
+"$PYTHON" "$ROOT/scripts/windows-shortcuts.py" apply --group apps
 "$PYTHON" "$ROOT/scripts/windows-shortcuts.py" clipboard-apply
 "$PYTHON" "$ROOT/scripts/windows-shortcuts.py" run-apply
 

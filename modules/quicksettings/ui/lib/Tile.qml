@@ -22,6 +22,7 @@ ColumnLayout {
     property real buttonHeight: -1
     readonly property real uiScale: TrayMetrics.quickTileScale(buttonHeight)
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
+    readonly property bool acrylic: !!(orderView && orderView.acrylic)
     readonly property int captionHeight: TrayMetrics.quickTileCaptionHeight(uiScale, captionMetrics.lineSpacing)
     FontMetrics { id: captionMetrics; font: caption.font }
     readonly property int orderIndex: orderView ? orderView.visibleKeys.indexOf(orderKey) : -1
@@ -89,7 +90,7 @@ ColumnLayout {
         radius: TrayMetrics.quickTileRadius(tile.uiScale)
         border.width: 1
         border.color: tile.activeFocus ? tile.fg : ColorType.quickTileStroke(tile.dark, tile.active)
-        color: ColorType.quickTileFill(tile.dark, tile.active, ma.containsMouse, ma.containsPress, tile.accent)
+        color: ColorType.quickTileFill(tile.dark, tile.active, ma.containsMouse, ma.containsPress, tile.accent, tile.acrylic)
 
         Behavior on color {
             ColorAnimation {

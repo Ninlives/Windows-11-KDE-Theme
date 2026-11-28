@@ -37,8 +37,8 @@ MouseArea {
     required property var plasmoidItem
 
     readonly property var panelWindow: main.Window.window
-    readonly property real panelHeight: parent && parent.height > 0
-        ? parent.height
+    readonly property real panelHeight: main.height > 0
+        ? main.height
         : (panelWindow && panelWindow.height > 0 ? panelWindow.height : 48)
     readonly property rect panelGeometry: panelWindow
         ? Qt.rect(panelWindow.x, panelWindow.y, panelWindow.width, panelWindow.height) : Qt.rect(0, 0, 0, 0)
@@ -191,7 +191,7 @@ MouseArea {
     readonly property int bellCellWidth: 28
     readonly property int bellIconSize: Math.max(1, Math.min(16, Math.floor(panelHeight)))
     implicitWidth: panelContent.implicitWidth + leadingInset + trailingInset
-    implicitHeight: panelHeight
+    implicitHeight: panelWindow && panelWindow.height > 0 ? Math.min(panelWindow.height, 48) : 40
     Layout.minimumWidth: implicitWidth
     Layout.preferredWidth: implicitWidth
 

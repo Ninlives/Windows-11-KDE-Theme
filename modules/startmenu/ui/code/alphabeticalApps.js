@@ -91,13 +91,13 @@ function letterIndex(rows) {
     const standard = ["#"].concat("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""));
     const extra = Object.keys(available).filter(label => standard.indexOf(label) === -1)
         .sort((a, b) => a.localeCompare(b));
-    const result = [{label: "recent", icon: "document-open-recent-symbolic", available: false, sourceIndex: -1},
+    const result = [{label: "recent", icon: "clock-symbolic", available: false, sourceIndex: -1},
         {label: "&", available: false, sourceIndex: -1}];
     for (const label of standard) {
         const found = available[label] !== undefined;
         result.push({label: label, available: found, sourceIndex: found ? available[label] : -1});
     }
-    result.push({label: "world", icon: "internet-services-symbolic", available: extra.length > 0,
+    result.push({label: "world", icon: "preferences-desktop-locale", available: extra.length > 0,
         sourceIndex: extra.length ? available[extra[0]] : -1});
     for (const label of extra)
         result.push({label: label, available: true, sourceIndex: available[label]});

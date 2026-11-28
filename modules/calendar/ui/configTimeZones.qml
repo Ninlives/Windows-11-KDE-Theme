@@ -28,23 +28,30 @@ Kirigami.PageRow {
     globalToolBar.style: Kirigami.ApplicationHeaderStyle.Auto
 
     Component.onCompleted: {
-        timeZonesRow.realFooter = applicationWindow().footer
+        const win = applicationWindow();
+        if (win)
+            timeZonesRow.realFooter = win.footer;
     }
 
     onVisibleChanged: {
-        if (!visible && timeZonesRow.fakeFooter.parent) {
-            applicationWindow().footer = timeZonesRow.realFooter
-            timeZonesRow.fakeFooter.parent = null
+        const win = applicationWindow();
+        if (!visible && timeZonesRow.fakeFooter.parent && win) {
+            win.footer = timeZonesRow.realFooter;
+            timeZonesRow.fakeFooter.parent = null;
         }
     }
 
     onCurrentIndexChanged: {
+        const win = applicationWindow();
+        if (!win)
+            return;
         if (currentIndex == 1) {
-            applicationWindow().footer = timeZonesRow.fakeFooter
-            timeZonesRow.realFooter.parent = null
+            win.footer = timeZonesRow.fakeFooter;
+            if (timeZonesRow.realFooter)
+                timeZonesRow.realFooter.parent = null;
         } else {
-            applicationWindow().footer = timeZonesRow.realFooter
-            timeZonesRow.fakeFooter.parent = null
+            win.footer = timeZonesRow.realFooter;
+            timeZonesRow.fakeFooter.parent = null;
         }
     }
 

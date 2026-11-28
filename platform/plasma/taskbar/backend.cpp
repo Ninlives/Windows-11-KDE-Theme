@@ -169,6 +169,7 @@ QVariant Backend::nativeMenuIcon(const QString &role) const
 static KService::Ptr resolveSystemMonitorService()
 {
     for (const auto &desktopName : {
+             QStringLiteral("io.missioncenter.MissionCenter"),
              QStringLiteral("org.kde.plasma-systemmonitor"),
              QStringLiteral("plasma-systemmonitor"),
              QStringLiteral("org.kde.ksysguard"),

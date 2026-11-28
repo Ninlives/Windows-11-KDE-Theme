@@ -41,9 +41,11 @@ FocusScope {
     }
     onOpenedChanged: if (opened) focusIndex()
 
-    Rectangle {
+    StartMenuBackground {
         anchors.fill: parent
-        color: Kirigami.Theme.backgroundColor
+        radius: ControlMetrics.cardSurfaceRadius
+        shadow.size: 16
+        shadow.yOffset: 4
     }
 
     MouseArea {
@@ -164,12 +166,12 @@ FocusScope {
                         opacity: tile.available ? 1 : 0.34
                         font.pixelSize: 20
                     }
-                    Kirigami.Icon {
+                    NativeGlyph {
                         anchors.centerIn: parent
-                        width: 20
-                        height: 20
+                        width: 18
+                        height: 18
                         visible: !!tile.modelData.icon
-                        source: tile.modelData.icon || ""
+                        roleName: tile.modelData.icon || ""
                         opacity: tile.available ? 1 : 0.34
                     }
                     Accessible.role: Accessible.Button

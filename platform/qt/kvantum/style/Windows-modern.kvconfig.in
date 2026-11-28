@@ -11,9 +11,9 @@ toolbar_item_spacing=2
 toolbar_interior_spacing=2
 spread_progressbar=true
 composite=true
-menu_shadow_depth=5
+menu_shadow_depth=6
 spread_menuitems=true
-tooltip_shadow_depth=2
+tooltip_shadow_depth=6
 splitter_width=1
 scroll_width=9
 scroll_arrows=false
@@ -575,10 +575,13 @@ frame.left=6
 frame.right=6
 interior=true
 text.shadow=0
-text.margin=0
+text.margin.top=4
+text.margin.bottom=4
+text.margin.left=8
+text.margin.right=8
 interior.element=tooltip
 frame.element=tooltip
-frame.expansion=6
+frame.expansion=0
 
 [StatusBar]
 inherits=GenericFrame

@@ -98,9 +98,8 @@ Item {
             compare(page.allAppsList.contentY, before);
             mouseClick(label, label.width / 2, label.height / 2);
             tryCompare(page, "inCategory", true);
-            const back = findChild(page, "wmStartCategoryBack");
-            verify(back);
-            mouseClick(back, back.width / 2, back.height / 2);
+            verify(!findChild(page, "wmStartCategoryBack"));
+            keyClick(Qt.Key_Escape);
             tryCompare(page, "inCategory", false);
             compare(page.allAppsList.contentY, before);
             page.destroy();

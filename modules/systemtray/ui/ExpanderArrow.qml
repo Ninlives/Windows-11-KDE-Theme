@@ -83,7 +83,7 @@ PlasmaCore.ToolTipArea {
 
     Kirigami.Icon {
         anchors.centerIn: parent
-        width: tooltip.iconSize
+        width: Math.max(10, Math.round(tooltip.iconSize * 0.75))
         height: width
 
         readonly property string arrowRole: {

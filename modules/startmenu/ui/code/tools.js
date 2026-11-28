@@ -168,7 +168,13 @@ function actionIconRole(action) {
     case "forgetAll":
         return "list-remove-symbolic";
     case "_kicker_fileItem_openWith":
+    case "_milou_open":
         return "document-open-symbolic";
+    case "openNewWindow":
+    case "new-window":
+        return "window-new-symbolic";
+    case "new-tab":
+        return "tab-new-symbolic";
     case "_kicker_fileItem_properties":
         return "help-about-symbolic";
     case "hideApplication":
@@ -191,13 +197,23 @@ function actionIconRole(action) {
         return "";
     }
     const clean = rawIcon.trim().replace(/\.svg$/i, "").replace(/^.*\//, "");
-    if (clean === "krunner" || clean === "org.kde.krunner" || clean === "plasma-search")
-        return "search-symbolic";
+    if (clean === "krunner" || clean === "org.kde.krunner" || clean === "plasma-search" || clean === "baloo")
+        return "plasma-search-symbolic";
+    if (clean === "preferences-desktop-theme-global")
+        return "preferences-desktop-theme-symbolic";
+    if (clean === "preferences-system-power-management")
+        return "battery-symbolic";
+    if (clean === "ktip" || clean === "dialog-information")
+        return "help-about-symbolic";
+    if (clean === "redshift-status-on" || clean === "lighttable")
+        return "wm-night-light-symbolic";
+    if (clean === "fcitx")
+        return "input-keyboard-symbolic";
     if (clean === "bookmark-remove")
         return "window-unpin-symbolic";
     if (clean === "bookmark-new" || clean === "favorite")
         return "window-pin-symbolic";
-    return rawIcon;
+    return clean;
 }
 
 function triggerAction(model, index, actionId, actionArgument) {

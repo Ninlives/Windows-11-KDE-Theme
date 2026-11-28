@@ -121,10 +121,19 @@ function quickTileSurface(dark) {
     return Qt.color(cardFill(dark, false));
 }
 
-function quickTileFill(dark, active, hovered, pressed, accent) {
+function quickTileFill(dark, active, hovered, pressed, accent, acrylic) {
     const base = quickTileSurface(dark);
     if (active)
-        return blendOver(accent, base, accentBrushOpacity(hovered, pressed));
+        return acrylic
+            ? Qt.rgba(accent.r, accent.g, accent.b, accentBrushOpacity(hovered, pressed))
+            : blendOver(accent, base, accentBrushOpacity(hovered, pressed));
+    if (acrylic) {
+        // WinUI 2.8 ControlFillColorDefault / Secondary / Tertiary over Acrylic.
+        if (dark)
+            return Qt.rgba(1, 1, 1, pressed ? 0.0326 : hovered ? 0.0837 : 0.0605);
+        const shade = pressed || hovered ? 249 / 255 : 1;
+        return Qt.rgba(shade, shade, shade, pressed ? 0.45 : hovered ? 0.60 : 0.72);
+    }
     const ink = dark ? Qt.color("#FFFFFF")
         : Qt.color(pressed || hovered ? "#F9F9F9" : "#FFFFFF");
     const alpha = dark ? (pressed ? 0x08 : hovered ? 0x15 : 0x0F)

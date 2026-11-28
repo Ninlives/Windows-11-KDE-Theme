@@ -41,9 +41,23 @@ FocusScope {
     property bool allowSplitAcrylic: false
     property bool splitAcrylic: false
 
+    function applySplitBlur() {
+        expandedRoot.splitAcrylic = expandedRoot.clockApplet.flyoutOpen
+            && !!expandedRoot.splitBlurProvider
+            && expandedRoot.splitBlurProvider.setSplitPopupBlur(expandedRoot,
+                notificationPanel, calendarPanel, notificationPanel.radius,
+                expandedRoot.allowSplitAcrylic);
+        // Plasma can refresh its own edge hint during geometry/theme
+        // updates. Reassert only after the existing split-region work.
+        if (expandedRoot.clockApplet.flyoutOpen && expandedRoot.splitBlurProvider
+                && typeof expandedRoot.splitBlurProvider.setNotificationPopupSlide === "function")
+            expandedRoot.splitBlurProvider.setNotificationPopupSlide(expandedRoot);
+    }
+
     function scheduleSplitBlur() {
         if (!blurUpdate) return;
         if (clockApplet && clockApplet.flyoutOpen && splitBlurProvider) {
+            applySplitBlur();
             blurUpdate.restart();
         } else {
             blurUpdate.stop();
@@ -51,23 +65,11 @@ FocusScope {
         }
     }
 
-    // Wait for both rectangles to have their final window-local geometry.
-    // Only use translucent paint after the native blur call succeeds.
+    // Re-run after layout settles so both cards keep exact window-local geometry.
     Timer {
         id: blurUpdate
         interval: 16
-        onTriggered: {
-            expandedRoot.splitAcrylic = expandedRoot.clockApplet.flyoutOpen
-                && !!expandedRoot.splitBlurProvider
-                && expandedRoot.splitBlurProvider.setSplitPopupBlur(expandedRoot,
-                    notificationPanel, calendarPanel, notificationPanel.radius,
-                    expandedRoot.allowSplitAcrylic);
-            // Plasma can refresh its own edge hint during geometry/theme
-            // updates. Reassert only after the existing split-region work.
-            if (expandedRoot.clockApplet.flyoutOpen && expandedRoot.splitBlurProvider
-                    && typeof expandedRoot.splitBlurProvider.setNotificationPopupSlide === "function")
-                expandedRoot.splitBlurProvider.setNotificationPopupSlide(expandedRoot);
-        }
+        onTriggered: expandedRoot.applySplitBlur()
     }
     onSplitBlurProviderChanged: {
         if (!splitBlurProvider && splitAcrylic && clockApplet && clockApplet.flyoutOpen)

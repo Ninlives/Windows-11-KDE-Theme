@@ -578,11 +578,15 @@ FloatingToolTipArea {
                             return;
                         }
                         setRequestedInhibitDnd(true);
-                        task.tasksRoot.startTaskDrag(task, result.url, {
+                        const hasMimePayload = model.MimeData !== undefined && model.MimeData !== null;
+                        const dragMime = {
                             "text/x-orgkdeplasmataskmanager_taskurl": task.tasksRoot.backend.tryDecodeApplicationsUrl(model.LauncherUrlWithoutIcon).toString(),
-                            [model.MimeType]: model.MimeData,
-                            "application/x-orgkdeplasmataskmanager_taskbuttonitem": model.MimeData,
-                        });
+                            "application/x-orgkdeplasmataskmanager_taskbuttonitem": hasMimePayload ? model.MimeData : "",
+                        };
+                        if (model.MimeType && hasMimePayload) {
+                            dragMime[model.MimeType] = model.MimeData;
+                        }
+                        task.tasksRoot.startTaskDrag(task, result.url, dragMime);
                     });
                 } else {
                     setRequestedInhibitDnd(false);

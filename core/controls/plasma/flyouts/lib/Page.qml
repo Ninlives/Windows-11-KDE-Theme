@@ -61,7 +61,8 @@ ColumnLayout {
             scrolling: !!scrollView.contentItem && !!scrollView.contentItem.moving
         }
         readonly property Kirigami.WheelHandler wheelHandler: Kirigami.WheelHandler {
-            target: scrollView.contentItem
+            target: scrollView.contentItem && "flicking" in scrollView.contentItem
+                ? scrollView.contentItem : null
             filterMouseEvents: true
             keyNavigationEnabled: false
             verticalStepSize: 120

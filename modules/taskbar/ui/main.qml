@@ -44,7 +44,8 @@ PlasmoidItem {
         readonly property int maxStripes: tasks.plasmoid.configuration.maxStripes
         readonly property bool forceStripes: tasks.plasmoid.configuration.forceStripes
         readonly property int taskMaxWidth: tasks.plasmoid.configuration.taskMaxWidth
-        readonly property real spacingAdjustment: tasks.plasmoid.pluginName === "org.kde.plasma.icontasks"
+        readonly property real spacingAdjustment: (tasks.plasmoid.pluginName === "org.kde.plasma.icontasks"
+                || tasks.plasmoid.pluginName === "org.kde.windowsmodern.icontasks")
             ? tasks.plasmoid.configuration.iconSpacing : 1
         readonly property real frameLeft: taskFrame.margins.left
         readonly property real frameRight: taskFrame.margins.right

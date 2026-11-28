@@ -312,7 +312,7 @@ Item {
 
                 WinPowerMenu {
                     id: powerMenu
-                    x: LayoutMirroring.enabled ? 0 : parent.width - width
+                    x: powerButton.LayoutMirroring.enabled ? 0 : parent.width - width
                     y: -implicitHeight
                 }
             }

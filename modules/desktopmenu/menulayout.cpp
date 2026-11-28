@@ -335,11 +335,11 @@ public:
             path.addRoundedRect(bounds, 8.0, 8.0);
 
             const QColor surface = m_translucent
-                ? (m_dark ? QColor(0x24, 0x24, 0x24, 200) : QColor(0xF9, 0xF9, 0xF9, 212))
+                ? (m_dark ? QColor(0x28, 0x28, 0x28, 194) : QColor(0xF9, 0xF9, 0xF9, 210))
                 : (m_dark ? QColor(0x20, 0x20, 0x20, 255) : QColor(0xF9, 0xF9, 0xF9, 255));
             const QColor border = m_dark
-                ? QColor(255, 255, 255, m_translucent ? 28 : 24)
-                : QColor(0, 0, 0, 22);
+                ? QColor(255, 255, 255, m_translucent ? 32 : 24)
+                : QColor(0, 0, 0, 24);
 
             painter->setCompositionMode(QPainter::CompositionMode_Source);
             painter->fillRect(option->rect, Qt::transparent);
@@ -473,6 +473,10 @@ DesktopMenuLayout::DesktopMenuLayout()
                 QStringLiteral("expandtoclassic.svg"),
                 QStringLiteral("actions/overflow-menu-symbolic"));
     m_more.setSeparatorsCollapsible(true);
+    for (auto *submenu : {&m_view, &m_more}) {
+        submenu->setAttribute(Qt::WA_TranslucentBackground, true);
+        submenu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+    }
     for (auto *a : {&m_separator1, &m_pasteSeparator, &m_separator2, &m_extensionSeparator, &m_separator3})
         a->setSeparator(true);
 }
@@ -627,6 +631,37 @@ QList<QAction *> DesktopMenuLayout::build(const QList<QAction *> &nativeActions,
         add(m_more.menuAction());
     }
     while (!result.isEmpty() && result.last()->isSeparator()) result.removeLast();
+    // Pre-mark all reachable submenus translucent before Qt creates any native
+    // Wayland surface; otherwise early-created QWindows default to RGBX and
+    // render black corners outside the 8px rounded MenuFlyoutPresenter frame.
+    QList<QMenu *> submenus;
+    QSet<QMenu *> seenMenus;
+    for (auto *a : result) {
+        if (a && a->menu() && !seenMenus.contains(a->menu())) {
+            seenMenus.insert(a->menu());
+            submenus.append(a->menu());
+        }
+    }
+    while (!submenus.isEmpty()) {
+        QMenu *sub = submenus.takeLast();
+        if (!sub->property("wmDesktopMenuPretranslucent").toBool()
+            && !sub->property("wmDesktopMenuStyled").toBool()) {
+            sub->setProperty("wmDesktopMenuOriginalTranslucent",
+                             sub->testAttribute(Qt::WA_TranslucentBackground));
+            sub->setProperty("wmDesktopMenuOriginalNoShadow",
+                             sub->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+            sub->setProperty("wmDesktopMenuPretranslucent", true);
+        }
+        sub->setAttribute(Qt::WA_TranslucentBackground, true);
+        if (!sub->isVisible())
+            sub->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+        for (auto *childAction : sub->actions()) {
+            if (childAction && childAction->menu() && !seenMenus.contains(childAction->menu())) {
+                seenMenus.insert(childAction->menu());
+                submenus.append(childAction->menu());
+            }
+        }
+    }
     return result;
 }
 
@@ -671,10 +706,12 @@ void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark, bool translucent
         menu->setProperty("wmDesktopMenuOriginalStyle", menu->styleSheet());
         menu->setProperty("wmDesktopMenuOriginalPalette", QVariant::fromValue(menu->palette()));
         menu->setProperty("wmDesktopMenuOriginalMinWidth", menu->minimumWidth());
-        menu->setProperty("wmDesktopMenuOriginalTranslucent",
-                          menu->testAttribute(Qt::WA_TranslucentBackground));
-        menu->setProperty("wmDesktopMenuOriginalNoShadow",
-                          menu->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+        if (!menu->property("wmDesktopMenuPretranslucent").toBool()) {
+            menu->setProperty("wmDesktopMenuOriginalTranslucent",
+                              menu->testAttribute(Qt::WA_TranslucentBackground));
+            menu->setProperty("wmDesktopMenuOriginalNoShadow",
+                              menu->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+        }
         menu->setProperty("wmDesktopMenuStyled", true);
     }
     menu->setProperty("wmDesktopMenuDark", dark);
@@ -738,6 +775,7 @@ void DesktopMenuLayout::restoreAppearance(QMenu *menu)
     menu->setProperty("wmDesktopMenuOriginalMinWidth", QVariant());
     menu->setProperty("wmDesktopMenuOriginalTranslucent", QVariant());
     menu->setProperty("wmDesktopMenuOriginalNoShadow", QVariant());
+    menu->setProperty("wmDesktopMenuPretranslucent", QVariant());
     menu->setMinimumWidth(previousMinWidth);
     menu->setAttribute(Qt::WA_TranslucentBackground, previousTranslucent);
     if (!menu->isVisible())

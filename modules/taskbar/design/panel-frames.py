@@ -5,7 +5,9 @@ import argparse
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[2]
+_PARENTS = Path(__file__).resolve().parents
+ROOT = (_PARENTS[3] if len(_PARENTS) > 3 and (_PARENTS[3] / "core/source-map.json").is_file()
+        else Path(__file__).absolute().parents[2])
 MATERIALS = {
     "dark": ("#1C1C1C", "0.75"),
     "light": ("#F3F3F3", "0.82"),

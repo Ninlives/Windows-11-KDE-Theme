@@ -204,20 +204,29 @@ def plan(root, state, profile):
         result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
     result[DATA / "plasma/shells/org.kde.plasma.desktop"] = state / "staged-shell"
     result[DATA / "applications/windowsmodern-screenshot.desktop"] = root / "config/applications/windowsmodern-screenshot.desktop"
-    for name in ("org.kde.haruna.desktop", "org.kde.kwrite.desktop", "io.missioncenter.MissionCenter.desktop"):
+    for name in ("org.kde.haruna.desktop", "org.kde.kwrite.desktop", "org.kde.kate.desktop",
+                 "kvantummanager.desktop", "io.missioncenter.MissionCenter.desktop"):
         desktop = profile / "share/applications" / name
         if not desktop.is_file():
+            if name in ("org.kde.kate.desktop", "kvantummanager.desktop"):
+                continue
             raise RuntimeError("Built application launcher missing: " + name)
         # The profile is deliberately not a global system package. Bind the
         # copied launchers to its actual binaries rather than session PATH.
         launcher = state / "staged-launchers" / name
         launcher.parent.mkdir(parents=True, exist_ok=True)
+        mc_wrapper = profile / "bin/windows-modern-missioncenter"
         lines = []
+        has_nodisplay = False
+        has_zh_cn_name = False
         for line in desktop.read_text(encoding="utf-8").splitlines():
             if line.startswith(("Exec=", "TryExec=")):
                 key, command = line.split("=", 1)
                 args = shlex.split(command)
-                if args and not args[0].startswith("/"):
+                if name == "io.missioncenter.MissionCenter.desktop" and mc_wrapper.is_file():
+                    suffix = command[len(args[0]):] if args else ""
+                    command = str(mc_wrapper.resolve()) + suffix if key == "Exec" else str(mc_wrapper.resolve())
+                elif args and not args[0].startswith("/"):
                     binary = profile / "bin" / args[0]
                     if binary.is_file():
                         token = args[0]
@@ -225,9 +234,43 @@ def plan(root, state, profile):
                 line = key + "=" + command
             elif line == "DBusActivatable=true":
                 line = "DBusActivatable=false"
+            elif name == "io.missioncenter.MissionCenter.desktop":
+                if line.startswith("Name="):
+                    line = "Name=Task Manager"
+                elif line.startswith("Name[zh]="):
+                    line = "Name[zh]=任务管理器"
+                elif line.startswith("Name[zh_CN]="):
+                    line = "Name[zh_CN]=任务管理器"
+                    has_zh_cn_name = True
+            elif name == "kvantummanager.desktop" and line.startswith("NoDisplay="):
+                line = "NoDisplay=true"
+                has_nodisplay = True
             lines.append(line)
+        if name == "io.missioncenter.MissionCenter.desktop" and not has_zh_cn_name:
+            lines.append("Name[zh_CN]=任务管理器")
+        if name == "kvantummanager.desktop" and not has_nodisplay:
+            lines.append("NoDisplay=true")
         launcher.write_text("\n".join(lines) + "\n", encoding="utf-8")
         result[DATA / "applications" / name] = launcher
+    # Hide stock KDE System Monitor in Start/Search while Mission Center owns Task Manager.
+    stock_sysmon = next((Path(p) / "applications/org.kde.plasma-systemmonitor.desktop"
+                         for p in [Path("/run/current-system/sw/share")] + [
+                             Path(d) for d in os.environ.get("XDG_DATA_DIRS", "/usr/share").split(":") if d]
+                         if (Path(p) / "applications/org.kde.plasma-systemmonitor.desktop").is_file()), None)
+    if stock_sysmon is not None:
+        hidden_sysmon = state / "staged-launchers/org.kde.plasma-systemmonitor.desktop"
+        hidden_sysmon.parent.mkdir(parents=True, exist_ok=True)
+        sysmon_lines = [l for l in stock_sysmon.read_text(encoding="utf-8").splitlines()
+                        if not l.startswith("NoDisplay=")]
+        inserted = []
+        done_nodisplay = False
+        for l in sysmon_lines:
+            inserted.append(l)
+            if l.strip() == "[Desktop Entry]" and not done_nodisplay:
+                inserted.append("NoDisplay=true")
+                done_nodisplay = True
+        hidden_sysmon.write_text("\n".join(inserted) + "\n", encoding="utf-8")
+        result[DATA / "applications/org.kde.plasma-systemmonitor.desktop"] = hidden_sysmon
     if (profile / "wm-konsole-package").is_file():
         binary = profile / "bin/windows-modern-konsole"
         if not binary.is_file() or not os.access(binary, os.X_OK):
@@ -286,6 +329,17 @@ def plan(root, state, profile):
             sys_launcher = state / "staged-launchers" / DOLPHIN_SYSTEM_LAUNCHER
             rewrite_desktop_launcher(stock_dolphin_desktop, sys_launcher, command)
             result[DATA / "applications" / DOLPHIN_SYSTEM_LAUNCHER] = sys_launcher
+        dolphin_daemon = dolphin_pkg / "bin/dolphin"
+        if dolphin_daemon.is_file():
+            fm_service = state / "staged-launchers/org.freedesktop.FileManager1.service"
+            fm_service.parent.mkdir(parents=True, exist_ok=True)
+            fm_service.write_text(
+                "[D-BUS Service]\n"
+                "Name=org.freedesktop.FileManager1\n"
+                f"Exec={dolphin_daemon.resolve()} --daemon\n",
+                encoding="utf-8",
+            )
+            result[DATA / "dbus-1/services/org.freedesktop.FileManager1.service"] = fm_service
     return result
 
 def snapshot(backup, targets):
@@ -451,6 +505,10 @@ def all_targets(mapping):
         DATA / "fonts/windows-modern-26h2",
         DATA / "applications" / KONSOLE_SYSTEM_LAUNCHER,
         DATA / "applications" / DOLPHIN_SYSTEM_LAUNCHER,
+        DATA / "applications/org.kde.kate.desktop",
+        DATA / "applications/kvantummanager.desktop",
+        DATA / "applications/org.kde.plasma-systemmonitor.desktop",
+        DATA / "dbus-1/services/org.freedesktop.FileManager1.service",
         DATA / "windows-modern/shell-assets",
         DATA / "windows-modern/backup/app-appearance.json",
         DATA / "windows-modern/transparency-off",

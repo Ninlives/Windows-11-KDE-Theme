@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).absolute().parents[1]
 DATA = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
@@ -16,10 +17,48 @@ OLD_DOLPHIN_BLOBS = {
     "5dfeecc37067f7c8a7bcbc0aa229f7b0e36728c2",
     "91f0611fac219f896ab231ec7b6e3864edbf94af",
 }
+STOCK_DOLPHIN_TOOLBAR_ACTIONS = {
+    "go_back", "go_forward", "go_up", "redisplay", "stop", "icons", "compact",
+    "details", "url_navigators", "split_view", "split_stash", "toggle_search",
+    "toggle_filter", "hamburger_menu",
+}
 MISSING = "__windows_modern_missing_7b6801__"
 
 def blob(content):
     return hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()
+
+
+def is_stock_kxmlgui(relative, content):
+    """Detect unmodified upstream KXMLGUI files auto-saved by KDE."""
+    if relative == "kxmlgui5/dolphin/dolphinui.rc" and blob(content) in OLD_DOLPHIN_BLOBS:
+        return True
+    expected = {
+        "kxmlgui5/dolphin/dolphinui.rc": ("dolphin", 50, {"mainToolBar", "searchToolBar"}),
+        "kxmlgui5/konsole/konsoleui.rc": ("konsole", 25, {"mainToolBar"}),
+        "kxmlgui5/konsole/sessionui.rc": ("session", 40, {"sessionToolbar"}),
+    }.get(relative)
+    if expected is None:
+        return False
+    gui_name, max_version, allowed_bars = expected
+    try:
+        root = ET.fromstring(content)
+    except ET.ParseError:
+        return False
+    version = root.get("version", "")
+    if root.tag != "gui" or root.get("name") != gui_name or not version.isdigit():
+        return False
+    if int(version) > max_version or root.find("MenuBar") is None:
+        return False
+    bars = root.findall("ToolBar")
+    if {bar.get("name") for bar in bars} - allowed_bars:
+        return False
+    if gui_name == "dolphin":
+        for bar in bars:
+            if bar.get("name") == "mainToolBar":
+                actions = {a.get("name") for a in bar.findall("Action") if a.get("name")}
+                if not actions or (actions - STOCK_DOLPHIN_TOOLBAR_ACTIONS):
+                    return False
+    return True
 
 FILES = {
     "kxmlgui5/dolphin/dolphinui.rc": "config/kxmlgui5/dolphin/dolphinui.rc",
@@ -102,9 +141,7 @@ def apply():
         new = source_file(source).read_bytes()
         record = state["files"].get(relative)
         if record is None:
-            if old is not None and old != new and not (
-                relative == "kxmlgui5/dolphin/dolphinui.rc" and blob(old) in OLD_DOLPHIN_BLOBS
-            ):
+            if old is not None and old != new and not is_stock_kxmlgui(relative, old):
                 print("Keeping custom app file:", path)
                 continue
             record = {"original": old.hex() if old is not None else None, "applied": new.hex()}

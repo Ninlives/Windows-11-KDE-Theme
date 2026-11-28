@@ -25,6 +25,7 @@
 #include <QPalette>
 #include <QRegion>
 #include <QStandardPaths>
+#include <QSurfaceFormat>
 #include <QUrl>
 #include <QWindow>
 #include <memory>
@@ -108,9 +109,27 @@ protected:
     {
         auto *menu = qobject_cast<QMenu *>(object);
         if (menu && qApp) {
-            if (event->type() == QEvent::Polish && m_layout.ownsMenu(menu)) {
+            if ((event->type() == QEvent::Polish || event->type() == QEvent::PolishRequest
+                 || event->type() == QEvent::WinIdChange || event->type() == QEvent::PlatformSurface)
+                && m_layout.ownsMenu(menu)) {
+                if (!menu->property("wmDesktopMenuPretranslucent").toBool()
+                    && !menu->property("wmDesktopMenuStyled").toBool()) {
+                    menu->setProperty("wmDesktopMenuOriginalTranslucent",
+                                      menu->testAttribute(Qt::WA_TranslucentBackground));
+                    menu->setProperty("wmDesktopMenuOriginalNoShadow",
+                                      menu->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
+                    menu->setProperty("wmDesktopMenuPretranslucent", true);
+                }
                 menu->setAttribute(Qt::WA_TranslucentBackground, true);
-                menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+                if (!menu->isVisible())
+                    menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+                if (QWindow *win = menu->windowHandle()) {
+                    QSurfaceFormat fmt = win->format();
+                    if (fmt.alphaBufferSize() < 8) {
+                        fmt.setAlphaBufferSize(8);
+                        win->setFormat(fmt);
+                    }
+                }
             } else if (event->type() == QEvent::Hide) {
                 if (QWindow *win = menu->windowHandle())
                     KWindowEffects::enableBlurBehind(win, false);
@@ -134,12 +153,17 @@ protected:
                     DesktopMenuLayout::applyAppearance(menu, dark, translucent);
                 }
                 if (QWindow *win = menu->windowHandle()) {
+                    QSurfaceFormat fmt = win->format();
+                    if (fmt.alphaBufferSize() < 8) {
+                        fmt.setAlphaBufferSize(8);
+                        win->setFormat(fmt);
+                    }
                     const bool translucent = menu->property("wmDesktopMenuTranslucent").toBool();
                     if (translucent && menu->width() > 2 && menu->height() > 2) {
                         QPainterPath path;
-                        path.addRoundedRect(QRectF(0, 0, menu->width(), menu->height()), 8.0, 8.0);
+                        path.addRoundedRect(QRectF(0.5, 0.5, menu->width() - 1.0, menu->height() - 1.0), 7.5, 7.5);
                         KWindowEffects::enableBlurBehind(win, true,
-                            QRegion(path.toFillPolygon().toPolygon()));
+                            QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill));
                     } else {
                         KWindowEffects::enableBlurBehind(win, false);
                     }

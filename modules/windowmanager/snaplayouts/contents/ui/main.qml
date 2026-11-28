@@ -32,12 +32,34 @@ Item {
     property int assistTargetCell: -1
     property rect assistTargetRect: Qt.rect(0, 0, 0, 0)
 
+    property var trackedHandlers: []
+
+    function untrack(win) {
+        for (let i = trackedHandlers.length - 1; i >= 0; --i) {
+            const entry = trackedHandlers[i];
+            if (!win || entry.win === win) {
+                try {
+                    if (entry.win) {
+                        entry.win.interactiveMoveResizeStarted.disconnect(entry.onStart);
+                        entry.win.interactiveMoveResizeStepped.disconnect(entry.onStep);
+                        entry.win.interactiveMoveResizeFinished.disconnect(entry.onFinish);
+                    }
+                } catch (e) {}
+                trackedHandlers.splice(i, 1);
+            }
+        }
+    }
+
     function track(win) {
         if (!win || !win.normalWindow) {
             return;
         }
-        win.interactiveMoveResizeStarted.connect(() => {
-            if (!root) return;
+        for (let i = 0; i < trackedHandlers.length; ++i) {
+            if (trackedHandlers[i].win === win)
+                return;
+        }
+        const onStart = () => {
+            if (typeof root === "undefined" || !root) return;
             root.hideSnapAssist();
             root.hideCaptionPicker();
             captionRequest.win = null;
@@ -45,19 +67,23 @@ Item {
             root.cancelDrag();
             if (win.move && root.canSnap(win))
                 root.movingWindow = win;
-        });
-        win.interactiveMoveResizeStepped.connect(() => {
-            if (!root) return;
+        };
+        const onStep = () => {
+            if (typeof root === "undefined" || !root) return;
             if (root.movingWindow === win) {
                 root.update(win);
             }
-        });
-        win.interactiveMoveResizeFinished.connect(() => {
-            if (!root) return;
+        };
+        const onFinish = () => {
+            if (typeof root === "undefined" || !root) return;
             if (root.movingWindow === win) {
                 root.finish(win);
             }
-        });
+        };
+        win.interactiveMoveResizeStarted.connect(onStart);
+        win.interactiveMoveResizeStepped.connect(onStep);
+        win.interactiveMoveResizeFinished.connect(onFinish);
+        trackedHandlers.push({ win: win, onStart: onStart, onStep: onStep, onFinish: onFinish });
     }
 
     function resetPicker() {
@@ -529,12 +555,17 @@ Item {
         Workspace.windows.forEach(track);
     }
 
+    Component.onDestruction: {
+        untrack(null);
+    }
+
     Connections {
         target: Workspace
         function onWindowAdded(win) {
             root.track(win);
         }
         function onWindowRemoved(win) {
+            root.untrack(win);
             if (root.assistWindows().indexOf(win) >= 0)
                 root.hideSnapAssist();
             else if (assistPicker.visible && assistPicker.candidates.indexOf(win) >= 0)

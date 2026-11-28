@@ -125,11 +125,16 @@ bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQu
                 break;
             }
             // Use window-local logical pixels, including fractional scales.
-            // Match Rectangle's radius limit; clip before integer conversion.
-            const qreal corner = qMin(radius, qMin(bounds.width(), bounds.height()) / 2);
+            // Inset by 0.5px before integer polygonization so KWin's discrete
+            // QRegion never protrudes outside the 1px antialiased rounded stroke.
+            const QRectF inset = bounds.width() > 1.0 && bounds.height() > 1.0
+                ? bounds.adjusted(0.5, 0.5, -0.5, -0.5)
+                : bounds;
+            const qreal corner = qMin(qMax(qreal(0), radius - 0.5),
+                                      qMin(inset.width(), inset.height()) / 2);
             QPainterPath path;
-            path.addRoundedRect(bounds, corner, corner);
-            if (!windowBounds.contains(bounds)) {
+            path.addRoundedRect(inset, corner, corner);
+            if (!windowBounds.contains(inset)) {
                 path = path.intersected(clip);
             }
             const QRegion card = QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill)
