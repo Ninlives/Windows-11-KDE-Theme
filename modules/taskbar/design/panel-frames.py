@@ -11,8 +11,8 @@ ROOT = (_PARENTS[3] if len(_PARENTS) > 3 and (_PARENTS[3] / "core/source-map.jso
 # Match Windows 11 26H2 TaskbarFrame GPU AcrylicBackgroundFillColorBaseBrush
 # (paired with kwin_effect_windowsmodern_corners DirectComposition LuminosityBlend + 0.02 Grain).
 MATERIALS = {
-    "dark": ("#1C1C1C", "0.50"),
-    "light": ("#F3F3F3", "0.55"),
+    "dark": ("#1C1C1C", "0.65"),
+    "light": ("#F3F3F3", "0.68"),
 }
 POSITIONS = ("center", "top", "bottom", "left", "right", "topleft",
              "topright", "bottomleft", "bottomright")

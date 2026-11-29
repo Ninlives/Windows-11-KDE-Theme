@@ -60,7 +60,6 @@ constexpr float kActiveShadowPeakAlpha = 0.28f;
 constexpr float kInactiveShadowPeakAlpha = 0.16f;
 constexpr float kPopupShadowPeakAlpha = 0.22f;
 constexpr float kSmokeDimPeakAlpha = float(0x4D) / 255.0f; // 26H2 SmokeFillColorDefault #4D000000
-constexpr float kAcrylicNoiseStrength = 0.02f;             // 26H2 NoiseAsset_256X256_PNG Opacity = 0.02
 constexpr double kTransitionDurationMs = 120.0;
 constexpr double kSnapEdgeToleranceDip = 2.0;
 constexpr int kMicaTextureWidth = 256;
@@ -618,7 +617,12 @@ bool WindowsModernCornersEffect::ensureBackdropScratch(int widthPx, int heightPx
     m_backdropFbo.reset();
     m_backdropTex.reset();
 
-    auto tex = KWin::GLTexture::allocate(GL_RGBA8, QSize(allocW, allocH), 1);
+    // Allocate floating-point GL_RGBA16F first so KWin 6.8 Wayland linear-nit renderTargets
+    // (0..203+ nits) are never clamped at 1.0 during glBlitFramebuffer; fall back to GL_RGBA8.
+    auto tex = KWin::GLTexture::allocate(GL_RGBA16F, QSize(allocW, allocH), 1);
+    if (!tex || tex->isNull()) {
+        tex = KWin::GLTexture::allocate(GL_RGBA8, QSize(allocW, allocH), 1);
+    }
     if (!tex || tex->isNull()) {
         return false;
     }
@@ -628,6 +632,20 @@ bool WindowsModernCornersEffect::ensureBackdropScratch(int widthPx, int heightPx
     auto fbo = std::make_unique<KWin::GLFramebuffer>(tex.get());
     if (!fbo->valid()) {
         return false;
+    }
+
+    // Explicitly zero the newly allocated FBO once so recycled NVIDIA VRAM pages
+    // can never leak into unwritten sub-regions.
+    const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
+    if (scissorWasEnabled) {
+        glDisable(GL_SCISSOR_TEST);
+    }
+    KWin::GLFramebuffer::pushFramebuffer(fbo.get());
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    KWin::GLFramebuffer::popFramebuffer();
+    if (scissorWasEnabled) {
+        glEnable(GL_SCISSOR_TEST);
     }
 
     m_backdropTex = std::move(tex);
@@ -1301,10 +1319,14 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
             }
 
             if (!w->isDock()) {
+                const KWin::RectF borderSafeBounds =
+                    (localBounds.width() > 2.0 && localBounds.height() > 2.0)
+                    ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
+                    : localBounds;
                 for (KWin::RectF &card : cards) {
-                    // Restore the 1.0 DIP polygon inset used by PopupEffects / NativeDesktopMenu
-                    // so our SDF rounded AcrylicLuminosity box meets the 1px outer border cleanly.
-                    card = card.adjusted(-1.0, -1.0, 1.0, 1.0).intersected(localBounds);
+                    // Meet the midline of the 1px outer border (0.5 DIP inset) so the SDF
+                    // rounded AcrylicLuminosity box leaves zero inner gap and zero outer fringe.
+                    card = card.adjusted(-0.5, -0.5, 0.5, 0.5).intersected(borderSafeBounds);
                 }
             } else {
                 for (KWin::RectF &card : cards) {
@@ -1382,16 +1404,14 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         && m_micaWallpaperTex && !m_micaWallpaperTex->isNull();
 
     KWin::GLTexture *sourceTex = nullptr;
-    std::shared_ptr<KWin::ColorDescription> sourceCS = renderTarget.colorDescription();
     int dstW = 1;
     int dstH = 1;
 
     if (useWallpaperFallback) {
         sourceTex = m_micaWallpaperTex.get();
-        sourceCS = KWin::ColorDescription::sRGB;
     } else {
-        dstW = std::max(1, int(std::ceil(double(blitLogical.width()) * scale)));
-        dstH = std::max(1, int(std::ceil(double(blitLogical.height()) * scale)));
+        dstW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
+        dstH = std::max(1, int(std::round(double(blitLogical.height()) * scale)));
         if (!ensureBackdropScratch(dstW, dstH)) {
             return;
         }
@@ -1402,13 +1422,13 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         sourceTex = m_backdropTex.get();
     }
 
-    // Exact Windows 11 26H2 Build 26300.9974 brush parameters:
+    // Exact Windows 11 26H2 Build 26300.9974 Direct2D linear-light LuminosityBlend + Tint + Grain:
     // - Taskbar: TaskbarResources.xbf AcrylicBackgroundFillColorBaseBrush / AccentAcrylicInAppFillColorBaseBrush
-    // - Flyouts / Menus / Toast: 21h1_themeresources.xbf AcrylicInAppFillColorDefaultBrush
+    // - Menus / Tooltips: 21h1_themeresources.xbf #2C2C2C / #FCFCFC
+    // - Flyouts / Toasts: #202020 / #F3F3F3
     AcrylicPassUniforms au;
     au.backdropTexture = sourceTex;
-    au.textureMatrix = sourceTex->matrix(KWin::NormalizedCoordinates);
-    au.noiseStrength = kAcrylicNoiseStrength;
+    au.backdropIsSrgb = useWallpaperFallback;
     au.opacity = winOpacity;
 
     QMatrix4x4 mvp = viewport.projectionMatrix();
@@ -1425,43 +1445,60 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
 
         if (m_taskbarUsesAccent && m_taskbarAccentColor.isValid()) {
             au.tintColor = m_taskbarAccentColor;
-            au.tintOpacity = 0.80f;
+            au.tintOpacity = 0.82f;
             au.luminosityOpacity = 0.80f;
+            au.noiseStrength = 0.04f;
         } else if (m_darkMode) {
             au.tintColor = QColor(0x20, 0x20, 0x20);
-            au.tintOpacity = 0.50f;
+            au.tintOpacity = 0.35f;
             au.luminosityOpacity = 0.96f;
+            au.noiseStrength = 0.045f;
         } else {
             au.tintColor = QColor(0xF3, 0xF3, 0xF3);
-            au.tintOpacity = 0.00f;
+            au.tintOpacity = 0.20f;
             au.luminosityOpacity = 0.90f;
+            au.noiseStrength = 0.035f;
         }
-        au.veilColor = m_darkMode ? QColor(0x1C, 0x1C, 0x1C) : QColor(0xF3, 0xF3, 0xF3);
-        au.veilAlpha = m_darkMode ? 0.50f : 0.55f;
     } else {
+        const bool isMenuOrTip = w->isPopupMenu() || w->isDropdownMenu() || w->isMenu()
+            || w->isComboBox() || w->isTooltip();
         if (w->isTooltip()) {
             radiusDip = m_popups.contains(w) ? kKvantumTooltipRadiusDip : kPlasmaTooltipRadiusDip;
         } else {
             radiusDip = kNormalCornerRadiusDip;
         }
         if (m_darkMode) {
-            au.tintColor = QColor(0x2C, 0x2C, 0x2C);
-            au.tintOpacity = 0.15f;
+            au.tintColor = isMenuOrTip ? QColor(0x2C, 0x2C, 0x2C) : QColor(0x20, 0x20, 0x20);
+            au.tintOpacity = 0.30f;
             au.luminosityOpacity = 0.96f;
-            au.veilColor = QColor(0x26, 0x26, 0x26);
-            au.veilAlpha = 0.78f;
+            au.noiseStrength = 0.05f;
         } else {
-            au.tintColor = QColor(0xFC, 0xFC, 0xFC);
-            au.tintOpacity = 0.00f;
-            au.luminosityOpacity = 0.85f;
-            au.veilColor = QColor(0xF6, 0xF6, 0xF6);
-            au.veilAlpha = 0.82f;
+            au.tintColor = isMenuOrTip ? QColor(0xFC, 0xFC, 0xFC) : QColor(0xF3, 0xF3, 0xF3);
+            au.tintOpacity = 0.15f;
+            au.luminosityOpacity = 0.88f;
+            au.noiseStrength = 0.04f;
         }
     }
 
     const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
     const double texW = std::max(1, sourceTex->width());
     const double texH = std::max(1, sourceTex->height());
+
+    if (useWallpaperFallback) {
+        au.uvClampBounds = QVector4D(0.0f, 0.0f, 1.0f, 1.0f);
+    } else {
+        // KWin::GLFramebuffer::blitFromFramebuffer places logical destination Rect(0, 0, dstW, dstH)
+        // at OpenGL columns [0 .. dstW] and OpenGL rows [texH - dstH .. texH] (top at V_gl = 1.0,
+        // bottom at V_gl = (texH - dstH) / texH). Clamp by 0.5 texel so GL_LINEAR never samples outside.
+        const float uMin = float(std::min(0.5, 0.5 * double(dstW)) / texW);
+        const float uMax = float(std::max(0.5, double(dstW) - 0.5) / texW);
+        const float vMin = float((texH - double(dstH) + std::min(0.5, 0.5 * double(dstH))) / texH);
+        const float vMax = float((texH - std::min(0.5, 0.5 * double(dstH))) / texH);
+        au.uvClampBounds = QVector4D(std::min(uMin, uMax),
+                                     std::min(vMin, vMax),
+                                     std::max(uMin, uMax),
+                                     std::max(vMin, vMax));
+    }
 
     for (const KWin::RectF &cardLocal : cardsLocal) {
         const QRectF quadScaled(cardLocal.left() * scale,
@@ -1482,24 +1519,29 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
             halfH);
         au.cornerRadiusPx = QVector4D(rPx, rPx, rPx, rPx);
 
-        QRectF uvRect(0.0, 0.0, 1.0, 1.0);
+        QVector4D uvTopLeftBottomRight(0.0f, 0.0f, 1.0f, 1.0f);
         const KWin::RectF cardGlobal = cardLocal.translated(fg.topLeft() + animOffset);
         if (useWallpaperFallback && screenGeo.width() > 0 && screenGeo.height() > 0) {
-            uvRect = QRectF(
-                (cardGlobal.left() - double(screenGeo.left())) / double(screenGeo.width()),
-                (cardGlobal.top() - double(screenGeo.top())) / double(screenGeo.height()),
-                cardGlobal.width() / double(screenGeo.width()),
-                cardGlobal.height() / double(screenGeo.height()));
+            // QImage uploaded via GLTexture::upload has top row at V_gl = 0.0, bottom row at V_gl = 1.0.
+            uvTopLeftBottomRight = QVector4D(
+                float((cardGlobal.left() - double(screenGeo.left())) / double(screenGeo.width())),
+                float((cardGlobal.top() - double(screenGeo.top())) / double(screenGeo.height())),
+                float((cardGlobal.right() - double(screenGeo.left())) / double(screenGeo.width())),
+                float((cardGlobal.bottom() - double(screenGeo.top())) / double(screenGeo.height())));
         } else {
-            const double u0 = ((cardGlobal.left() - double(blitLogical.left())) * scale) / texW;
-            const double v0 = ((cardGlobal.top() - double(blitLogical.top())) * scale) / texH;
-            const double du = (cardGlobal.width() * scale) / texW;
-            const double dv = (cardGlobal.height() * scale) / texH;
-            uvRect = QRectF(u0, v0, du, dv);
+            const double pxLeft = (cardGlobal.left() - double(blitLogical.left())) * scale;
+            const double pxRight = (cardGlobal.right() - double(blitLogical.left())) * scale;
+            const double pxTop = (cardGlobal.top() - double(blitLogical.top())) * scale;
+            const double pxBot = (cardGlobal.bottom() - double(blitLogical.top())) * scale;
+            uvTopLeftBottomRight = QVector4D(
+                float(pxLeft / texW),
+                float((texH - pxTop) / texH),
+                float(pxRight / texW),
+                float((texH - pxBot) / texH));
         }
 
         m_shaders->drawAcrylicRect(
-            quadScaled, uvRect, au, sourceCS, renderTarget.colorDescription(), scissorRegion, clip);
+            quadScaled, uvTopLeftBottomRight, au, renderTarget.colorDescription(), scissorRegion, clip);
     }
 }
 
@@ -1523,7 +1565,7 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
 
     // Path A: Transient popups, menus, tooltips, notifications, and Dock taskbar (not redirected):
     // 1. Render analytical SDF ThemeShadow behind shadowless QMenu / DesktopMenu / QToolTip.
-    // 2. Render DirectComposition AcrylicLuminosity + 0.02 Grain behind blurred surfaces/cards.
+    // 2. Render Direct2D linear-light AcrylicLuminosity + Grain behind blurred surfaces/cards.
     auto it = m_windows.find(w);
     if (it == m_windows.end() || !it->redirected) {
         auto pit = m_popups.constFind(w);
@@ -1558,19 +1600,16 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     }
 
     // Path B: Managed normal/dialog/CSD/frameless windows (OffscreenEffect):
+    // In KWin 6.8 OffscreenEffect, position0 == (0, 0) at snappedFrame.topLeft() and
+    // position0 == (frameW, frameH) at snappedFrame.bottomRight().
     const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);
-    const KWin::RectF snappedExpanded = KWin::snapToPixels(w->expandedGeometry(), scale);
     const KWin::RectF snappedClient = KWin::snapToPixels(w->clientGeometry(), scale);
 
     const float frameW = float(std::max(1.0, snappedFrame.width() * scale));
     const float frameH = float(std::max(1.0, snappedFrame.height() * scale));
-    const float expW = float(std::max(1.0, snappedExpanded.width() * scale));
-    const float expH = float(std::max(1.0, snappedExpanded.height() * scale));
-    const float offsetX = float((snappedFrame.x() - snappedExpanded.x()) * scale);
-    const float offsetY = float((snappedFrame.y() - snappedExpanded.y()) * scale);
 
-    const float clientOffX = float((snappedClient.x() - snappedExpanded.x()) * scale);
-    const float clientOffY = float((snappedClient.y() - snappedExpanded.y()) * scale);
+    const float clientOffX = float((snappedClient.x() - snappedFrame.x()) * scale);
+    const float clientOffY = float((snappedClient.y() - snappedFrame.y()) * scale);
     const float clientW = float(std::max(0.0, snappedClient.width() * scale));
     const float clientH = float(std::max(0.0, snappedClient.height() * scale));
 
@@ -1614,8 +1653,7 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     }
 
     WindowCornerUniforms wu;
-    wu.expandedSizePx = QVector2D(expW, expH);
-    wu.frameRectPx = QVector4D(offsetX, offsetY, frameW, frameH);
+    wu.frameSizePx = QVector2D(frameW, frameH);
     wu.contentsRectPx = QVector4D(clientOffX, clientOffY, clientW, clientH);
     wu.cornerRadiusPx = radiusPx;
     wu.borderColor = lerpColor(m_inactiveBorderColor, m_activeBorderColor, activeT);
@@ -1631,9 +1669,11 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     }
     wu.smokeAlpha = smokeT * kSmokeDimPeakAlpha;
 
-    // Spatially-sampled GPU Mica on active window titlebar/chrome:
+    // Spatially-sampled GPU Mica exclusively on decorated SSD Aurorae titlebar band (GL_TEXTURE4):
     const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
     const bool canMica = m_transparencyEnabled
+        && w->hasDecoration()
+        && clientOffY > 1.0f
         && m_micaWallpaperTex && !m_micaWallpaperTex->isNull()
         && activeT > 0.01f
         && screenGeo.width() > 0 && screenGeo.height() > 0;
@@ -1644,17 +1684,18 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     wu.micaActiveWeight = activeT;
     wu.baseFrameColor = m_activeFrameBaseColor;
     if (canMica) {
+        // QImage uploaded via GLTexture::upload has top row at V_gl = 0.0, bottom row at V_gl = 1.0.
         wu.screenUvRect = QVector4D(
-            float((snappedExpanded.left() - double(screenGeo.left())) / double(screenGeo.width())),
-            float((snappedExpanded.top() - double(screenGeo.top())) / double(screenGeo.height())),
-            float(snappedExpanded.width() / double(screenGeo.width())),
-            float(snappedExpanded.height() / double(screenGeo.height())));
+            float((snappedFrame.left() - double(screenGeo.left())) / double(screenGeo.width())),
+            float((snappedFrame.top() - double(screenGeo.top())) / double(screenGeo.height())),
+            float(1.0 / (double(screenGeo.width()) * scale)),
+            float(1.0 / (double(screenGeo.height()) * scale)));
     }
 
     m_shaders->applyWindowUniforms(wu);
 
     if (canMica) {
-        glActiveTexture(GL_TEXTURE1);
+        glActiveTexture(GL_TEXTURE4);
         glBindTexture(GL_TEXTURE_2D, m_micaWallpaperTex->texture());
         glActiveTexture(GL_TEXTURE0);
     }
@@ -1668,7 +1709,7 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     const bool ok = KWin::OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
 
     if (canMica) {
-        glActiveTexture(GL_TEXTURE1);
+        glActiveTexture(GL_TEXTURE4);
         glBindTexture(GL_TEXTURE_2D, 0);
         glActiveTexture(GL_TEXTURE0);
     }

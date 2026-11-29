@@ -30,9 +30,8 @@ namespace WindowsModern
 {
 
 struct WindowCornerUniforms {
-    QVector2D expandedSizePx;
-    QVector4D frameRectPx;        // (offsetX, offsetY, width, height) in device pixels
-    QVector4D contentsRectPx;     // (offsetX, offsetY, width, height) of client area in device pixels
+    QVector2D frameSizePx;        // (frameW, frameH) in scaled render space (position0 origin = frame top-left)
+    QVector4D contentsRectPx;     // (clientOffX, clientOffY, clientW, clientH) relative to frame top-left
     QVector4D cornerRadiusPx;     // (topLeft, topRight, bottomLeft, bottomRight) for KWin sdfRoundedBox
     QColor borderColor;           // straight sRGB + alpha
     float borderThicknessPx = 0.0f;
@@ -44,9 +43,9 @@ struct WindowCornerUniforms {
     bool micaEnabled = false;
     float micaTintOpacity = 0.80f;
     float micaActiveWeight = 0.0f;
-    QColor micaTintColor;         // #202020 (dark) / #F3F3F3 (light)
+    QColor micaTintColor;         // #202020 (dark) / #F3F3F3 (light) or titlebar accent
     QColor baseFrameColor;        // current Aurorae static titlebar background color
-    QVector4D screenUvRect;       // (u0, v0, du, dv) mapping expanded UV -> output wallpaper UV
+    QVector4D screenUvRect;       // (u0, v0, duPerPx, dvPerPx) mapping position0 -> output wallpaper UV
     KWin::GLTexture *micaTexture = nullptr;
 };
 
@@ -60,15 +59,14 @@ struct FramelessShadowUniforms {
 
 struct AcrylicPassUniforms {
     QMatrix4x4 mvp;
-    QMatrix4x4 textureMatrix;
     QVector4D boxCenterAndHalfExtentsPx;   // (cx, cy, halfW, halfH) in render space
     QVector4D cornerRadiusPx;              // (topLeft, topRight, bottomLeft, bottomRight)
+    QVector4D uvClampBounds;               // (uMin, vMin, uMax, vMax) clamping GL_LINEAR inside blitted rect
     QColor tintColor;                      // 26H2 straight sRGB TintColor
-    float tintOpacity = 0.50f;             // 26H2 TintOpacity
+    float tintOpacity = 0.35f;             // Stage-1 pre-veil tint opacity (convex [0..1])
     float luminosityOpacity = 0.96f;       // 26H2 TintLuminosityOpacity
-    float noiseStrength = 0.02f;           // 26H2 2% monochrome Acrylic noise grain
-    QColor veilColor;                      // translucent SVG/QML background veil composited on top
-    float veilAlpha = 0.0f;                // veil alpha (pre-compensated so final pixel matches 26H2)
+    float noiseStrength = 0.04f;           // 26H2 monochrome Acrylic noise grain (scaled for veil transmission)
+    bool backdropIsSrgb = false;           // true when sampling sRGB wallpaper fallback texture
     float opacity = 1.0f;
     KWin::GLTexture *backdropTexture = nullptr;
 };
@@ -89,9 +87,8 @@ public:
                              const KWin::Region &scissorRegion,
                              bool hardwareClip) const;
     void drawAcrylicRect(const QRectF &quadRenderSpace,
-                         const QRectF &uvNormalized,
+                         const QVector4D &uvTopLeftBottomRight,
                          const AcrylicPassUniforms &u,
-                         const std::shared_ptr<KWin::ColorDescription> &sourceColorspace,
                          const std::shared_ptr<KWin::ColorDescription> &targetColorspace,
                          const KWin::Region &scissorRegion,
                          bool hardwareClip) const;
@@ -101,8 +98,7 @@ private:
     std::unique_ptr<KWin::GLShader> m_shadowShader;
     std::unique_ptr<KWin::GLShader> m_acrylicShader;
 
-    int m_locExpandedSize = -1;
-    int m_locFrameRect = -1;
+    int m_locFrameSize = -1;
     int m_locContentsRect = -1;
     int m_locRadius = -1;
     int m_locBorderColor = -1;
@@ -121,8 +117,8 @@ private:
 
     int m_acrylicLocBox = -1;
     int m_acrylicLocRadius = -1;
+    int m_acrylicLocUvClamp = -1;
     int m_acrylicLocTint = -1;
-    int m_acrylicLocVeil = -1;
     int m_acrylicLocParams = -1;
 };
 

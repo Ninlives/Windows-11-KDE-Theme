@@ -4,9 +4,8 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 
     Adapted from KDE-Rounded-Corners (https://github.com/matinlotfali/KDE-Rounded-Corners):
-    reuses derivative-based Y-inversion detection and offscreen UV/frame-box SDF clipping,
     recalibrated to Windows 11 26H2 Build 26300.9974 corner radii, 1 DIP surface/accent
-    border strokes, DirectComposition Mica / AcrylicLuminosity / Smoke shaders, KWin 6.8
+    border strokes, Direct2D linear-light Mica / AcrylicLuminosity / Smoke shaders, KWin 6.8
     colormanagement.glsl, and zero-seam SSD/CSD/frameless shadows.
 */
 #include "cornersshader.h"
@@ -36,32 +35,31 @@ uniform sampler2D sampler;
 uniform sampler2D u_micaSampler;
 uniform vec4 modulation;
 
-uniform vec2 u_expandedSize;
-uniform vec4 u_frameRect;
-uniform vec4 u_contentsRect;
+uniform vec2 u_frameSize;       // (frameW, frameH) in scaled pixels; position0 == (0,0) at frame top-left
+uniform vec4 u_contentsRect;    // (clientOffX, clientOffY, clientW, clientH) relative to frame top-left
 uniform vec4 u_radius;
-uniform vec4 u_borderColor;
+uniform vec4 u_borderColor;     // straight sRGB + alpha
 uniform float u_borderThickness;
 uniform vec3 u_shadowParams;
 uniform float u_smokeAlpha;
 uniform vec3 u_micaParams;      // (enabled, tintOpacity, activeWeight)
-uniform vec3 u_micaTint;        // straight sRGB (#202020 dark / #F3F3F3 light)
-uniform vec3 u_baseFrameColor;  // current static Aurorae titlebar fill
-uniform vec4 u_screenUvRect;    // (u0, v0, du, dv) mapping uv -> desktop output UV
+uniform vec3 u_micaTint;        // straight sRGB (#202020 dark / #F3F3F3 light / accent)
+uniform vec3 u_baseFrameColor;  // current static Aurorae titlebar fill in straight sRGB
+uniform vec4 u_screenUvRect;    // (u0, v0, duPerPx, dvPerPx) mapping position0 -> output wallpaper UV
 
 in vec2 texcoord0;
 in vec2 position0;
 
 out vec4 fragColor;
 
-float colorLuminance(vec3 c)
+float d2dLuminance(vec3 c)
 {
-    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return dot(c, vec3(0.30, 0.59, 0.11));
 }
 
 vec3 clipColor(vec3 c)
 {
-    float l = colorLuminance(c);
+    float l = d2dLuminance(c);
     float n = min(min(c.r, c.g), c.b);
     float x = max(max(c.r, c.g), c.b);
     if (n < 0.0 && (l - n) > 1e-5) {
@@ -73,12 +71,15 @@ vec3 clipColor(vec3 c)
     return clamp(c, 0.0, 1.0);
 }
 
-vec3 winuiMicaSample(vec2 wallUv, vec3 tint, float tintOpacity)
+vec3 winuiMicaLinear(vec2 wallUv, vec3 tintSrgb, float tintOpacity)
 {
-    vec3 wall = clamp(texture(u_micaSampler, clamp(wallUv, 0.0, 1.0)).rgb, 0.0, 1.0);
-    float targetLum = colorLuminance(tint);
-    vec3 lumShifted = clipColor(wall + (targetLum - colorLuminance(wall)));
-    return mix(lumShifted, tint, tintOpacity);
+    vec3 wallSrgb = clamp(texture(u_micaSampler, clamp(wallUv, 0.0, 1.0)).rgb, 0.0, 1.0);
+    vec3 wallLin = srgbToLinear(wallSrgb);
+    vec3 tintLin = srgbToLinear(clamp(tintSrgb, 0.0, 1.0));
+    float targetLum = d2dLuminance(tintLin);
+    vec3 lumLin = clipColor(wallLin + (targetLum - d2dLuminance(wallLin)));
+    vec3 mixedSrgb = mix(linearToSrgb(lumLin), tintSrgb, tintOpacity);
+    return srgbToLinear(clamp(mixedSrgb, 0.0, 1.0));
 }
 
 bool inRoundedQuadrant(vec2 rel, vec2 halfExtents, vec4 radius)
@@ -99,8 +100,7 @@ bool inRoundedQuadrant(vec2 rel, vec2 halfExtents, vec4 radius)
 }
 
 // Exact two-segment piecewise-linear falloff matching window-frames.py's Aurorae
-// <linearGradient> (t=0 -> 1.0, t=0.45 -> 0.30, t=1.0 -> 0.0) so straight-edge and
-// reshaped bottom-corner shadows join with zero seam.
+// <linearGradient> (t=0 -> 1.0, t=0.45 -> 0.30, t=1.0 -> 0.0).
 float auroraeShadowFalloff(float t)
 {
     if (t <= 0.45) {
@@ -111,88 +111,83 @@ float auroraeShadowFalloff(float t)
 
 void main(void)
 {
-    vec2 uv = texcoord0;
-    // Rotation-invariant derivative check for Wayland/DMA-BUF vs X11 Y-orientation
-    // (handles 0/90/180/270-degree display transforms without false flips).
-    vec2 dPosY = vec2(dFdx(position0.y), dFdy(position0.y));
-    vec2 dUvY = vec2(dFdx(texcoord0.y), dFdy(texcoord0.y));
-    if (dot(dPosY, dUvY) < 0.0) {
-        uv.y = 1.0 - texcoord0.y;
-    }
+    vec2 center = 0.5 * u_frameSize;
+    vec2 halfExtents = center;
+    vec2 rel = position0 - center;
 
-    vec2 coord = uv * u_expandedSize;
-    vec2 center = u_frameRect.xy + 0.5 * u_frameRect.zw;
-    vec2 halfExtents = 0.5 * u_frameRect.zw;
-    vec2 rel = coord - center;
-
-    float d = sdfRoundedBox(coord, center, halfExtents, u_radius);
+    float d = sdfRoundedBox(position0, center, halfExtents, u_radius);
     float aa = max(fwidth(d), 0.75);
     float shapeMask = 1.0 - clamp(0.5 + d / aa, 0.0, 1.0);
 
-    vec4 tex = texture(sampler, texcoord0);
+    vec4 rawTex = texture(sampler, texcoord0);
+    vec4 texNits = encodingToNits(rawTex,
+                                  sourceNamedTransferFunction,
+                                  sourceTransferFunctionParams.x,
+                                  sourceTransferFunctionParams.y);
+    float refNits = max(sourceReferenceLuminance, 1.0);
 
-    // Spatially-sampled Windows 11 26H2 GPU Mica on active window titlebar/chrome:
-    // samples blurred desktop wallpaper in screen space (LuminosityBlend + 0.80/0.50 TintOpacity)
-    // while leaving client contentsRect (photos, videos, web, text) and caption glyphs untouched.
-    if (u_micaParams.x > 0.5 && u_micaParams.z > 0.005 && shapeMask > 0.001) {
-        bool insideClient = (u_contentsRect.z > 0.5 && u_contentsRect.w > 0.5)
-            && (coord.x >= u_contentsRect.x && coord.x <= (u_contentsRect.x + u_contentsRect.z))
-            && (coord.y >= u_contentsRect.y && coord.y <= (u_contentsRect.y + u_contentsRect.w));
-        vec2 wallUv = u_screenUvRect.xy + uv * u_screenUvRect.zw;
-        vec3 micaRgb = winuiMicaSample(wallUv, u_micaTint, u_micaParams.y);
-        if (!insideClient && tex.a > 0.95) {
-            vec3 diff = abs(tex.rgb - u_baseFrameColor);
+    // Spatially-sampled Windows 11 26H2 GPU Mica exclusively on decorated SSD Aurorae titlebar band,
+    // leaving client contentsRect and caption button glyphs completely untouched.
+    if (u_micaParams.x > 0.5 && u_micaParams.z > 0.005 && shapeMask > 0.001 && u_contentsRect.y > 1.0) {
+        bool inTitlebarBand = (position0.x >= 0.0 && position0.x <= u_frameSize.x)
+            && (position0.y >= 0.0 && position0.y < u_contentsRect.y);
+        if (inTitlebarBand && texNits.a > 0.95) {
+            vec3 straightLin = clamp((texNits.rgb / texNits.a) / refNits, 0.0, 1.0);
+            vec3 straightSrgb = linearToSrgb(straightLin);
+            vec3 diff = abs(straightSrgb - u_baseFrameColor);
             float maxDiff = max(diff.r, max(diff.g, diff.b));
-            float bgMatch = (1.0 - smoothstep(0.025, 0.14, maxDiff)) * u_micaParams.z;
-            tex.rgb = clamp(tex.rgb + (micaRgb - u_baseFrameColor) * bgMatch, 0.0, 1.0);
-        } else if (tex.a > 0.001 && tex.a < 0.985) {
-            float fillWeight = (1.0 - tex.a) * u_micaParams.z;
-            tex = vec4(tex.rgb + micaRgb * fillWeight, tex.a + fillWeight);
+            float bgMatch = (1.0 - smoothstep(0.025, 0.12, maxDiff)) * u_micaParams.z;
+            if (bgMatch > 0.002) {
+                vec2 wallUv = u_screenUvRect.xy + position0 * u_screenUvRect.zw;
+                vec3 micaLin = winuiMicaLinear(wallUv, u_micaTint, u_micaParams.y);
+                vec3 baseLin = srgbToLinear(clamp(u_baseFrameColor, 0.0, 1.0));
+                vec3 outLin = clamp(straightLin + (micaLin - baseLin) * bgMatch, 0.0, 1.0);
+                texNits.rgb = outLin * refNits * texNits.a;
+            }
         }
     }
 
     // Windows 11 26H2 SmokeFillColorDefault (#4D000000) dim on modal parent windows.
     if (u_smokeAlpha > 0.001 && shapeMask > 0.001) {
-        tex.rgb *= (1.0 - u_smokeAlpha);
+        texNits.rgb *= (1.0 - u_smokeAlpha);
     }
 
-    // Partition-of-unity composition: innerMask + borderBand + (1 - shapeMask) == 1.0,
-    // eliminating double-AA corner notches on Aurorae top corners and double borders on CSD.
+    // Partition-of-unity composition: innerMask + borderBand + (1 - shapeMask) == 1.0.
     float innerMask = shapeMask;
     float borderBand = 0.0;
     if (u_borderThickness > 0.0 && u_borderColor.a > 0.0) {
         innerMask = 1.0 - clamp(0.5 + (d + u_borderThickness) / aa, 0.0, 1.0);
         borderBand = clamp(shapeMask - innerMask, 0.0, 1.0);
     }
-    vec4 borderPremul = vec4(u_borderColor.rgb * u_borderColor.a, u_borderColor.a);
+    vec3 borderLin = srgbToLinear(clamp(u_borderColor.rgb, 0.0, 1.0));
+    vec4 borderNits = vec4(borderLin * refNits * u_borderColor.a, u_borderColor.a);
 
-    vec4 shadowOut = vec4(0.0);
+    vec4 shadowNits = vec4(0.0);
     if (shapeMask < 0.999) {
-        bool outsideFrame = coord.x < u_frameRect.x || coord.y < u_frameRect.y
-            || coord.x > (u_frameRect.x + u_frameRect.z)
-            || coord.y > (u_frameRect.y + u_frameRect.w);
+        bool outsideFrame = position0.x < 0.0 || position0.y < 0.0
+            || position0.x > u_frameSize.x
+            || position0.y > u_frameSize.y;
         if (u_shadowParams.z > 0.5 && u_shadowParams.z < 1.5) {
             if (inRoundedQuadrant(rel, halfExtents, u_radius)) {
                 float t = clamp(max(d, 0.0) / max(u_shadowParams.x, 1.0), 0.0, 1.0);
                 float sAlpha = u_shadowParams.y * auroraeShadowFalloff(t);
-                shadowOut = vec4(0.0, 0.0, 0.0, sAlpha);
+                shadowNits = vec4(0.0, 0.0, 0.0, sAlpha);
             } else if (outsideFrame) {
-                shadowOut = tex;
+                shadowNits = texNits;
             }
         } else if (u_shadowParams.z >= 1.5) {
-            if (outsideFrame || tex.a < 0.75) {
-                shadowOut = tex;
+            if (outsideFrame || texNits.a < 0.75) {
+                shadowNits = texNits;
             } else if (u_shadowParams.x > 1.0 && u_shadowParams.y > 0.0) {
                 float t = clamp(max(d, 0.0) / u_shadowParams.x, 0.0, 1.0);
                 float sAlpha = u_shadowParams.y * auroraeShadowFalloff(t);
-                shadowOut = vec4(0.0, 0.0, 0.0, sAlpha);
+                shadowNits = vec4(0.0, 0.0, 0.0, sAlpha);
             }
         }
     }
 
-    vec4 result = tex * innerMask + borderPremul * borderBand + shadowOut * (1.0 - shapeMask);
+    vec4 result = texNits * innerMask + borderNits * borderBand + shadowNits * (1.0 - shapeMask);
 
-    result = encodingToNits(result, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
     result.rgb = (colorimetryTransform * vec4(result.rgb, 1.0)).rgb;
     result = adjustSaturation(result);
     result *= modulation;
@@ -258,22 +253,22 @@ uniform sampler2D sampler;
 uniform vec4 modulation;
 uniform vec4 u_acrylicBox;
 uniform vec4 u_acrylicRadius;
-uniform vec4 u_acrylicTint;    // (tint.rgb, tintOpacity)
-uniform vec4 u_acrylicVeil;    // (veil.rgb, veilAlpha) painted on top by window surface
-uniform vec3 u_acrylicParams;  // (luminosityOpacity, noiseStrength, unused)
+uniform vec4 u_acrylicUvClamp; // (uMin, vMin, uMax, vMax) inside freshly blitted FBO region
+uniform vec4 u_acrylicTint;    // (tint.rgb in straight sRGB, stage-1 tintOpacity)
+uniform vec3 u_acrylicParams;  // (luminosityOpacity, noiseStrength, backdropIsSrgb)
 
 in vec2 texcoord0;
 in vec2 position0;
 out vec4 fragColor;
 
-float colorLuminance(vec3 c)
+float d2dLuminance(vec3 c)
 {
-    return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    return dot(c, vec3(0.30, 0.59, 0.11));
 }
 
 vec3 clipColor(vec3 c)
 {
-    float l = colorLuminance(c);
+    float l = d2dLuminance(c);
     float n = min(min(c.r, c.g), c.b);
     float x = max(max(c.r, c.g), c.b);
     if (n < 0.0 && (l - n) > 1e-5) {
@@ -285,7 +280,7 @@ vec3 clipColor(vec3 c)
     return clamp(c, 0.0, 1.0);
 }
 
-// Tile-free monochrome grain calibrated to WinUI NoiseAsset_256X256_PNG at 0.02 opacity.
+// Tile-free monochrome grain calibrated to WinUI NoiseAsset_256X256_PNG.
 float acrylicGrain(vec2 fragPos)
 {
     vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
@@ -301,22 +296,30 @@ void main(void)
         discard;
     }
 
-    vec4 rawTex = texture(sampler, texcoord0);
-    // Decode from source colorspace to sRGB-equivalent [0..1] when needed, then apply
-    // DirectComposition IDCompositionBlendEffect(D2D1_BLEND_MODE_LUMINOSITY) + Tint + 0.02 Grain.
-    vec3 backdrop = clamp(rawTex.rgb, 0.0, 1.0);
-    float bLum = colorLuminance(backdrop);
-    float targetLum = mix(bLum, colorLuminance(u_acrylicTint.rgb), u_acrylicParams.x);
-    vec3 lumLayer = clipColor(backdrop + (targetLum - bLum));
-    vec3 acrylic = mix(lumLayer, u_acrylicTint.rgb, u_acrylicTint.a);
-    acrylic = clamp(acrylic + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
+    vec2 safeUv = clamp(texcoord0, u_acrylicUvClamp.xy, u_acrylicUvClamp.zw);
+    vec4 rawTex = texture(sampler, safeUv);
 
-    // Algebraically pre-compensate for the window's translucent SVG/QML background veil
-    // (S * p + X * (1 - p) == acrylic) so the final composited taskbar/flyout pixel matches 26H2.
-    vec3 outRgb = acrylic;
-    if (u_acrylicVeil.a > 0.001 && u_acrylicVeil.a < 0.92) {
-        outRgb = clamp((acrylic - u_acrylicVeil.rgb * u_acrylicVeil.a) / (1.0 - u_acrylicVeil.a), 0.0, 1.0);
+    vec3 backdropLin;
+    if (u_acrylicParams.z > 0.5) {
+        backdropLin = srgbToLinear(clamp(rawTex.rgb, 0.0, 1.0));
+    } else {
+        vec4 nits = encodingToNits(vec4(rawTex.rgb, 1.0),
+                                   destinationNamedTransferFunction,
+                                   destinationTransferFunctionParams.x,
+                                   destinationTransferFunctionParams.y);
+        backdropLin = clamp(nits.rgb / max(destinationReferenceLuminance, 1.0), 0.0, 1.0);
     }
+
+    // Direct2D D2D1_BLEND_MODE_LUMINOSITY in scRGB linear light + convex Tint + monochrome Grain.
+    vec3 tintLin = srgbToLinear(clamp(u_acrylicTint.rgb, 0.0, 1.0));
+    float bLum = d2dLuminance(backdropLin);
+    float tLum = d2dLuminance(tintLin);
+    float targetLum = mix(bLum, tLum, u_acrylicParams.x);
+    vec3 lumLin = clipColor(backdropLin + (targetLum - bLum));
+
+    vec3 lumSrgb = linearToSrgb(lumLin);
+    vec3 outRgb = mix(lumSrgb, clamp(u_acrylicTint.rgb, 0.0, 1.0), u_acrylicTint.a);
+    outRgb = clamp(outRgb + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
 
     vec4 result = vec4(outRgb * mask, mask) * modulation;
     result = encodingToNits(result, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
@@ -344,8 +347,7 @@ CornersShaderManager::CornersShaderManager()
         QByteArray::fromRawData(kWindowFragmentShader, sizeof(kWindowFragmentShader) - 1));
 
     if (m_windowShader) {
-        m_locExpandedSize = m_windowShader->uniformLocation("u_expandedSize");
-        m_locFrameRect = m_windowShader->uniformLocation("u_frameRect");
+        m_locFrameSize = m_windowShader->uniformLocation("u_frameSize");
         m_locContentsRect = m_windowShader->uniformLocation("u_contentsRect");
         m_locRadius = m_windowShader->uniformLocation("u_radius");
         m_locBorderColor = m_windowShader->uniformLocation("u_borderColor");
@@ -380,8 +382,8 @@ CornersShaderManager::CornersShaderManager()
     if (m_acrylicShader) {
         m_acrylicLocBox = m_acrylicShader->uniformLocation("u_acrylicBox");
         m_acrylicLocRadius = m_acrylicShader->uniformLocation("u_acrylicRadius");
+        m_acrylicLocUvClamp = m_acrylicShader->uniformLocation("u_acrylicUvClamp");
         m_acrylicLocTint = m_acrylicShader->uniformLocation("u_acrylicTint");
-        m_acrylicLocVeil = m_acrylicShader->uniformLocation("u_acrylicVeil");
         m_acrylicLocParams = m_acrylicShader->uniformLocation("u_acrylicParams");
     }
 }
@@ -405,8 +407,7 @@ void CornersShaderManager::applyWindowUniforms(const WindowCornerUniforms &u) co
     }
     auto *mgr = KWin::ShaderManager::instance();
     mgr->pushShader(m_windowShader.get());
-    m_windowShader->setUniform(m_locExpandedSize, u.expandedSizePx);
-    m_windowShader->setUniform(m_locFrameRect, u.frameRectPx);
+    m_windowShader->setUniform(m_locFrameSize, u.frameSizePx);
     m_windowShader->setUniform(m_locContentsRect, u.contentsRectPx);
     m_windowShader->setUniform(m_locRadius, u.cornerRadiusPx);
     m_windowShader->setUniform(m_locBorderColor,
@@ -420,7 +421,9 @@ void CornersShaderManager::applyWindowUniforms(const WindowCornerUniforms &u) co
     m_windowShader->setUniform(m_locSmokeAlpha, u.smokeAlpha);
 
     const bool bindMica = u.micaEnabled && u.micaTexture != nullptr && !u.micaTexture->isNull();
-    m_windowShader->setUniform(m_locMicaSampler, bindMica ? 1 : 0);
+    // Bind Mica wallpaper texture on GL_TEXTURE4 so KWin's OffscreenData::maybeRender
+    // (which uses GL_TEXTURE0 / GL_TEXTURE1) never clobbers the wallpaper sampler.
+    m_windowShader->setUniform(m_locMicaSampler, bindMica ? 4 : 0);
     m_windowShader->setUniform(m_locMicaParams,
                                QVector3D(bindMica ? 1.0f : 0.0f,
                                          u.micaTintOpacity,
@@ -514,9 +517,8 @@ void CornersShaderManager::drawFramelessShadow(
 
 void CornersShaderManager::drawAcrylicRect(
     const QRectF &quadRenderSpace,
-    const QRectF &uvNormalized,
+    const QVector4D &uvTopLeftBottomRight,
     const AcrylicPassUniforms &u,
-    const std::shared_ptr<KWin::ColorDescription> &sourceColorspace,
     const std::shared_ptr<KWin::ColorDescription> &targetColorspace,
     const KWin::Region &scissorRegion,
     bool hardwareClip) const
@@ -539,18 +541,18 @@ void CornersShaderManager::drawAcrylicRect(
     const float x1 = float(quadRenderSpace.right());
     const float y1 = float(quadRenderSpace.bottom());
 
-    const float u0 = float(uvNormalized.left());
-    const float v0 = float(uvNormalized.top());
-    const float u1 = float(uvNormalized.right());
-    const float v1 = float(uvNormalized.bottom());
+    const float u0 = uvTopLeftBottomRight.x();
+    const float vTop = uvTopLeftBottomRight.y();
+    const float u1 = uvTopLeftBottomRight.z();
+    const float vBot = uvTopLeftBottomRight.w();
 
     const std::array<KWin::GLVertex2D, 6> verts = {
-        KWin::GLVertex2D{QVector2D(x0, y0), QVector2D(u0, v0)},
-        KWin::GLVertex2D{QVector2D(x1, y0), QVector2D(u1, v0)},
-        KWin::GLVertex2D{QVector2D(x0, y1), QVector2D(u0, v1)},
-        KWin::GLVertex2D{QVector2D(x1, y0), QVector2D(u1, v0)},
-        KWin::GLVertex2D{QVector2D(x1, y1), QVector2D(u1, v1)},
-        KWin::GLVertex2D{QVector2D(x0, y1), QVector2D(u0, v1)},
+        KWin::GLVertex2D{QVector2D(x0, y0), QVector2D(u0, vTop)},
+        KWin::GLVertex2D{QVector2D(x1, y0), QVector2D(u1, vTop)},
+        KWin::GLVertex2D{QVector2D(x0, y1), QVector2D(u0, vBot)},
+        KWin::GLVertex2D{QVector2D(x1, y0), QVector2D(u1, vTop)},
+        KWin::GLVertex2D{QVector2D(x1, y1), QVector2D(u1, vBot)},
+        KWin::GLVertex2D{QVector2D(x0, y1), QVector2D(u0, vBot)},
     };
 
     const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
@@ -569,28 +571,25 @@ void CornersShaderManager::drawAcrylicRect(
 
     mgr->pushShader(m_acrylicShader.get());
     m_acrylicShader->setUniform(KWin::GLShader::Mat4Uniform::ModelViewProjectionMatrix, u.mvp);
-    m_acrylicShader->setUniform(KWin::GLShader::Mat4Uniform::TextureMatrix, u.textureMatrix);
     m_acrylicShader->setUniform(KWin::GLShader::IntUniform::Sampler, 0);
     m_acrylicShader->setUniform(KWin::GLShader::Vec4Uniform::ModulationConstant,
                                 QVector4D(u.opacity, u.opacity, u.opacity, u.opacity));
     m_acrylicShader->setColorspaceUniforms(
-        sourceColorspace ? sourceColorspace : KWin::ColorDescription::sRGB,
+        KWin::ColorDescription::sRGB,
         targetColorspace ? targetColorspace : KWin::ColorDescription::sRGB,
         KWin::RenderingIntent::Perceptual);
     m_acrylicShader->setUniform(m_acrylicLocBox, u.boxCenterAndHalfExtentsPx);
     m_acrylicShader->setUniform(m_acrylicLocRadius, u.cornerRadiusPx);
+    m_acrylicShader->setUniform(m_acrylicLocUvClamp, u.uvClampBounds);
     m_acrylicShader->setUniform(m_acrylicLocTint,
                                 QVector4D(float(u.tintColor.redF()),
                                           float(u.tintColor.greenF()),
                                           float(u.tintColor.blueF()),
                                           u.tintOpacity));
-    m_acrylicShader->setUniform(m_acrylicLocVeil,
-                                QVector4D(float(u.veilColor.redF()),
-                                          float(u.veilColor.greenF()),
-                                          float(u.veilColor.blueF()),
-                                          u.veilAlpha));
     m_acrylicShader->setUniform(m_acrylicLocParams,
-                                QVector3D(u.luminosityOpacity, u.noiseStrength, 0.0f));
+                                QVector3D(u.luminosityOpacity,
+                                          u.noiseStrength,
+                                          u.backdropIsSrgb ? 1.0f : 0.0f));
 
     vbo->reset();
     vbo->setVertices(verts);
