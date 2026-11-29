@@ -58,7 +58,14 @@ function repositionVisibleOsds() {
 }
 
 workspace.windowAdded.connect(watch);
-workspace.windowRemoved.connect(win => watchers.delete(win));
+workspace.windowRemoved.connect(win => {
+    const reposition = watchers.get(win);
+    if (reposition) {
+        try { win.frameGeometryChanged.disconnect(reposition); } catch (e) {}
+        try { win.outputChanged.disconnect(reposition); } catch (e) {}
+        watchers.delete(win);
+    }
+});
 workspace.screensChanged.connect(repositionVisibleOsds);
 workspace.virtualScreenGeometryChanged.connect(repositionVisibleOsds);
 workspace.windowList().forEach(watch);

@@ -62,17 +62,21 @@ Item {
             const logo = createTemporaryObject(logoComponent, host, { width: 28, height: 28 });
             verify(logo !== null);
             compare(logo.animScale, 1.0);
-            // Orbit animation (triggered by both Win key and mouse click) never alters animScale.
+            // Standalone 4-pane clockwise highlight wave (triggerOrbit) leaves animScale at 1.0.
             logo.triggerOrbit();
             compare(logo.animScale, 1.0);
             tryVerify(() => logo.orbitMix > 0 || !logo.animationsEnabled);
             compare(logo.animScale, 1.0);
-            tryCompare(logo, "orbitMix", 0.0, 1000);
-            // Elastic press-and-rebound (mouse pointer ONLY) shrinks then returns to 1.0.
+            tryCompare(logo, "orbitMix", 0.0, 1200);
+            // Unified tap cycle (used by Meta/keyboard activation) runs full press + spring rebound.
+            logo.triggerTapCycle();
+            tryVerify(() => logo.animScale < 0.9 || !logo.animationsEnabled);
+            tryCompare(logo, "animScale", 1.0, 1200);
+            // Mouse press-and-rebound shrinks to ~0.80 then overshoots and settles to 1.0.
             logo.beginPress();
             tryVerify(() => logo.animScale < 0.9);
             logo.releaseWithSpring();
-            tryCompare(logo, "animScale", 1.0, 1000);
+            tryCompare(logo, "animScale", 1.0, 1200);
         }
     }
     Component {

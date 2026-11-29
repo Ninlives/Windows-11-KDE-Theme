@@ -45,23 +45,49 @@ Item {
     Layout.maximumHeight: inPanel && vertical ? buttonCellExtent : Number.POSITIVE_INFINITY
     Layout.preferredHeight: inPanel && vertical ? buttonCellExtent : implicitHeight
 
-    // Mouse pointer press/release owns the elastic bounce (Animation A).
-    // Both mouse clicks and Win/Meta key activations trigger the 360-degree
-    // clockwise deep-blue gradient orbit around the 4 panes (Animation B),
-    // while keyboard activation never alters animScale/logoScale.
+    // Both mouse clicks and Win/Meta key activations trigger the calibrated 26H2
+    // press (1.0 -> 0.80), spring rebound (0.80 -> 1.042 -> 1.0), and sequential
+    // 4-pane clockwise highlight wave. When opening from closed state, reserve one
+    // 16ms VSync frame so the panel commits frame 1 before Start popup mapping runs.
+    Timer {
+        id: openLeadTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            if (root.dashWindow)
+                root.dashWindow.toggleMenu();
+        }
+    }
+
     function activateStart(pointerActivation = false) {
         if (!dashWindow) return;
-        void pointerActivation;
-        if (root.useDefaultLogo)
+        if (root.useDefaultLogo) {
+            if (!pointerActivation)
+                startLogo.triggerTapCycle();
             startLogo.triggerOrbit();
-        dashWindow.toggleMenu();
+        } else if (!pointerActivation) {
+            pressMotion.stop();
+            settleMotion.stop();
+            releaseMotion.stop();
+            keyboardMotion.restart();
+        }
+
+        if (openLeadTimer.running) {
+            openLeadTimer.stop();
+            return;
+        }
+        if (!dashWindow.visible && Kirigami.Units.shortDuration > 0) {
+            openLeadTimer.restart();
+        } else {
+            dashWindow.toggleMenu();
+        }
     }
     NumberAnimation {
         id: pressMotion
         target: root
         property: "logoScale"
-        to: 0.84
-        duration: Math.min(83, Kirigami.Units.shortDuration)
+        to: 0.80
+        duration: Math.min(72, Kirigami.Units.shortDuration)
         easing.type: Easing.OutCubic
     }
     SequentialAnimation {
@@ -69,8 +95,8 @@ Item {
         NumberAnimation {
             target: root
             property: "logoScale"
-            to: 0.84
-            duration: Math.min(83, Kirigami.Units.shortDuration)
+            to: 0.80
+            duration: Math.min(72, Kirigami.Units.shortDuration)
             easing.type: Easing.OutCubic
         }
         ScriptAction { script: releaseMotion.restart() }

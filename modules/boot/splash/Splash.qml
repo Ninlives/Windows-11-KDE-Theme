@@ -72,6 +72,9 @@ Rectangle {
         source: root.wallpaperPath.length > 0
             ? (root.wallpaperPath.startsWith("file:") ? root.wallpaperPath : ("file://" + root.wallpaperPath))
             : ""
+        // Pre-downsample before FastBlur(radius: 64) to avoid decoding a full 4K/8K texture into VRAM.
+        sourceSize: Qt.size(Math.min(960, Math.max(1, Math.ceil(root.width * 0.5))),
+                            Math.min(600, Math.max(1, Math.ceil(root.height * 0.5))))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false

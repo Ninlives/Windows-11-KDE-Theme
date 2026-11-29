@@ -114,7 +114,7 @@ wm_msg() {
         de:menu_prompt) printf 'Auswahl eingeben [1/2/3]: ' ;;
         de:*) case "$key" in bad_choice) echo "Bitte 1, 2 oder 3 eingeben." ;; no_sudo) echo "Bitte ohne sudo als Desktop-Benutzer ausführen." ;; only_nixos) echo "Dieses Skript ist nur für NixOS bestimmt." ;; need_session) echo "Bitte in einer aktiven Plasma-Sitzung ausführen." ;; busy) echo "Ein anderer Vorgang läuft bereits." ;; p_preflight) echo "Umgebung und Quellen werden geprüft..." ;; p_build) echo "Laufzeitumgebung und Plugins werden erstellt..." ;; p_assets) echo "Windows 11 26H2 Symbole, Cursor und Hintergrundbilder werden vorbereitet..." ;; p_stage) echo "Einstellungen werden gesichert und aktiviert..." ;; p_apply) echo "Darstellung, Materialien und Tastenkombinationen werden angewendet..." ;; p_verify) echo "Aktive Plasma-Shell wird überprüft..." ;; p_done) echo "Installation erfolgreich abgeschlossen" ;; p_uninstall) echo "Ursprüngliche Desktop-Konfiguration wird wiederhergestellt..." ;; p_uninstall_done) echo "Deinstallation abgeschlossen" ;; log_at) echo "Protokolldatei: " ;; failed) echo "Vorgang fehlgeschlagen; Änderungen wurden zurückgesetzt. Protokoll: " ;; esac ;;
 
-        fr:menu_title) printf 'Windows Modern · Menu d’installation\n1. Sauvegarder et installer proprement\n2. Mettre à niveau et installer\n3. Désinstallation propre\n' ;;
+        fr:menu_title) printf "Windows Modern · Menu d’installation\n1. Sauvegarder et installer proprement\n2. Mettre à niveau et installer\n3. Désinstallation propre\n" ;;
         fr:menu_prompt) printf 'Entrez votre choix [1/2/3] : ' ;;
         fr:*) case "$key" in bad_choice) echo "Veuillez entrer 1, 2 ou 3." ;; no_sudo) echo "Exécutez sans sudo avec votre session utilisateur." ;; only_nixos) echo "Ce script est réservé à NixOS." ;; need_session) echo "Exécutez depuis un terminal Plasma actif." ;; busy) echo "Une autre opération est déjà en cours." ;; p_preflight) echo "Vérification de l’environnement et préparation des sources..." ;; p_build) echo "Compilation et vérification des extensions..." ;; p_assets) echo "Préparation des icônes, curseurs et fonds d’écran 26H2..." ;; p_stage) echo "Sauvegarde et déploiement des composants..." ;; p_apply) echo "Application des thèmes, matériaux et raccourcis..." ;; p_verify) echo "Vérification de Plasma Shell en cours d’exécution..." ;; p_done) echo "Installation terminée avec succès" ;; p_uninstall) echo "Restauration de la configuration d’origine..." ;; p_uninstall_done) echo "Désinstallation terminée" ;; log_at) echo "Journal enregistré dans : " ;; failed) echo "Échec de l’opération ; restauration effectuée. Journal : " ;; esac ;;
 
@@ -536,14 +536,14 @@ uninstall_current() (
     PROFILE="$(readlink -f "$STATE/runtime")"
     PYTHON="$PROFILE/bin/python3"
     [ -x "$PYTHON" ] || { echo "测试运行时缺失，保留备份以免丢失原配置。" >&2; exit 1; }
+    WM_UNINSTALL_TYPELIB="${GI_TYPELIB_PATH:-}"
     if [ -f "$PROFILE/wm-gi-typelib-path" ]; then
-        GI_TYPELIB_PATH="$(cat "$PROFILE/wm-gi-typelib-path")${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-        export GI_TYPELIB_PATH
+        WM_UNINSTALL_TYPELIB="$(cat "$PROFILE/wm-gi-typelib-path")${WM_UNINSTALL_TYPELIB:+:$WM_UNINSTALL_TYPELIB}"
     fi
     remember_env
     touch "$STATE/pending-uninstall"
     stop_shell
-    if ! "$PYTHON" "$ROOT/scripts/nixos-test-state.py" snapshot-current --root "$ROOT" --state "$STATE" --profile "$PROFILE"; then
+    if ! GI_TYPELIB_PATH="$WM_UNINSTALL_TYPELIB" "$PYTHON" "$ROOT/scripts/nixos-test-state.py" snapshot-current --root "$ROOT" --state "$STATE" --profile "$PROFILE"; then
         start_shell || true
         echo "卸载前备份失败，未删除测试文件。" >&2
         exit 1

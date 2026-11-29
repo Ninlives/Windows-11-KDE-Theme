@@ -261,7 +261,13 @@ PlasmoidItem {
         id: compactRep
         CompactRepresentation { plasmoidItem: root }
     }
-    function closeFlyout() { if (panelPopup) panelPopup.visible = false; }
+    function closeFlyout() {
+        if (!panelPopup) return;
+        if (typeof panelPopup.dismissFromUser === "function")
+            panelPopup.dismissFromUser();
+        else
+            panelPopup.visible = false;
+    }
     activationTogglesExpanded: false
     Connections {
         target: Plasmoid

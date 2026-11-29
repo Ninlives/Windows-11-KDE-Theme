@@ -14,7 +14,7 @@ usage="Usage: switch-mode.sh light|dark|--status-json|--migrate|--sync-accent|--
 case "$1" in
     light|dark|--status-json|--migrate|--sync-accent|--automatic-accent|--native-accent|--initialize-accent) [ "$#" -eq 1 ] || fail "$usage" ;;
     --manual-accent) [ "$#" -eq 2 ] || fail "$usage" ;;
-    --transparency) [ "$#" -eq 2 ] && { [ "$2" = on ] || [ "$2" = off ]; } || fail "$usage" ;;
+    --transparency) if [ "$#" -ne 2 ] || { [ "$2" != on ] && [ "$2" != off ]; }; then fail "$usage"; fi ;;
     --wallpaper-accent) [ "$#" -ge 2 ] || fail "$usage" ;;
     --reset-native-accent)
         case "$#" in

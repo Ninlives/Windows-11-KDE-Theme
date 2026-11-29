@@ -141,16 +141,24 @@ Item {
             toastHost.toastAcrylic = false;
             return;
         }
-        const firstItem = toastRepeater.count > 0 ? toastRepeater.itemAt(0) : null;
-        const secondItem = toastRepeater.count > 1 ? toastRepeater.itemAt(1) : firstItem;
-        const firstSurface = firstItem ? firstItem.cardSurfaceItem : null;
-        const secondSurface = secondItem ? secondItem.cardSurfaceItem : firstSurface;
-        if (firstSurface && secondSurface && toastRepeater.count <= 2) {
-            toastHost.toastAcrylic = toastHost.splitBlurProvider.setSplitPopupBlur(
-                toastRoot, firstSurface, secondSurface, 8, toastHost.allowSplitAcrylic);
+        const surfaces = [];
+        for (let i = 0; i < toastRepeater.count; ++i) {
+            const item = toastRepeater.itemAt(i);
+            if (item && item.cardSurfaceItem)
+                surfaces.push(item.cardSurfaceItem);
+        }
+        if (surfaces.length > 0) {
+            if (typeof toastHost.splitBlurProvider.setPopupCardsBlur === "function") {
+                toastHost.toastAcrylic = toastHost.splitBlurProvider.setPopupCardsBlur(
+                    toastRoot, surfaces, 8, toastHost.allowSplitAcrylic);
+            } else if (surfaces.length <= 2) {
+                toastHost.toastAcrylic = toastHost.splitBlurProvider.setSplitPopupBlur(
+                    toastRoot, surfaces[0], surfaces[surfaces.length - 1], 8, toastHost.allowSplitAcrylic);
+            } else {
+                toastHost.splitBlurProvider.setSplitPopupBlur(toastRoot, surfaces[0], surfaces[0], 8, false);
+                toastHost.toastAcrylic = false;
+            }
         } else {
-            if (firstSurface)
-                toastHost.splitBlurProvider.setSplitPopupBlur(toastRoot, firstSurface, firstSurface, 8, false);
             toastHost.toastAcrylic = false;
         }
         if (typeof toastHost.splitBlurProvider.setNotificationPopupSlide === "function")
@@ -183,19 +191,24 @@ Item {
         objectName: "wmToastPopupDialog"
         visualParent: toastAnchor
         location: Plasmoid.location
+        floating: PopupGeometry.popupGap()
         type: PlasmaCore.Dialog.Notification
-        flags: toastHost.wantsKeyboardFocus
+        flags: (toastHost.wantsKeyboardFocus || toastActionMenu.menuOpen)
             ? (Qt.ToolTip | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
             : (Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint)
         backgroundHints: PlasmaCore.Types.NoBackground
         hideOnWindowDeactivate: false
         outputOnly: false
+        onActiveChanged: {
+            if (!active && toastActionMenu.menuOpen)
+                toastActionMenu.close();
+        }
 
         mainItem: FocusScope {
             id: toastRoot
             readonly property int toastWidth: 364
             implicitWidth: toastWidth
-            implicitHeight: Math.max(1, Math.ceil(toastColumn.implicitHeight))
+            implicitHeight: Math.max(toastActionMenu.menuOpen ? 168 : 1, Math.ceil(toastColumn.implicitHeight))
             Layout.minimumWidth: toastWidth
             Layout.preferredWidth: toastWidth
             Layout.maximumWidth: toastWidth
@@ -209,10 +222,12 @@ Item {
 
             NotificationActionMenu {
                 id: toastActionMenu
-                inlineOverlay: false
+                inlineOverlay: true
                 settings: toastHost.settings
                 onMenuOpenChanged: {
-                    if (!menuOpen) {
+                    if (menuOpen) {
+                        toastDialog.requestActivate();
+                    } else {
                         toastRoot.menuTargetIndex = -1;
                         toastRoot.menuTargetCard = null;
                     }
@@ -225,6 +240,10 @@ Item {
                     if (toastRoot.menuTargetIndex >= 0 && toastRoot.menuTargetIndex < popupModel.count) {
                         popupModel.close(popupModel.index(toastRoot.menuTargetIndex, 0));
                     }
+                }
+                onSettingsOpened: {
+                    toastHost.wantsKeyboardFocus = false;
+                    toastDialog.visible = false;
                 }
             }
 
@@ -438,7 +457,7 @@ Item {
                             implicitHeight: cardColumn.implicitHeight + 28
                             height: implicitHeight
                             radius: ClockMetrics.flyoutCardRadius
-                            color: toastHost.toastAcrylic && toastRepeater.count <= 2
+                            color: toastHost.toastAcrylic
                                 ? palette.acrylicPanel
                                 : (palette.isDark ? Qt.rgba(0.125, 0.125, 0.125, 0.96) : Qt.rgba(0.976, 0.976, 0.976, 0.97))
                             border.width: 1

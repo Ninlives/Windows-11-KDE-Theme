@@ -21,7 +21,7 @@ Item {
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         visible: status === Image.Ready
-        layer.enabled: visible
+        layer.enabled: visible && GraphicsInfo.api !== GraphicsInfo.Software
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: personal.width
