@@ -25,7 +25,16 @@
         "Name[zh_SG]": "数字时钟（Windows Modern）",
         "Description[zh_SG]": "Windows 11 风格时钟、日历和通知中心",
         "Name[zh_Hans]": "数字时钟（Windows Modern）",
-        "Description[zh_Hans]": "Windows 11 风格时钟、日历和通知中心"
+        "Description[zh_Hans]": "Windows 11 风格时钟、日历和通知中心",
+        "Name[zh_TW]": "時鐘與通知中心（Windows Modern）",
+        "Name[ja]": "時計と通知センター (Windows Modern)",
+        "Name[ko]": "시계 및 알림 센터 (Windows Modern)",
+        "Name[de]": "Uhr & Benachrichtigungscenter (Windows Modern)",
+        "Name[fr]": "Horloge et notifications (Windows Modern)",
+        "Name[es]": "Reloj y notificaciones (Windows Modern)",
+        "Name[ru]": "Часы и уведомления (Windows Modern)",
+        "Name[pt_BR]": "Relógio e notificações (Windows Modern)",
+        "Name[it]": "Orologio e notifiche (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

@@ -1,0 +1,731 @@
+/*
+    SPDX-FileCopyrightText: 2026 Windows Modern contributors
+    SPDX-License-Identifier: GPL-2.0-or-later
+*/
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as QQC2
+import QtCore
+
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as NotificationManager
+
+import "code/popupGeometry.js" as PopupGeometry
+import "code/clockMetrics.js" as ClockMetrics
+import "code/controlMetrics.js" as ControlMetrics
+
+// 1:1 Windows 11 26H2 Live Desktop Toast Presenter (364 DIP wide, 8px rounded Acrylic,
+// bottom-right 12 DIP margin, Fluent ··· and ×, right-click menu, hover-pause, swipe-dismiss).
+Item {
+    id: toastHost
+    objectName: "wmToastManager"
+    width: parent ? parent.width : 1
+    height: parent ? parent.height : 1
+
+    required property var clockApplet
+    required property var anchorItem
+    required property rect panelGeometry
+
+    readonly property var settings: clockApplet.notificationSettings
+    readonly property bool inhibited: clockApplet.notificationsInhibited
+    readonly property bool flyoutOpen: clockApplet.flyoutOpen
+    readonly property var splitBlurProvider: clockApplet.splitBlurProvider
+    readonly property bool allowSplitAcrylic: clockApplet.allowSplitAcrylic
+
+    Win11Palette { id: palette }
+
+    function isSystemDaemon(appName, iconName) {
+        const rawName = String(appName || "").trim().toLowerCase();
+        const rawIcon = String(iconName || "").trim().toLowerCase();
+        return rawName === "kded" || rawName === "kded5" || rawName === "kded6"
+            || rawName === "kde daemon" || rawName === "plasmashell"
+            || rawIcon === "kded" || rawIcon === "kded5" || rawIcon === "kded6"
+            || rawIcon === "show_table_column";
+    }
+
+    function displaySenderName(appName, iconName) {
+        if (isSystemDaemon(appName, iconName))
+            return i18n("System");
+        return appName || i18n("Notification");
+    }
+
+    function resolveNativeIcon(role) {
+        if (!/^[A-Za-z0-9_.+-]+$/.test(role)) return "";
+        const names = role.endsWith("-symbolic") ? [role, role.slice(0, -9)] : [role + "-symbolic", role];
+        for (const name of names) {
+            for (const ctx of ["actions", "status"]) {
+                const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
+                    "windows-modern/native-assets/icons/" + ctx + "/" + name + ".svg",
+                    StandardPaths.LocateFile);
+                if (String(file).length > 0) return String(file);
+            }
+        }
+        return "";
+    }
+
+    // Ensure only one panel clock presents desktop toasts in multi-monitor setups.
+    property bool ownsPresenter: false
+    Component.onCompleted: {
+        if (!NotificationManager.Server.__wmToastOwner) {
+            NotificationManager.Server.__wmToastOwner = toastHost;
+            ownsPresenter = true;
+        }
+    }
+    Component.onDestruction: {
+        if (NotificationManager.Server.__wmToastOwner === toastHost) {
+            NotificationManager.Server.__wmToastOwner = null;
+        }
+    }
+
+    NotificationManager.Notifications {
+        id: popupModel
+        limit: 3
+        showExpired: false
+        showDismissed: false
+        showNotifications: toastHost.ownsPresenter && toastHost.clockApplet.notificationsAvailable
+        showJobs: toastHost.ownsPresenter && toastHost.settings.jobsInNotifications
+        showAddedDuringInhibition: false
+        ignoreBlacklistDuringInhibition: false
+        sortMode: NotificationManager.Notifications.SortByTypeAndUrgency
+        groupMode: NotificationManager.Notifications.GroupDisabled
+        blacklistedDesktopEntries: toastHost.settings.popupBlacklistedApplications
+        blacklistedNotifyRcNames: toastHost.settings.popupBlacklistedServices
+        whitelistedDesktopEntries: toastHost.inhibited
+            ? toastHost.settings.doNotDisturbPopupWhitelistedApplications : []
+        whitelistedNotifyRcNames: toastHost.inhibited
+            ? toastHost.settings.doNotDisturbPopupWhitelistedServices : []
+        urgencies: {
+            if (toastHost.inhibited) {
+                return toastHost.settings.criticalPopupsInDoNotDisturbMode
+                    ? NotificationManager.Notifications.CriticalUrgency : 0;
+            }
+            return NotificationManager.Notifications.CriticalUrgency
+                | NotificationManager.Notifications.NormalUrgency
+                | (toastHost.settings.lowPriorityPopups ? NotificationManager.Notifications.LowUrgency : 0);
+        }
+    }
+
+    Item {
+        id: toastAnchor
+        width: toastHost.anchorItem ? toastHost.anchorItem.width : 1
+        height: toastHost.anchorItem ? toastHost.anchorItem.height : 1
+        function sync() {
+            if (!toastHost.anchorItem) return;
+            const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+            const pos = toastHost.anchorItem.mapToGlobal(0, 0);
+            const offset = PopupGeometry.normalOffset(edge, toastHost.panelGeometry,
+                {x: pos.x, y: pos.y, width: toastHost.anchorItem.width, height: toastHost.anchorItem.height});
+            x = offset.x;
+            y = offset.y;
+        }
+    }
+
+    readonly property bool shouldShowDialog: toastHost.ownsPresenter
+        && !toastHost.flyoutOpen
+        && popupModel.count > 0
+        && toastColumn.implicitHeight > 0
+
+    property bool toastAcrylic: false
+    property bool wantsKeyboardFocus: false
+
+    function applyToastEffects() {
+        if (!toastDialog.visible || !toastHost.splitBlurProvider) {
+            toastHost.toastAcrylic = false;
+            return;
+        }
+        const firstItem = toastRepeater.count > 0 ? toastRepeater.itemAt(0) : null;
+        const secondItem = toastRepeater.count > 1 ? toastRepeater.itemAt(1) : firstItem;
+        const firstSurface = firstItem ? firstItem.cardSurfaceItem : null;
+        const secondSurface = secondItem ? secondItem.cardSurfaceItem : firstSurface;
+        if (firstSurface && secondSurface && toastRepeater.count <= 2) {
+            toastHost.toastAcrylic = toastHost.splitBlurProvider.setSplitPopupBlur(
+                toastRoot, firstSurface, secondSurface, 8, toastHost.allowSplitAcrylic);
+        } else {
+            if (firstSurface)
+                toastHost.splitBlurProvider.setSplitPopupBlur(toastRoot, firstSurface, firstSurface, 8, false);
+            toastHost.toastAcrylic = false;
+        }
+        if (typeof toastHost.splitBlurProvider.setNotificationPopupSlide === "function")
+            toastHost.splitBlurProvider.setNotificationPopupSlide(toastRoot);
+    }
+
+    Timer {
+        id: toastEffectTimer
+        interval: 16
+        onTriggered: toastHost.applyToastEffects()
+    }
+
+    onShouldShowDialogChanged: {
+        if (shouldShowDialog) {
+            toastAnchor.sync();
+            toastDialog.visible = true;
+            toastHost.applyToastEffects();
+            toastEffectTimer.restart();
+        } else {
+            toastDialog.visible = false;
+            toastHost.toastAcrylic = false;
+            toastActionMenu.close();
+        }
+    }
+
+    onPanelGeometryChanged: if (toastDialog.visible) toastAnchor.sync()
+
+    PlasmaCore.Dialog {
+        id: toastDialog
+        objectName: "wmToastPopupDialog"
+        visualParent: toastAnchor
+        location: Plasmoid.location
+        type: PlasmaCore.Dialog.Notification
+        flags: toastHost.wantsKeyboardFocus
+            ? (Qt.ToolTip | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+            : (Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint)
+        backgroundHints: PlasmaCore.Types.NoBackground
+        hideOnWindowDeactivate: false
+        outputOnly: false
+
+        mainItem: FocusScope {
+            id: toastRoot
+            readonly property int toastWidth: 364
+            implicitWidth: toastWidth
+            implicitHeight: Math.max(1, Math.ceil(toastColumn.implicitHeight))
+            Layout.minimumWidth: toastWidth
+            Layout.preferredWidth: toastWidth
+            Layout.maximumWidth: toastWidth
+            Layout.minimumHeight: implicitHeight
+            Layout.preferredHeight: implicitHeight
+            Layout.maximumHeight: implicitHeight
+            onHeightChanged: toastEffectTimer.restart()
+
+            property int menuTargetIndex: -1
+
+            NotificationActionMenu {
+                id: toastActionMenu
+                settings: toastHost.settings
+                onMenuOpenChanged: {
+                    if (!menuOpen)
+                        toastRoot.menuTargetIndex = -1;
+                }
+                onSenderDisabled: {
+                    if (toastRoot.menuTargetIndex >= 0 && toastRoot.menuTargetIndex < popupModel.count) {
+                        popupModel.close(popupModel.index(toastRoot.menuTargetIndex, 0));
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: toastColumn
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                spacing: 8
+
+                Repeater {
+                    id: toastRepeater
+                    model: popupModel
+                    onCountChanged: toastEffectTimer.restart()
+
+                    delegate: Item {
+                        id: toastCard
+                        required property int index
+                        required property var model
+                        readonly property alias cardSurfaceItem: surface
+                        readonly property bool isJob: model.type === NotificationManager.Notifications.JobType
+                        readonly property bool runningJob: isJob && model.jobState !== NotificationManager.Notifications.JobStateStopped
+                        readonly property var notificationId: model.id
+                        readonly property string senderDisplayName: toastHost.displaySenderName(
+                            model.applicationName, model.applicationIconName)
+                        readonly property bool menuOpenForThis: toastActionMenu.menuOpen
+                            && toastRoot.menuTargetIndex === index
+                        property bool bodyExpanded: false
+                        property real swipeOffset: 0
+                        property bool swipingOut: false
+                        property var playedNotificationId: null
+
+                        readonly property bool hasLeadingVisual: {
+                            if (model.image) return true;
+                            const ic = String(model.iconName || "").trim();
+                            const appIc = String(model.applicationIconName || "").trim();
+                            return ic.length > 0 && ic !== appIc
+                                && !toastHost.isSystemDaemon(model.applicationName, ic)
+                                && toastLeadingIcon.valid;
+                        }
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: surface.implicitHeight
+                        implicitWidth: toastRoot.toastWidth
+                        implicitHeight: surface.implicitHeight
+
+                        function syncLifecycle() {
+                            const idx = popupModel.index(index, 0);
+                            if (!idx || !idx.valid) return;
+                            popupModel.stopTimeout(idx);
+                            if (playedNotificationId !== notificationId) {
+                                playedNotificationId = notificationId;
+                                if (!toastHost.inhibited && !toastHost.settings.notificationSoundsInhibited) {
+                                    popupModel.playSoundHint(idx);
+                                }
+                            }
+                            restartExpireTimer();
+                        }
+
+                        function restartExpireTimer() {
+                            if (runningJob || model.resident) {
+                                expireTimer.stop();
+                                return;
+                            }
+                            const rawTimeout = Number(model.timeout);
+                            if (rawTimeout === 0) {
+                                expireTimer.stop();
+                                return;
+                            }
+                            expireTimer.interval = rawTimeout > 0
+                                ? rawTimeout : Math.max(3000, Number(toastHost.settings.popupTimeout) || 5000);
+                            if (!cardHover.hovered && !menuOpenForThis && !replyField.activeFocus) {
+                                expireTimer.restart();
+                            } else {
+                                expireTimer.stop();
+                            }
+                        }
+
+                        Component.onCompleted: syncLifecycle()
+                        onNotificationIdChanged: {
+                            bodyExpanded = false;
+                            swipeOffset = 0;
+                            swipingOut = false;
+                            if (replyField) replyField.clear();
+                            syncLifecycle();
+                        }
+
+                        Timer {
+                            id: expireTimer
+                            repeat: false
+                            onTriggered: {
+                                if (toastCard.index >= 0 && toastCard.index < popupModel.count) {
+                                    popupModel.expire(popupModel.index(toastCard.index, 0));
+                                }
+                            }
+                        }
+
+                        function dismissToast() {
+                            const idx = popupModel.index(index, 0);
+                            if (!idx || !idx.valid) return;
+                            if (runningJob || model.resident) {
+                                popupModel.setData(idx, true, NotificationManager.Notifications.DismissedRole);
+                            } else {
+                                popupModel.close(idx);
+                            }
+                        }
+
+                        function invoke(actionName) {
+                            if (isJob || model.expired) return;
+                            const idx = popupModel.index(index, 0);
+                            const behavior = model.resident
+                                ? NotificationManager.Notifications.None
+                                : NotificationManager.Notifications.Close;
+                            if (actionName === "default")
+                                popupModel.invokeDefaultAction(idx, behavior);
+                            else
+                                popupModel.invokeAction(idx, actionName, behavior);
+                        }
+
+                        function submitReply() {
+                            const text = replyField.text;
+                            if (isJob || !text.trim() || model.expired || !model.hasReplyAction) return;
+                            const idx = popupModel.index(index, 0);
+                            const behavior = model.resident
+                                ? NotificationManager.Notifications.None
+                                : NotificationManager.Notifications.Close;
+                            replyField.clear();
+                            toastHost.wantsKeyboardFocus = false;
+                            popupModel.reply(idx, text, behavior);
+                        }
+
+                        function openContextMenu(anchor, lx, ly) {
+                            toastRoot.menuTargetIndex = toastCard.index;
+                            expireTimer.stop();
+                            const canExpand = summaryLabel.truncated || bodyLabel.truncated || toastCard.bodyExpanded;
+                            const connToggle = () => {
+                                toastActionMenu.toggleExpandRequested.disconnect(connToggle);
+                                toastCard.bodyExpanded = !toastCard.bodyExpanded;
+                            };
+                            toastActionMenu.toggleExpandRequested.connect(connToggle);
+                            toastActionMenu.openFor(anchor, lx, ly, {
+                                senderName: toastCard.senderDisplayName,
+                                desktopEntry: toastCard.model.desktopEntry || "",
+                                notifyRcName: toastCard.model.notifyRcName || "",
+                                canDisableSender: !toastHost.isSystemDaemon(
+                                    toastCard.model.applicationName, toastCard.model.applicationIconName)
+                                    && (String(toastCard.model.desktopEntry || "").length > 0
+                                        || String(toastCard.model.notifyRcName || "").length > 0),
+                                canToggleExpand: canExpand,
+                                isExpanded: toastCard.bodyExpanded
+                            });
+                        }
+
+                        onMenuOpenForThisChanged: restartExpireTimer()
+
+                        NumberAnimation {
+                            id: snapBack
+                            target: toastCard
+                            property: "swipeOffset"
+                            to: 0
+                            duration: 180
+                            easing.type: Easing.OutCubic
+                        }
+
+                        NumberAnimation {
+                            id: swipeOut
+                            target: toastCard
+                            property: "swipeOffset"
+                            duration: 140
+                            easing.type: Easing.OutQuad
+                            onFinished: {
+                                if (toastCard.swipingOut) {
+                                    toastCard.swipingOut = false;
+                                    toastCard.dismissToast();
+                                }
+                            }
+                        }
+
+                        DragHandler {
+                            enabled: !!toastCard.model.closable || toastCard.runningJob
+                            target: null
+                            xAxis.enabled: true
+                            yAxis.enabled: false
+                            dragThreshold: 10
+                            onActiveTranslationChanged: {
+                                if (active) {
+                                    snapBack.stop();
+                                    expireTimer.stop();
+                                    toastCard.swipeOffset = activeTranslation.x;
+                                }
+                            }
+                            onActiveChanged: {
+                                if (!active && !toastCard.swipingOut) {
+                                    if (Math.abs(toastCard.swipeOffset) >= toastCard.width * 0.28) {
+                                        toastCard.swipingOut = true;
+                                        swipeOut.to = toastCard.swipeOffset >= 0 ? toastCard.width : -toastCard.width;
+                                        swipeOut.restart();
+                                    } else {
+                                        snapBack.restart();
+                                        toastCard.restartExpireTimer();
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            id: surface
+                            objectName: "wmToastCardSurface"
+                            x: toastCard.swipeOffset
+                            width: parent.width
+                            implicitHeight: cardColumn.implicitHeight + 28
+                            height: implicitHeight
+                            radius: ClockMetrics.flyoutCardRadius
+                            color: toastHost.toastAcrylic && toastRepeater.count <= 2
+                                ? palette.acrylicPanel
+                                : (palette.isDark ? Qt.rgba(0.125, 0.125, 0.125, 0.96) : Qt.rgba(0.976, 0.976, 0.976, 0.97))
+                            border.width: 1
+                            border.color: palette.surfaceBorder
+                            opacity: Math.max(0.08, 1.0 - Math.abs(toastCard.swipeOffset) / Math.max(140, width * 0.85))
+                            onHeightChanged: toastEffectTimer.restart()
+
+                            HoverHandler {
+                                id: cardHover
+                                onHoveredChanged: toastCard.restartExpireTimer()
+                            }
+
+                            TapHandler {
+                                acceptedButtons: Qt.RightButton
+                                onTapped: eventPoint => {
+                                    const p = eventPoint.position;
+                                    toastCard.openContextMenu(surface, p.x, p.y);
+                                }
+                            }
+
+                            ColumnLayout {
+                                id: cardColumn
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.topMargin: 12
+                                anchors.bottomMargin: 16
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                // Header Row: [16x16 App Icon] App Name ... [···] [×] (No separator line!)
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: 24
+                                    spacing: 8
+
+                                    Kirigami.Icon {
+                                        id: reqAppIcon
+                                        visible: false
+                                        width: 16
+                                        height: 16
+                                        source: !toastHost.isSystemDaemon(
+                                            toastCard.model.applicationName, toastCard.model.applicationIconName)
+                                            ? String(toastCard.model.applicationIconName || "") : ""
+                                        fallback: ""
+                                    }
+                                    Kirigami.Icon {
+                                        id: sysAppIcon
+                                        visible: false
+                                        width: 16
+                                        height: 16
+                                        source: "preferences-system"
+                                        fallback: ""
+                                    }
+                                    Kirigami.Icon {
+                                        Layout.preferredWidth: 16
+                                        Layout.preferredHeight: 16
+                                        readonly property bool useReq: String(reqAppIcon.source).length > 0 && reqAppIcon.valid
+                                        readonly property bool useSys: !useReq && sysAppIcon.valid
+                                        readonly property string fallbackSvg: toastHost.resolveNativeIcon("settings-symbolic")
+                                            || toastHost.resolveNativeIcon("notifications-symbolic")
+                                        source: useReq ? reqAppIcon.source : (useSys ? "preferences-system" : fallbackSvg)
+                                        fallback: ""
+                                        visible: String(source).length > 0 && valid
+                                        roundToIconSize: false
+                                        isMask: !useReq && !useSys
+                                        color: palette.text
+                                    }
+
+                                    PlasmaComponents.Label {
+                                        Layout.fillWidth: true
+                                        text: toastCard.senderDisplayName
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 12
+                                        color: palette.text
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        id: toastMoreBtn
+                                        objectName: "wmToastMoreButton"
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 24
+                                        radius: ControlMetrics.controlCornerRadius
+                                        color: moreTap.pressed ? palette.pressed
+                                            : (moreHover.hovered ? palette.hover : "transparent")
+                                        HoverHandler { id: moreHover }
+                                        TapHandler {
+                                            id: moreTap
+                                            acceptedButtons: Qt.LeftButton
+                                            onTapped: toastCard.openContextMenu(toastMoreBtn, 0, toastMoreBtn.height + 4)
+                                        }
+                                        NotificationFluentIcon {
+                                            anchors.centerIn: parent
+                                            width: 14
+                                            height: 14
+                                            glyph: "more"
+                                            color: palette.textSecondary
+                                        }
+                                        PlasmaComponents.ToolTip {
+                                            text: i18n("More options")
+                                            visible: moreHover.hovered
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        id: toastCloseBtn
+                                        objectName: "wmToastCloseButton"
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 24
+                                        radius: ControlMetrics.controlCornerRadius
+                                        visible: !!toastCard.model.closable || toastCard.runningJob
+                                        color: closeTap.pressed ? palette.pressed
+                                            : (closeHover.hovered ? palette.hover : "transparent")
+                                        HoverHandler { id: closeHover }
+                                        TapHandler {
+                                            id: closeTap
+                                            acceptedButtons: Qt.LeftButton
+                                            onTapped: toastCard.dismissToast()
+                                        }
+                                        NotificationFluentIcon {
+                                            anchors.centerIn: parent
+                                            width: 11
+                                            height: 11
+                                            glyph: "close"
+                                            color: palette.textSecondary
+                                        }
+                                        PlasmaComponents.ToolTip {
+                                            text: i18n("Dismiss notification")
+                                            visible: closeHover.hovered
+                                        }
+                                    }
+                                }
+
+                                // Body Row: Optional 48x48 leading icon/image + Title & Body
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.rightMargin: 4
+                                    spacing: 12
+
+                                    Kirigami.Icon {
+                                        id: toastLeadingIcon
+                                        visible: toastCard.hasLeadingVisual
+                                        Layout.preferredWidth: 48
+                                        Layout.preferredHeight: 48
+                                        Layout.alignment: Qt.AlignTop
+                                        source: toastCard.model.image
+                                            ? toastCard.model.image : String(toastCard.model.iconName || "")
+                                        fallback: ""
+                                        roundToIconSize: false
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 3
+
+                                        TapHandler {
+                                            enabled: !!toastCard.model.hasDefaultAction && !toastCard.isJob
+                                            acceptedButtons: Qt.LeftButton
+                                            onTapped: toastCard.invoke("default")
+                                        }
+
+                                        PlasmaComponents.Label {
+                                            id: summaryLabel
+                                            Layout.fillWidth: true
+                                            text: toastCard.model.summary || ""
+                                            textFormat: Text.PlainText
+                                            font.pixelSize: 14
+                                            font.weight: Font.DemiBold
+                                            color: palette.text
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: toastCard.bodyExpanded ? 6 : 2
+                                            elide: Text.ElideRight
+                                            visible: text.length > 0
+                                        }
+
+                                        PlasmaComponents.Label {
+                                            id: bodyLabel
+                                            Layout.fillWidth: true
+                                            text: toastCard.model.body || ""
+                                            textFormat: Text.StyledText
+                                            onLinkActivated: link => Qt.openUrlExternally(link)
+                                            font.pixelSize: 14
+                                            color: palette.textSecondary
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: toastCard.bodyExpanded ? 10 : 3
+                                            elide: Text.ElideRight
+                                            visible: text.length > 0
+                                        }
+                                    }
+                                }
+
+                                // Job progress bar
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.rightMargin: 4
+                                    visible: toastCard.runningJob
+                                    QQC2.ProgressBar {
+                                        id: jobBar
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 4
+                                        padding: 0
+                                        from: 0
+                                        to: 100
+                                        value: Math.max(0, Math.min(100, Number(toastCard.model.percentage) || 0))
+                                        background: Rectangle {
+                                            radius: 2
+                                            color: palette.progressTrack
+                                        }
+                                        contentItem: Item {
+                                            Rectangle {
+                                                width: parent.width * jobBar.position
+                                                height: parent.height
+                                                radius: 2
+                                                color: palette.accent
+                                            }
+                                        }
+                                    }
+                                    PlasmaComponents.Label {
+                                        text: Math.round(Number(toastCard.model.percentage) || 0) + "%"
+                                        color: palette.textSecondary
+                                        font.pixelSize: 12
+                                    }
+                                }
+
+                                // Action Buttons
+                                Flow {
+                                    id: toastActions
+                                    Layout.fillWidth: true
+                                    Layout.rightMargin: 4
+                                    spacing: 6
+                                    readonly property bool showDefault: !!toastCard.model.hasDefaultAction
+                                        && !(toastCard.model.actionLabels || []).includes(toastDefaultAction.actionLabel)
+                                    readonly property int actionCount: (showDefault ? 1 : 0)
+                                        + (toastCard.model.actionNames || []).length
+                                    visible: !toastCard.isJob && !toastCard.model.expired && actionCount > 0
+
+                                    FlyoutButton {
+                                        id: toastDefaultAction
+                                        readonly property string actionLabel: toastCard.model.defaultActionLabel || i18n("Open")
+                                        text: actionLabel
+                                        visible: toastActions.showDefault
+                                        width: toastActions.actionCount === 1
+                                            ? toastActions.width
+                                            : Math.max(Math.floor((toastActions.width - 6) * 0.5), Math.min(implicitWidth, toastActions.width))
+                                        onClicked: toastCard.invoke("default")
+                                    }
+
+                                    Repeater {
+                                        model: toastCard.model.actionNames || []
+                                        delegate: FlyoutButton {
+                                            required property int index
+                                            required property string modelData
+                                            text: (toastCard.model.actionLabels || [])[index] || modelData
+                                            width: toastActions.actionCount === 1
+                                                ? toastActions.width
+                                                : Math.max(Math.floor((toastActions.width - 6) * 0.5), Math.min(implicitWidth, toastActions.width))
+                                            onClicked: toastCard.invoke(modelData)
+                                        }
+                                    }
+                                }
+
+                                // Inline Reply
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.rightMargin: 4
+                                    visible: !toastCard.isJob && !toastCard.model.expired && !!toastCard.model.hasReplyAction
+                                    spacing: 6
+
+                                    PlasmaComponents.TextField {
+                                        id: replyField
+                                        Layout.fillWidth: true
+                                        Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
+                                        placeholderText: toastCard.model.replyPlaceholderText || i18n("Reply")
+                                        onPressed: toastHost.wantsKeyboardFocus = true
+                                        onActiveFocusChanged: {
+                                            if (!activeFocus) toastHost.wantsKeyboardFocus = false;
+                                            toastCard.restartExpireTimer();
+                                        }
+                                        onAccepted: toastCard.submitReply()
+                                    }
+
+                                    FlyoutButton {
+                                        text: toastCard.model.replySubmitButtonText || i18n("Send")
+                                        nativeIconName: "document-send-symbolic"
+                                        enabled: replyField.text.trim().length > 0
+                                        onClicked: toastCard.submitReply()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

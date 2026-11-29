@@ -24,7 +24,16 @@
         "Name[zh_SG]": "任务管理器（Windows Modern）",
         "Description[zh_SG]": "Windows 11 风格纯图标任务管理器",
         "Name[zh_Hans]": "任务管理器（Windows Modern）",
-        "Description[zh_Hans]": "Windows 11 风格纯图标任务管理器"
+        "Description[zh_Hans]": "Windows 11 风格纯图标任务管理器",
+        "Name[zh_TW]": "工作列（Windows Modern）",
+        "Name[ja]": "タスク バー (Windows Modern)",
+        "Name[ko]": "작업 표시줄 (Windows Modern)",
+        "Name[de]": "Taskleiste (Windows Modern)",
+        "Name[fr]": "Barre des tâches (Windows Modern)",
+        "Name[es]": "Barra de tareas (Windows Modern)",
+        "Name[ru]": "Панель задач (Windows Modern)",
+        "Name[pt_BR]": "Barra de tarefas (Windows Modern)",
+        "Name[it]": "Barra delle applicazioni (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

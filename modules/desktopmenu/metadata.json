@@ -1,12 +1,21 @@
 {
-  "KPlugin": {
-    "Name": "Windows Modern Desktop Menu",
-    "Name[zh_CN]": "Windows Modern 桌面菜单",
-    "Description": "Compact desktop menu using KDE native actions",
-    "Icon": "view-list-icons",
-    "License": "GPL-3.0-or-later",
-    "Version": "1.2.2",
-    "Description[zh_CN]": "使用 KDE 原生操作的紧凑桌面菜单"
-  },
-  "X-Plasma-HasConfigurationInterface": true
+    "KPlugin": {
+        "Name": "Windows Modern Desktop Menu",
+        "Name[zh_CN]": "Windows Modern 桌面菜单",
+        "Description": "Compact desktop menu using KDE native actions",
+        "Icon": "view-list-icons",
+        "License": "GPL-3.0-or-later",
+        "Version": "1.2.2",
+        "Description[zh_CN]": "使用 KDE 原生操作的紧凑桌面菜单",
+        "Name[zh_TW]": "Windows Modern 桌面選單",
+        "Name[ja]": "Windows Modern デスクトップ メニュー",
+        "Name[ko]": "Windows Modern 바탕 화면 메뉴",
+        "Name[de]": "Windows Modern Desktopmenü",
+        "Name[fr]": "Menu du Bureau Windows Modern",
+        "Name[es]": "Menú de escritorio Windows Modern",
+        "Name[ru]": "Контекстное меню Windows Modern",
+        "Name[pt_BR]": "Menu da área de trabalho Windows Modern",
+        "Name[it]": "Menu del desktop Windows Modern"
+    },
+    "X-Plasma-HasConfigurationInterface": true
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vector Windows 11 26H2 4-pane Start emblem implementing both genuine taskbar animations:
-// 1. Elastic press-and-spring bounce (1.0 -> 0.78 -> 1.065 -> 1.0): mouse pointer clicks ONLY.
-// 2. 360-degree clockwise deep-blue gradient orbit around all 4 panes: BOTH mouse click and Win key.
+// Vector Windows 11 26H2 4-pane Start emblem implementing both genuine taskbar animations
+// calibrated frame-by-frame against the 26H2 reference capture:
+// 1. Subtle elastic press-and-spring bounce (1.0 -> 0.84 -> 1.018 -> 1.0): mouse pointer clicks ONLY.
+// 2. Subtle 360-degree clockwise sky-to-royal blue orbit around all 4 panes: BOTH mouse click and Win key.
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -43,22 +44,21 @@ Item {
 
     function paneStopColor(px, py, restHex, pressedHex, gleamHex) {
         const activeRest = logo.mixColor(restHex, gleamHex,
-            logo.activeMix * 0.14 + (logo.hovered ? 0.08 : 0.0));
-        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.42);
-        const withPress = logo.mixColor(withGleam, pressedHex, logo.pressTint);
+            logo.activeMix * 0.08 + (logo.hovered ? 0.05 : 0.0));
+        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.22);
+        const withPress = logo.mixColor(withGleam, pressedHex, logo.pressTint * 0.65);
         if (logo.orbitMix <= 0.001)
             return withPress;
-        // Localized clockwise deep-blue wave sweeping pane-by-pane around all 4 panes
-        // (Top-Left -> Top-Right -> Bottom-Right -> Bottom-Left) while preserving
-        // un-hit panes on their crisp 26H2 sky-blue base gradient.
+        // Localized clockwise blue wave sweeping pane-by-pane around all 4 panes
+        // (Top-Left -> Top-Right -> Bottom-Right -> Bottom-Left) calibrated to 26H2 video RGBs.
         const len = Math.max(0.001, Math.hypot(px, py));
         const dot = (px * Math.cos(logo.orbitAngle) + py * Math.sin(logo.orbitAngle)) / len;
         if (dot > 0.0) {
-            const deepWeight = Math.pow(dot, 1.55) * logo.orbitMix;
-            return logo.mixColor(withPress, "#00429C", deepWeight * 0.92);
+            const deepWeight = Math.pow(dot, 1.7) * logo.orbitMix;
+            return logo.mixColor(withPress, "#188CE0", deepWeight * 0.56);
         }
-        const shoulder = Math.max(0.0, 1.0 - Math.abs(dot + 0.32) / 0.45) * logo.orbitMix;
-        return logo.mixColor(withPress, "#7EE6FF", shoulder * 0.22);
+        const shoulder = Math.max(0.0, 1.0 - Math.abs(dot + 0.30) / 0.42) * logo.orbitMix;
+        return logo.mixColor(withPress, "#7EE6FF", shoulder * 0.12);
     }
 
     function stopElastic() {
@@ -73,7 +73,7 @@ Item {
         stopElastic();
         reboundGleam = 0.0;
         if (!animationsEnabled) {
-            animScale = 0.78;
+            animScale = 0.84;
             pressTint = 1.0;
             return;
         }
@@ -88,7 +88,7 @@ Item {
             reboundGleam = 0.0;
             return;
         }
-        if (pressAnim.running && animScale > 0.85) {
+        if (pressAnim.running && animScale > 0.89) {
             pendingCancel = false;
             pendingRelease = true;
             return;
@@ -105,7 +105,7 @@ Item {
             reboundGleam = 0.0;
             return;
         }
-        if (pressAnim.running && animScale > 0.88) {
+        if (pressAnim.running && animScale > 0.91) {
             pendingRelease = false;
             pendingCancel = true;
             return;
@@ -131,8 +131,8 @@ Item {
         NumberAnimation {
             target: logo
             property: "animScale"
-            to: 0.78
-            duration: 85
+            to: 0.84
+            duration: 80
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
         }
@@ -140,7 +140,7 @@ Item {
             target: logo
             property: "pressTint"
             to: 1.0
-            duration: 75
+            duration: 70
             easing.type: Easing.OutCubic
         }
         onFinished: {
@@ -160,8 +160,8 @@ Item {
             NumberAnimation {
                 target: logo
                 property: "animScale"
-                to: 1.065
-                duration: 150
+                to: 1.018
+                duration: 135
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
             }
@@ -169,14 +169,14 @@ Item {
                 target: logo
                 property: "pressTint"
                 to: 0.0
-                duration: 95
+                duration: 90
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 target: logo
                 property: "reboundGleam"
                 to: 1.0
-                duration: 115
+                duration: 105
                 easing.type: Easing.OutQuad
             }
         }
@@ -185,7 +185,7 @@ Item {
                 target: logo
                 property: "animScale"
                 to: 1.0
-                duration: 155
+                duration: 130
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
             }
@@ -193,7 +193,7 @@ Item {
                 target: logo
                 property: "reboundGleam"
                 to: 0.0
-                duration: 185
+                duration: 155
                 easing.type: Easing.OutQuad
             }
         }
@@ -231,7 +231,7 @@ Item {
             property: "orbitAngle"
             from: -Math.PI * 0.75
             to: Math.PI * 1.25
-            duration: 460
+            duration: 420
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.22, 0.38, 0.34, 1.0, 1.0, 1.0]
         }
@@ -241,15 +241,15 @@ Item {
                 property: "orbitMix"
                 from: 0.0
                 to: 1.0
-                duration: 55
+                duration: 50
                 easing.type: Easing.OutQuad
             }
-            PauseAnimation { duration: 280 }
+            PauseAnimation { duration: 250 }
             NumberAnimation {
                 target: logo
                 property: "orbitMix"
                 to: 0.0
-                duration: 125
+                duration: 120
                 easing.type: Easing.InOutQuad
             }
         }

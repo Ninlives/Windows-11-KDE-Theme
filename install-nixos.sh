@@ -8,13 +8,216 @@ STATE="${XDG_STATE_HOME:-$HOME/.local/state}/windows-modern-nixos-test"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 SERVICE=plasma-plasmashell.service
-[ "$EUID" -ne 0 ] || { echo "请使用 KDE 桌面用户运行，不要 sudo。" >&2; exit 1; }
-grep -Eq '^ID="?nixos"?$' /etc/os-release || { echo "此脚本只用于 NixOS。" >&2; exit 1; }
-[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || { echo "请在正在运行的 Plasma 桌面终端执行。" >&2; exit 1; }
-command -v flock >/dev/null || { echo "当前系统缺少 flock。" >&2; exit 1; }
+
+wm_detect_lang() {
+    local raw="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+    raw="${raw,,}"
+    raw="${raw//-/_}"
+    case "$raw" in
+        zh_tw*|zh_hk*|zh_mo*|zh_hant*) echo "zh_TW" ;;
+        zh*) echo "zh_CN" ;;
+        ja*) echo "ja" ;;
+        ko*) echo "ko" ;;
+        de*) echo "de" ;;
+        fr*) echo "fr" ;;
+        es*) echo "es" ;;
+        ru*) echo "ru" ;;
+        pt*) echo "pt_BR" ;;
+        it*) echo "it" ;;
+        *)   echo "en" ;;
+    esac
+}
+WM_UI_LANG="$(wm_detect_lang)"
+WM_PROGRESS_ACTIVE=0
+WM_INSTALL_LOG=""
+
+wm_msg() {
+    local key="$1"
+    case "${WM_UI_LANG}:${key}" in
+        zh_CN:menu_title) printf 'Windows Modern · 安装菜单\n1. 备份清洁并安装\n2. 升级并安装\n3. 执行清洁卸载\n' ;;
+        zh_CN:menu_prompt) printf '请输入数字选择 [1/2/3]：' ;;
+        zh_CN:bad_choice) echo "请输入数字 1、2 或 3。" ;;
+        zh_CN:no_sudo) echo "请使用 KDE 桌面用户运行，不要 sudo。" ;;
+        zh_CN:only_nixos) echo "此脚本只用于 NixOS。" ;;
+        zh_CN:need_session) echo "请在正在运行的 Plasma 桌面终端执行。" ;;
+        zh_CN:busy) echo "另一项 Windows Modern 测试操作正在执行。" ;;
+        zh_CN:p_preflight) echo "正在检查桌面环境与生成组件源码..." ;;
+        zh_CN:p_build) echo "正在构建并校验桌面插件运行时..." ;;
+        zh_CN:p_assets) echo "正在准备 Windows 11 26H2 原版图标、光标与壁纸资源..." ;;
+        zh_CN:p_stage) echo "正在备份现有配置并切换桌面组件..." ;;
+        zh_CN:p_apply) echo "正在应用 Windows 11 外观、材质与快捷键..." ;;
+        zh_CN:p_verify) echo "正在验证运行中的 Plasma Shell 与插件状态..." ;;
+        zh_CN:p_done) echo "安装与验证已全部完成" ;;
+        zh_CN:p_uninstall) echo "正在恢复原始桌面配置并清理临时环境..." ;;
+        zh_CN:p_uninstall_done) echo "清洁卸载已完成，原始桌面配置已恢复" ;;
+        zh_CN:log_at) echo "详细日志已保存至：" ;;
+        zh_CN:failed) echo "操作未完成，已自动执行安全回滚。详细日志：" ;;
+
+        zh_TW:menu_title) printf 'Windows Modern · 安裝選單\n1. 備份清潔並安裝\n2. 升級並安裝\n3. 執行清潔解除安裝\n' ;;
+        zh_TW:menu_prompt) printf '請輸入數字選擇 [1/2/3]：' ;;
+        zh_TW:bad_choice) echo "請輸入數字 1、2 或 3。" ;;
+        zh_TW:no_sudo) echo "請以 KDE 桌面使用者身分執行，請勿使用 sudo。" ;;
+        zh_TW:only_nixos) echo "此指令碼僅適用於 NixOS。" ;;
+        zh_TW:need_session) echo "請在執行中的 Plasma 桌面終端機執行。" ;;
+        zh_TW:busy) echo "另一項 Windows Modern 操作正在執行中。" ;;
+        zh_TW:p_preflight) echo "正在檢查桌面環境並準備元件原始碼..." ;;
+        zh_TW:p_build) echo "正在建置並驗證桌面外掛程式執行階段..." ;;
+        zh_TW:p_assets) echo "正在準備 Windows 11 26H2 原版圖示、游標與桌布資源..." ;;
+        zh_TW:p_stage) echo "正在備份現有設定並切換桌面元件..." ;;
+        zh_TW:p_apply) echo "正在套用 Windows 11 外觀、材質與快速鍵..." ;;
+        zh_TW:p_verify) echo "正在驗證執行中的 Plasma Shell 與外掛程式狀態..." ;;
+        zh_TW:p_done) echo "安裝與驗證已全部完成" ;;
+        zh_TW:p_uninstall) echo "正在還原原始桌面設定並清理環境..." ;;
+        zh_TW:p_uninstall_done) echo "清潔解除安裝已完成，原始桌面設定已還原" ;;
+        zh_TW:log_at) echo "詳細記錄檔已儲存至：" ;;
+        zh_TW:failed) echo "操作未完成，已自動執行安全復原。詳細記錄檔：" ;;
+
+        ja:menu_title) printf 'Windows Modern · セットアップ メニュー\n1. バックアップしてクリーン インストール\n2. アップグレード インストール\n3. クリーン アンインストール\n' ;;
+        ja:menu_prompt) printf '番号を選択してください [1/2/3]: ' ;;
+        ja:bad_choice) echo "1、2、または 3 を入力してください。" ;;
+        ja:no_sudo) echo "sudo を使わず、デスクトップ ユーザーとして実行してください。" ;;
+        ja:only_nixos) echo "このスクリプトは NixOS 専用です。" ;;
+        ja:need_session) echo "実行中の Plasma デスクトップ セッションから実行してください。" ;;
+        ja:busy) echo "別の Windows Modern 操作が実行中です。" ;;
+        ja:p_preflight) echo "環境を確認し、モジュール ソースを準備しています..." ;;
+        ja:p_build) echo "デスクトップ プラグイン ランタイムをビルド・検証しています..." ;;
+        ja:p_assets) echo "Windows 11 26H2 のアイコン・カーソル・壁紙を準備しています..." ;;
+        ja:p_stage) echo "現在の設定をバックアップし、コンポーネントを切り替えています..." ;;
+        ja:p_apply) echo "外観・マテリアル・ショートカットを適用しています..." ;;
+        ja:p_verify) echo "実行中の Plasma Shell とプラグインを検証しています..." ;;
+        ja:p_done) echo "セットアップが正常に完了しました" ;;
+        ja:p_uninstall) echo "元のデスクトップ設定を復元しています..." ;;
+        ja:p_uninstall_done) echo "アンインストールが完了し、元の設定が復元されました" ;;
+        ja:log_at) echo "詳細ログの保存先: " ;;
+        ja:failed) echo "処理が中断されたため、元の状態へロールバックしました。ログ: " ;;
+
+        ko:menu_title) printf 'Windows Modern · 설치 메뉴\n1. 백업 및 클린 설치\n2. 업그레이드 설치\n3. 클린 제거 및 복원\n' ;;
+        ko:menu_prompt) printf '번호를 선택하세요 [1/2/3]: ' ;;
+        ko:bad_choice) echo "1, 2 또는 3을 입력하세요." ;;
+        ko:no_sudo) echo "sudo 없이 데스크톱 사용자로 실행하세요." ;;
+        ko:only_nixos) echo "이 스크립트는 NixOS 전용입니다." ;;
+        ko:need_session) echo "실행 중인 Plasma 데스크톱 터미널에서 실행하세요." ;;
+        ko:busy) echo "다른 Windows Modern 작업이 이미 실행 중입니다." ;;
+        ko:p_preflight) echo "데스크톱 환경을 확인하고 모듈 소스를 준비하는 중..." ;;
+        ko:p_build) echo "플러그인 런타임을 빌드하고 검증하는 중..." ;;
+        ko:p_assets) echo "Windows 11 26H2 아이콘, 커서 및 배경 화면을 준비하는 중..." ;;
+        ko:p_stage) echo "설정을 백업하고 데스크톱 구성 요소를 전환하는 중..." ;;
+        ko:p_apply) echo "Windows 11 모양, 재질 및 바로 가기를 적용하는 중..." ;;
+        ko:p_verify) echo "실행 중인 Plasma Shell 상태를 확인하는 중..." ;;
+        ko:p_done) echo "설치 및 검증이 완료되었습니다" ;;
+        ko:p_uninstall) echo "원래 데스크톱 설정을 복원하는 중..." ;;
+        ko:p_uninstall_done) echo "제거가 완료되었으며 원래 설정이 복원되었습니다" ;;
+        ko:log_at) echo "상세 로그 위치: " ;;
+        ko:failed) echo "작업이 실패하여 이전 상태로 자동 복원되었습니다. 로그: " ;;
+
+        de:menu_title) printf 'Windows Modern · Installationsmenü\n1. Sichern & Neuinstallation\n2. Aktualisieren & Installieren\n3. Saubere Deinstallation\n' ;;
+        de:menu_prompt) printf 'Auswahl eingeben [1/2/3]: ' ;;
+        de:*) case "$key" in bad_choice) echo "Bitte 1, 2 oder 3 eingeben." ;; no_sudo) echo "Bitte ohne sudo als Desktop-Benutzer ausführen." ;; only_nixos) echo "Dieses Skript ist nur für NixOS bestimmt." ;; need_session) echo "Bitte in einer aktiven Plasma-Sitzung ausführen." ;; busy) echo "Ein anderer Vorgang läuft bereits." ;; p_preflight) echo "Umgebung und Quellen werden geprüft..." ;; p_build) echo "Laufzeitumgebung und Plugins werden erstellt..." ;; p_assets) echo "Windows 11 26H2 Symbole, Cursor und Hintergrundbilder werden vorbereitet..." ;; p_stage) echo "Einstellungen werden gesichert und aktiviert..." ;; p_apply) echo "Darstellung, Materialien und Tastenkombinationen werden angewendet..." ;; p_verify) echo "Aktive Plasma-Shell wird überprüft..." ;; p_done) echo "Installation erfolgreich abgeschlossen" ;; p_uninstall) echo "Ursprüngliche Desktop-Konfiguration wird wiederhergestellt..." ;; p_uninstall_done) echo "Deinstallation abgeschlossen" ;; log_at) echo "Protokolldatei: " ;; failed) echo "Vorgang fehlgeschlagen; Änderungen wurden zurückgesetzt. Protokoll: " ;; esac ;;
+
+        fr:menu_title) printf 'Windows Modern · Menu d’installation\n1. Sauvegarder et installer proprement\n2. Mettre à niveau et installer\n3. Désinstallation propre\n' ;;
+        fr:menu_prompt) printf 'Entrez votre choix [1/2/3] : ' ;;
+        fr:*) case "$key" in bad_choice) echo "Veuillez entrer 1, 2 ou 3." ;; no_sudo) echo "Exécutez sans sudo avec votre session utilisateur." ;; only_nixos) echo "Ce script est réservé à NixOS." ;; need_session) echo "Exécutez depuis un terminal Plasma actif." ;; busy) echo "Une autre opération est déjà en cours." ;; p_preflight) echo "Vérification de l’environnement et préparation des sources..." ;; p_build) echo "Compilation et vérification des extensions..." ;; p_assets) echo "Préparation des icônes, curseurs et fonds d’écran 26H2..." ;; p_stage) echo "Sauvegarde et déploiement des composants..." ;; p_apply) echo "Application des thèmes, matériaux et raccourcis..." ;; p_verify) echo "Vérification de Plasma Shell en cours d’exécution..." ;; p_done) echo "Installation terminée avec succès" ;; p_uninstall) echo "Restauration de la configuration d’origine..." ;; p_uninstall_done) echo "Désinstallation terminée" ;; log_at) echo "Journal enregistré dans : " ;; failed) echo "Échec de l’opération ; restauration effectuée. Journal : " ;; esac ;;
+
+        es:menu_title) printf 'Windows Modern · Menú de instalación\n1. Respaldar e instalar en limpio\n2. Actualizar e instalar\n3. Desinstalación limpia\n' ;;
+        es:menu_prompt) printf 'Seleccione una opción [1/2/3]: ' ;;
+        es:*) case "$key" in bad_choice) echo "Introduzca 1, 2 o 3." ;; no_sudo) echo "Ejecute como usuario de escritorio sin sudo." ;; only_nixos) echo "Este script es solo para NixOS." ;; need_session) echo "Ejecute dentro de una sesión activa de Plasma." ;; busy) echo "Ya hay otra operación en curso." ;; p_preflight) echo "Comprobando entorno y preparando código fuente..." ;; p_build) echo "Compilando y verificando complementos..." ;; p_assets) echo "Preparando iconos, cursores y fondos 26H2..." ;; p_stage) echo "Respaldando configuración y aplicando componentes..." ;; p_apply) echo "Aplicando apariencia, materiales y atajos..." ;; p_verify) echo "Verificando Plasma Shell en ejecución..." ;; p_done) echo "Instalación completada correctamente" ;; p_uninstall) echo "Restaurando configuración original del escritorio..." ;; p_uninstall_done) echo "Desinstalación completada" ;; log_at) echo "Registro guardado en: " ;; failed) echo "Error en la operación; se restauró el estado anterior. Registro: " ;; esac ;;
+
+        ru:menu_title) printf 'Windows Modern · Меню установки\n1. Резервная копия и чистая установка\n2. Обновление и установка\n3. Чистое удаление и восстановление\n' ;;
+        ru:menu_prompt) printf 'Выберите вариант [1/2/3]: ' ;;
+        ru:*) case "$key" in bad_choice) echo "Введите 1, 2 или 3." ;; no_sudo) echo "Запускайте от имени пользователя без sudo." ;; only_nixos) echo "Этот сценарий предназначен только для NixOS." ;; need_session) echo "Запустите в активном сеансе Plasma." ;; busy) echo "Другая операция уже выполняется." ;; p_preflight) echo "Проверка окружения и подготовка исходников..." ;; p_build) echo "Сборка и проверка среды выполнения плагинов..." ;; p_assets) echo "Подготовка значков, курсоров и обоев Windows 11 26H2..." ;; p_stage) echo "Резервное копирование и переключение компонентов..." ;; p_apply) echo "Применение оформления, материалов и клавиш..." ;; p_verify) echo "Проверка запущенной оболочки Plasma Shell..." ;; p_done) echo "Установка успешно завершена" ;; p_uninstall) echo "Восстановление исходной конфигурации рабочего стола..." ;; p_uninstall_done) echo "Удаление завершено, настройки восстановлены" ;; log_at) echo "Подробный журнал: " ;; failed) echo "Операция прервана, выполнен откат. Журнал: " ;; esac ;;
+
+        pt_BR:menu_title) printf 'Windows Modern · Menu de instalação\n1. Fazer backup e instalação limpa\n2. Atualizar e instalar\n3. Desinstalação limpa\n' ;;
+        pt_BR:menu_prompt) printf 'Digite sua escolha [1/2/3]: ' ;;
+        pt_BR:*) case "$key" in bad_choice) echo "Digite 1, 2 ou 3." ;; no_sudo) echo "Execute como usuário da área de trabalho, sem sudo." ;; only_nixos) echo "Este script é exclusivo para NixOS." ;; need_session) echo "Execute em uma sessão ativa do Plasma." ;; busy) echo "Outra operação já está em andamento." ;; p_preflight) echo "Verificando ambiente e preparando código-fonte..." ;; p_build) echo "Compilando e verificando plugins da área de trabalho..." ;; p_assets) echo "Preparando ícones, cursores e papéis de parede 26H2..." ;; p_stage) echo "Fazendo backup e alternando componentes..." ;; p_apply) echo "Aplicando aparência, materiais e atalhos..." ;; p_verify) echo "Verificando o Plasma Shell em execução..." ;; p_done) echo "Instalação concluída com sucesso" ;; p_uninstall) echo "Restaurando configuração original da área de trabalho..." ;; p_uninstall_done) echo "Desinstalação concluída" ;; log_at) echo "Log salvo em: " ;; failed) echo "Falha na operação; alterações revertidas. Log: " ;; esac ;;
+
+        it:menu_title) printf 'Windows Modern · Menu di installazione\n1. Backup e installazione pulita\n2. Aggiorna e installa\n3. Disinstallazione pulita\n' ;;
+        it:menu_prompt) printf 'Inserisci la scelta [1/2/3]: ' ;;
+        it:*) case "$key" in bad_choice) echo "Inserisci 1, 2 o 3." ;; no_sudo) echo "Esegui come utente desktop senza sudo." ;; only_nixos) echo "Questo script è solo per NixOS." ;; need_session) echo "Esegui da una sessione Plasma attiva." ;; busy) echo "Un’altra operazione è già in corso." ;; p_preflight) echo "Verifica dell’ambiente e preparazione dei sorgenti..." ;; p_build) echo "Compilazione e verifica dei plugin desktop..." ;; p_assets) echo "Preparazione di icone, cursori e sfondi 26H2..." ;; p_stage) echo "Backup e attivazione dei componenti..." ;; p_apply) echo "Applicazione di aspetto, materiali e scorciatoie..." ;; p_verify) echo "Verifica di Plasma Shell in esecuzione..." ;; p_done) echo "Installazione completata con successo" ;; p_uninstall) echo "Ripristino della configurazione originale..." ;; p_uninstall_done) echo "Disinstallazione completata" ;; log_at) echo "Registro salvato in: " ;; failed) echo "Operazione non riuscita; ripristino eseguito. Registro: " ;; esac ;;
+
+        *)
+            case "$key" in
+                menu_title) printf 'Windows Modern · Setup Menu\n1. Backup & clean install\n2. Upgrade & install\n3. Clean uninstall\n' ;;
+                menu_prompt) printf 'Select an option [1/2/3]: ' ;;
+                bad_choice) echo "Please enter 1, 2, or 3." ;;
+                no_sudo) echo "Run as your KDE desktop user without sudo." ;;
+                only_nixos) echo "This installer is only for NixOS." ;;
+                need_session) echo "Run inside an active Plasma desktop session." ;;
+                busy) echo "Another Windows Modern operation is already running." ;;
+                p_preflight) echo "Checking desktop environment and preparing module sources..." ;;
+                p_build) echo "Building and verifying desktop plugin runtime..." ;;
+                p_assets) echo "Preparing Windows 11 26H2 icons, cursors, and wallpapers..." ;;
+                p_stage) echo "Backing up current settings and staging desktop components..." ;;
+                p_apply) echo "Applying Windows 11 appearance, materials, and shortcuts..." ;;
+                p_verify) echo "Verifying live Plasma Shell and loaded plugins..." ;;
+                p_done) echo "Installation and verification complete" ;;
+                p_uninstall) echo "Restoring original desktop configuration and cleaning up..." ;;
+                p_uninstall_done) echo "Clean uninstall complete; original desktop restored" ;;
+                log_at) echo "Detailed log saved to: " ;;
+                failed) echo "Operation failed and was safely rolled back. Detailed log: " ;;
+            esac ;;
+    esac
+}
+
+wm_select_log_path() {
+    local base="${TMPDIR:-/tmp}"
+    local preferred="$base/windows-modern-install.log"
+    if [ ! -e "$preferred" ] && [ ! -L "$preferred" ]; then
+        if (umask 077 && : > "$preferred") 2>/dev/null; then
+            echo "$preferred"
+            return 0
+        fi
+    elif [ ! -L "$preferred" ] && [ -O "$preferred" ] && [ -w "$preferred" ]; then
+        : > "$preferred"
+        echo "$preferred"
+        return 0
+    fi
+    local fallback="$base/windows-modern-install-${EUID:-0}.log"
+    (umask 077 && : > "$fallback")
+    echo "$fallback"
+}
+
+wm_begin_progress() {
+    [ -t 1 ] && [ "${WM_VERBOSE:-0}" != "1" ] || return 0
+    [ "$WM_PROGRESS_ACTIVE" -eq 0 ] || return 0
+    WM_INSTALL_LOG="$(wm_select_log_path)"
+    exec 3>&1 4>&2
+    exec >>"$WM_INSTALL_LOG" 2>&1
+    WM_PROGRESS_ACTIVE=1
+}
+
+wm_progress() {
+    local pct="$1" label="$2"
+    if [ "$WM_PROGRESS_ACTIVE" -eq 1 ]; then
+        local width=24 filled empty bar="" pad="" i
+        filled=$(( pct * width / 100 ))
+        empty=$(( width - filled ))
+        for (( i = 0; i < filled; i++ )); do bar+="█"; done
+        for (( i = 0; i < empty; i++ )); do pad+="░"; done
+        printf '\r\033[K  \033[36m[%s%s]\033[0m %3d%%  %s' "$bar" "$pad" "$pct" "$label" >&3
+    fi
+}
+
+wm_end_progress() {
+    local ok="${1:-1}" final_msg="${2:-$(wm_msg p_done)}"
+    [ "$WM_PROGRESS_ACTIVE" -eq 1 ] || return 0
+    if [ "$ok" -eq 1 ]; then
+        wm_progress 100 "$final_msg"
+        printf '\n  \033[32m✓\033[0m %s%s\n' "$(wm_msg log_at)" "$WM_INSTALL_LOG" >&3
+    else
+        printf '\n  \033[31m✗\033[0m %s%s\n' "$(wm_msg failed)" "$WM_INSTALL_LOG" >&4
+        tail -n 12 "$WM_INSTALL_LOG" >&4 2>/dev/null || true
+    fi
+    exec 1>&3 2>&4 3>&- 4>&-
+    WM_PROGRESS_ACTIVE=0
+}
+
+[ "$EUID" -ne 0 ] || { wm_msg no_sudo >&2; exit 1; }
+grep -Eq '^ID="?nixos"?$' /etc/os-release || { wm_msg only_nixos >&2; exit 1; }
+[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] || { wm_msg need_session >&2; exit 1; }
+command -v flock >/dev/null || { echo "Missing flock." >&2; exit 1; }
 mkdir -p "$(dirname "$STATE")"
 exec 9>"$(dirname "$STATE")/.windows-modern-nixos-test.lock"
-flock -n 9 || { echo "另一项 Windows Modern 测试操作正在执行。" >&2; exit 1; }
+flock -n 9 || { wm_msg busy >&2; exit 1; }
 action="${1:-}"
 if [ "$action" = transparency ]; then
     [ "$#" -le 2 ] || { echo "Usage: install.sh transparency [on|off|refresh]" >&2; exit 2; }
@@ -67,8 +270,8 @@ for arg in "$@"; do
     esac
 done
 if [ -z "$action" ] || [ "$action" = menu ]; then
-    printf 'Windows Modern · 安装菜单\n1. 备份清洁并安装\n2. 升级并安装\n3. 执行清洁卸载\n'
-    read -r -p '请输入数字选择 [1/2/3]：' action
+    wm_msg menu_title
+    read -r -p "$(wm_msg menu_prompt)" action
 fi
 case "$action" in
     1) action=install; clean=1 ;;
@@ -78,7 +281,7 @@ case "$action" in
     upgrade|update) action=upgrade ;;
     4|clean-upgrade) action=upgrade; clean=1 ;;
     auto|apply) action=auto ;;
-    *) echo "请输入数字 1、2 或 3。" >&2; exit 2 ;;
+    *) wm_msg bad_choice >&2; exit 2 ;;
 esac
 systemctl --user cat "$SERVICE" >/dev/null || { echo "未找到 Plasma 用户服务。" >&2; exit 1; }
 
@@ -350,9 +553,18 @@ uninstall_current() (
 )
 
 if [ "$action" = uninstall ]; then
+    wm_begin_progress
+    trap 'rc=$?; if [ "$rc" -ne 0 ]; then wm_end_progress 0; fi' EXIT
+    wm_progress 20 "$(wm_msg p_uninstall)"
     uninstall_current
+    trap - EXIT
+    wm_end_progress 1 "$(wm_msg p_uninstall_done)"
     exit 0
 fi
+
+wm_begin_progress
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then wm_end_progress 0; fi' EXIT
+wm_progress 6 "$(wm_msg p_preflight)"
 
 if [ -f "$STATE/original/manifest.json" ]; then
     # Old failed first installs have a manifest and runtime, but no committed
@@ -484,7 +696,7 @@ fi
 printf '源码版本：%s\n构建编号：%s\n' "$source_revision" "$BUILD_TOKEN"
 # Before switching, a failed build or resource import cannot affect the
 # active desktop; remove only this attempt's own GC root and staging.
-trap 'rc=$?; if [ "$rc" -ne 0 ]; then remove_build_dir "$BUILD_DIR" || true; fi' EXIT
+trap 'rc=$?; if [ "$rc" -ne 0 ]; then remove_build_dir "$BUILD_DIR" || true; wm_end_progress 0; fi' EXIT
 # Prefer the exact nixpkgs revision of the running system, then its pinned
 # registry/channel. The build expression and ABI check reject mismatches.
 version="$(plasmashell --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
@@ -501,6 +713,7 @@ if [ -z "$nixpkgs" ]; then
 fi
 if [ -z "$nixpkgs" ]; then nixpkgs="$(nix-instantiate --find-file nixpkgs 2>/dev/null || true)"; fi
 [ -d "$nixpkgs" ] || { echo "找不到当前系统对应的 nixpkgs。" >&2; exit 1; }
+wm_progress 22 "$(wm_msg p_build)"
 echo "检查 Plasma $version 构建输入，只构建源码或依赖变化的插件……"
 nix-build "$ROOT/nix/test-runtime.nix" --argstr nixpkgsPath "$nixpkgs" --argstr plasmaVersion "$version" \
     --argstr buildToken "$BUILD_TOKEN" --argstr konsoleVersion "$konsole_version" \
@@ -589,6 +802,7 @@ for plugin in plugins:
 PY
 # Original owner inputs are staged outside the live desktop. Their exact
 # paths and hash verification are shared with the normal importer.
+wm_progress 48 "$(wm_msg p_assets)"
 if [ -f "$ROOT/native-resources/resource-manifest.json" ]; then
     input="$ROOT/native-resources"
     bash "$ROOT/scripts/stage-native-resources.sh" --verify "$input"
@@ -684,6 +898,7 @@ rollback() {
         start_shell || true
         remove_build_dir "$BUILD_DIR" || true
     fi
+    wm_end_progress 0
     exit "$rc"
 }
 # Run destructive rollback once in the main shell, including signals.
@@ -701,6 +916,7 @@ else
     ln -sfn "$PROFILE" "$STATE/runtime"
 fi
 echo "正在自动备份原始桌面配置和将被替换的资源……"
+wm_progress 68 "$(wm_msg p_stage)"
 stop_shell
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" install --root "$ROOT" --state "$STATE" --profile "$PROFILE" "${upgrade_args[@]}"
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" verify-sources --root "$ROOT" --state "$STATE" --profile "$PROFILE" --before-materials
@@ -721,6 +937,7 @@ if [ "$upgrading" -eq 1 ]; then
 fi
 set_profile_env "$plugin"
 start_shell
+wm_progress 82 "$(wm_msg p_apply)"
 
 export WM_SHORTCUT_BACKUP="$STATE/shortcut-backup.json"
 if [ -d "$DATA/fonts/windows-modern-26h2" ] && command -v fc-cache >/dev/null 2>&1; then
@@ -891,6 +1108,7 @@ if ! bash "$ROOT/scripts/theme/switch-mode.sh" --sync-accent; then
 fi
 
 # Do not report success with stock fallback applets or a stale C++ plugin.
+wm_progress 93 "$(wm_msg p_verify)"
 verify_panel_layout
 # A filename match is NOT sufficient. Verify all mapped plugins have
 # exactly the new immutable store paths, inodes, and compiled build token.
@@ -954,3 +1172,4 @@ if [ "$with_dolphin" -eq 1 ]; then
     echo "原版 Dolphin 保留。"
 fi
 echo "首次安装或增量升级：auto。清洁安装或升级（含重建默认任务栏）：auto --clean。卸载恢复：uninstall。"
+wm_end_progress 1 "$(wm_msg p_done)"

@@ -78,22 +78,43 @@ PlasmoidItem {
     readonly property string currentTimeZone: currentClock.timeZone
     readonly property var currentTime: currentClock.dateTime
 
-    // One shared history proxy for the bell and its existing flyout.
-    // KDE's native notification applet still handles toast and job display.
+    // Shared notification history, inhibition state, and 26H2 desktop toast presenter.
     readonly property alias notificationModel: notificationModel
     readonly property alias notificationSettings: notificationSettings
     readonly property int unreadNotifications: notificationModel.unreadNotificationsCount
+    readonly property int totalNotifications: notificationModel.count
     readonly property bool notificationsAvailable: NotificationManager.Server.valid
-    readonly property bool notificationsInhibited: NotificationManager.Server.inhibited
+    readonly property bool manualDndActive: {
+        const until = notificationSettings.notificationsInhibitedUntil;
+        return !!until && !isNaN(until.getTime()) && until.getTime() > root.currentTime.getTime();
+    }
+    readonly property bool computedInhibited: manualDndActive
+        || notificationSettings.notificationsInhibitedByApplication
+        || (notificationSettings.inhibitNotificationsWhenScreensMirrored && notificationSettings.screensMirrored)
+        || (notificationSettings.inhibitNotificationsWhenFullscreen && notificationSettings.fullscreenFocused)
+
+    property bool ownsInhibitionSync: false
+    Component.onDestruction: {
+        if (NotificationManager.Server.__wmInhibitionOwner === root) {
+            NotificationManager.Server.__wmInhibitionOwner = null;
+        }
+    }
+    onComputedInhibitedChanged: {
+        if (ownsInhibitionSync) {
+            NotificationManager.Server.inhibited = computedInhibited;
+        }
+    }
+
+    readonly property bool notificationsInhibited: NotificationManager.Server.inhibited || computedInhibited
     readonly property string notificationIcon: !notificationsAvailable || notificationsInhibited
         ? "notifications-disabled-symbolic"
-        : unreadNotifications > 0 ? "notification-active-symbolic" : "notification-inactive-symbolic"
+        : totalNotifications > 0 ? "notification-active-symbolic" : "notification-inactive-symbolic"
     readonly property string notificationStatusText: !notificationsAvailable
         ? i18n("Notification service not available")
         : notificationsInhibited ? i18n("Do not disturb mode active")
-        : unreadNotifications > 0
-            ? i18np("%1 unread notification", "%1 unread notifications", unreadNotifications)
-            : i18n("No unread notifications")
+        : totalNotifications > 0
+            ? i18np("%1 notification", "%1 notifications", totalNotifications)
+            : i18n("No new notifications")
 
     NotificationManager.Settings { id: notificationSettings }
 
@@ -285,5 +306,10 @@ PlasmoidItem {
 
         root.initTimeZones();
         root.timeFormatCorrection();
+        if (!NotificationManager.Server.__wmInhibitionOwner) {
+            NotificationManager.Server.__wmInhibitionOwner = root;
+            root.ownsInhibitionSync = true;
+            NotificationManager.Server.inhibited = root.computedInhibited;
+        }
     }
 }

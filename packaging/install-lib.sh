@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # This is a library: its colors and *_DIR paths are used by the scripts that
 # source it, so "assigned but unused" does not apply.
 # shellcheck disable=SC2034
@@ -28,6 +28,132 @@ info()  { echo -e "${GREEN}==>${RESET} ${BOLD}$*${RESET}"; }
 warn()  { echo -e "${YELLOW}==>${RESET} $*"; }
 err()   { echo -e "${RED}==>${RESET} $*"; }
 step()  { echo -e "${CYAN}  >>${RESET} $*"; }
+
+wm_detect_lang() {
+    local raw="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+    raw="${raw,,}"
+    raw="${raw//-/_}"
+    case "$raw" in
+        zh_tw*|zh_hk*|zh_mo*|zh_hant*) echo "zh_TW" ;;
+        zh*) echo "zh_CN" ;;
+        ja*) echo "ja" ;;
+        ko*) echo "ko" ;;
+        de*) echo "de" ;;
+        fr*) echo "fr" ;;
+        es*) echo "es" ;;
+        ru*) echo "ru" ;;
+        pt*) echo "pt_BR" ;;
+        it*) echo "it" ;;
+        *)   echo "en" ;;
+    esac
+}
+
+WM_UI_LANG="$(wm_detect_lang)"
+WM_PROGRESS_ACTIVE=0
+WM_INSTALL_LOG=""
+
+wm_msg() {
+    local key="$1"
+    case "${WM_UI_LANG}:${key}" in
+        zh_CN:prep) echo "准备源码与翻译目录..." ;;
+        zh_CN:themes) echo "安装主题、图标与桌面小组件..." ;;
+        zh_CN:compose) echo "合成任务栏布局与全局主题..." ;;
+        zh_CN:apply) echo "应用外观、材质与壁纸配置..." ;;
+        zh_CN:shortcuts) echo "配置 Windows 快捷键与默认应用..." ;;
+        zh_CN:done) echo "安装完成" ;;
+        zh_CN:log_at) echo "详细日志已保存至：" ;;
+        zh_TW:prep) echo "準備原始碼與翻譯目錄..." ;;
+        zh_TW:themes) echo "安裝佈景主題、圖示與桌面小工具..." ;;
+        zh_TW:compose) echo "合成工作列版面配置與全域主題..." ;;
+        zh_TW:apply) echo "套用外觀、材質與桌布設定..." ;;
+        zh_TW:shortcuts) echo "設定 Windows 快速鍵與預設應用程式..." ;;
+        zh_TW:done) echo "安裝完成" ;;
+        zh_TW:log_at) echo "詳細記錄檔已儲存至：" ;;
+        ja:prep) echo "ソースと翻訳カタログを準備しています..." ;;
+        ja:themes) echo "テーマ、アイコン、ウィジェットをインストールしています..." ;;
+        ja:compose) echo "タスク バーのレイアウトと全体テーマを構成しています..." ;;
+        ja:apply) echo "外観、マテリアル、壁紙を適用しています..." ;;
+        ja:shortcuts) echo "Windows ショートカットを設定しています..." ;;
+        ja:done) echo "インストールが完了しました" ;;
+        ja:log_at) echo "詳細ログの保存先: " ;;
+        ko:prep) echo "소스 및 번역 카탈로그를 준비하는 중..." ;;
+        ko:themes) echo "테마, 아이콘 및 위젯을 설치하는 중..." ;;
+        ko:compose) echo "작업 표시줄 레이아웃 및 전체 테마를 구성하는 중..." ;;
+        ko:apply) echo "모양, 재질 및 배경 화면을 적용하는 중..." ;;
+        ko:shortcuts) echo "Windows 바로 가기 키를 설정하는 중..." ;;
+        ko:done) echo "설치가 완료되었습니다" ;;
+        ko:log_at) echo "상세 로그 위치: " ;;
+        de:*) case "$key" in prep) echo "Quellen und Übersetzungen werden vorbereitet..." ;; themes) echo "Designs, Symbole und Widgets werden installiert..." ;; compose) echo "Taskleistenlayout wird zusammengestellt..." ;; apply) echo "Darstellung und Materialien werden angewendet..." ;; shortcuts) echo "Windows-Tastenkombinationen werden eingerichtet..." ;; done) echo "Installation abgeschlossen" ;; log_at) echo "Protokolldatei: " ;; esac ;;
+        fr:*) case "$key" in prep) echo "Préparation des sources et traductions..." ;; themes) echo "Installation des thèmes, icônes et widgets..." ;; compose) echo "Composition de la barre des tâches..." ;; apply) echo "Application de l’apparence et des matériaux..." ;; shortcuts) echo "Configuration des raccourcis Windows..." ;; done) echo "Installation terminée" ;; log_at) echo "Journal enregistré dans : " ;; esac ;;
+        es:*) case "$key" in prep) echo "Preparando código y traducciones..." ;; themes) echo "Instalando temas, iconos y widgets..." ;; compose) echo "Componiendo diseño de la barra de tareas..." ;; apply) echo "Aplicando apariencia y materiales..." ;; shortcuts) echo "Configurando métodos abreviados de Windows..." ;; done) echo "Instalación completada" ;; log_at) echo "Registro guardado en: " ;; esac ;;
+        ru:*) case "$key" in prep) echo "Подготовка ресурсов и переводов..." ;; themes) echo "Установка тем, значков и виджетов..." ;; compose) echo "Сборка макета панели задач..." ;; apply) echo "Применение оформления и материалов..." ;; shortcuts) echo "Настройка сочетаний клавиш Windows..." ;; done) echo "Установка завершена" ;; log_at) echo "Подробный журнал: " ;; esac ;;
+        pt_BR:*) case "$key" in prep) echo "Preparando recursos e traduções..." ;; themes) echo "Instalando temas, ícones e widgets..." ;; compose) echo "Montando layout da barra de tarefas..." ;; apply) echo "Aplicando aparência e materiais..." ;; shortcuts) echo "Configurando atalhos do Windows..." ;; done) echo "Instalação concluída" ;; log_at) echo "Log salvo em: " ;; esac ;;
+        it:*) case "$key" in prep) echo "Preparazione risorse e traduzioni..." ;; themes) echo "Installazione di temi, icone e widget..." ;; compose) echo "Composizione barra delle applicazioni..." ;; apply) echo "Applicazione di aspetto e materiali..." ;; shortcuts) echo "Configurazione scelte rapide di Windows..." ;; done) echo "Installazione completata" ;; log_at) echo "Registro salvato in: " ;; esac ;;
+        *)
+            case "$key" in
+                prep) echo "Preparing sources and translation catalogs..." ;;
+                themes) echo "Installing themes, icons, and desktop applets..." ;;
+                compose) echo "Composing taskbar layout and global themes..." ;;
+                apply) echo "Applying appearance, materials, and wallpaper..." ;;
+                shortcuts) echo "Configuring Windows shortcuts and apps..." ;;
+                done) echo "Installation complete" ;;
+                log_at) echo "Detailed log saved to: " ;;
+            esac ;;
+    esac
+}
+
+wm_select_log_path() {
+    local base="${TMPDIR:-/tmp}"
+    local preferred="$base/windows-modern-install.log"
+    if [ ! -e "$preferred" ] && [ ! -L "$preferred" ]; then
+        if (umask 077 && : > "$preferred") 2>/dev/null; then
+            echo "$preferred"
+            return 0
+        fi
+    elif [ ! -L "$preferred" ] && [ -O "$preferred" ] && [ -w "$preferred" ]; then
+        : > "$preferred"
+        echo "$preferred"
+        return 0
+    fi
+    local fallback="$base/windows-modern-install-${EUID:-0}.log"
+    (umask 077 && : > "$fallback")
+    echo "$fallback"
+}
+
+wm_begin_progress() {
+    [ -t 1 ] && [ "${WM_VERBOSE:-0}" != "1" ] || return 0
+    [ "$WM_PROGRESS_ACTIVE" -eq 0 ] || return 0
+    WM_INSTALL_LOG="$(wm_select_log_path)"
+    exec 3>&1 4>&2
+    exec >>"$WM_INSTALL_LOG" 2>&1
+    WM_PROGRESS_ACTIVE=1
+}
+
+wm_progress() {
+    local pct="$1" label="$2"
+    if [ "$WM_PROGRESS_ACTIVE" -eq 1 ]; then
+        local width=24 filled empty bar="" pad="" i
+        filled=$(( pct * width / 100 ))
+        empty=$(( width - filled ))
+        for (( i = 0; i < filled; i++ )); do bar+="█"; done
+        for (( i = 0; i < empty; i++ )); do pad+="░"; done
+        printf '\r\033[K  \033[36m[%s%s]\033[0m %3d%%  %s' "$bar" "$pad" "$pct" "$label" >&3
+    fi
+}
+
+wm_end_progress() {
+    local ok="${1:-1}"
+    [ "$WM_PROGRESS_ACTIVE" -eq 1 ] || return 0
+    if [ "$ok" -eq 1 ]; then
+        wm_progress 100 "$(wm_msg done)"
+        printf '\n  \033[32m✓\033[0m %s%s\n' "$(wm_msg log_at)" "$WM_INSTALL_LOG" >&3
+    else
+        printf '\n  \033[31m✗\033[0m %s%s\n' "$(wm_msg log_at)" "$WM_INSTALL_LOG" >&4
+        tail -n 12 "$WM_INSTALL_LOG" >&4 2>/dev/null || true
+    fi
+    exec 1>&3 2>&4 3>&- 4>&-
+    WM_PROGRESS_ACTIVE=0
+}
 
 # Source checkouts no longer track every native package file. Installed
 # archives already contain the complete native payload and need no generator.

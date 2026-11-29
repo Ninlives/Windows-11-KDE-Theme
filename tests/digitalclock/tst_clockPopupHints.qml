@@ -211,54 +211,67 @@ Item {
             tryCompare(clear, "visible", false);
             tryCompare(empty, "visible", true);
             tryCompare(dnd, "visible", false);
-            tryVerify(() => panel.height >= 220);
+            tryVerify(() => panel.height >= 110 && panel.height <= 140);
             const emptyHeight = panel.height;
             const calendarHeight = calendar.height;
             notifications.append({applicationName:"System", summary:"A real notification layout",
                 body:"An example message which takes up more space than the empty state.", closable:true,
-                isGroup:false, isInGroup:false, expired:false});
+                isGroup:false, isInGroup:false, expired:false, desktopEntry:"", notifyRcName:"",
+                groupChildrenCount:0, expandedGroupChildrenCount:1, isGroupExpanded:false});
             tryCompare(clear, "visible", true);
             tryCompare(empty, "visible", false);
-            tryVerify(() => panel.height > emptyHeight);
+            tryVerify(() => panel.height > emptyHeight && panel.height < 260);
             compare(calendar.height, calendarHeight);
-            const populatedHeight = panel.height;
-            const populatedPopupHeight = popup.height;
+            const singleHeight = panel.height;
             clock.notificationsInhibited = true;
             tryCompare(dnd, "visible", true);
-            tryCompare(panel, "height", populatedHeight);
-            compare(popup.height, populatedPopupHeight);
+            tryVerify(() => panel.height > singleHeight);
             clock.notificationsInhibited = false;
             tryCompare(dnd, "visible", false);
-            const firstHeight = panel.height;
+            tryCompare(panel, "height", singleHeight);
             for (let i = 0; i < 15; ++i)
                 notifications.append({applicationName:"System", summary:"Notification "+i,
-                    body:"A longer body.", closable:true, isGroup:false, isInGroup:false, expired:false});
-            tryVerify(() => popup.height <= popup.availableScreenHeight && panel.height > emptyHeight);
-            tryCompare(panel, "height", firstHeight);
+                    body:"A longer body.", closable:true, isGroup:false, isInGroup:false, expired:false,
+                    desktopEntry:"", notifyRcName:"", groupChildrenCount:0, expandedGroupChildrenCount:1,
+                    isGroupExpanded:false});
+            tryVerify(() => popup.height <= popup.availableScreenHeight && panel.height > singleHeight);
             while (notifications.count > 1)
                 notifications.remove(notifications.count - 1);
-            tryCompare(panel, "height", firstHeight);
-            popup.calendarExpanded = false;
-            tryVerify(() => panel.height >= firstHeight);
-            const collapsedHeight = panel.height;
-            notifications.append({applicationName:"System", summary:"Second", body:"Longer notification",
-                closable:true, isGroup:false, isInGroup:false, expired:false});
-            tryCompare(panel, "height", collapsedHeight);
-            popup.calendarExpanded = true;
-            tryCompare(panel, "height", firstHeight);
+            tryCompare(panel, "height", singleHeight);
             notifications.clear();
             tryCompare(panel, "height", emptyHeight);
             tryCompare(clear, "visible", false);
-            const emptyPopupHeight = popup.height;
             clock.notificationsInhibited = true;
             tryCompare(dnd, "visible", true);
-            tryCompare(panel, "height", emptyHeight);
+            tryVerify(() => panel.height > emptyHeight);
             compare(calendar.height, calendarHeight);
-            compare(popup.height, emptyPopupHeight);
-            tryCompare(clear, "visible", false);
             clock.notificationsInhibited = false;
             tryCompare(dnd, "visible", false);
             tryCompare(panel, "height", emptyHeight);
+            clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 720);
+        }
+
+        function test_groupCountPillAndHoverControls() {
+            clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 900);
+            notifications.clear();
+            notifications.append({applicationName:"Windows PowerShell 5.1", summary:"", body:"", closable:true,
+                isGroup:true, isInGroup:false, expired:false, desktopEntry:"powershell", notifyRcName:"",
+                groupChildrenCount:2, expandedGroupChildrenCount:1, isGroupExpanded:false});
+            notifications.append({applicationName:"Windows PowerShell 5.1", summary:"测试通知",
+                body:"这是一条 Windows 11 原生系统通知。", closable:true,
+                isGroup:false, isInGroup:true, expired:false, desktopEntry:"powershell", notifyRcName:"",
+                groupChildrenCount:0, expandedGroupChildrenCount:1, isGroupExpanded:false});
+            tryVerify(() => findChild(popup, "wmNotificationGroupCountPill") !== null);
+            const pill = findChild(popup, "wmNotificationGroupCountPill");
+            const moreBtn = findChild(popup, "wmNotificationMoreButton");
+            const dismissBtn = findChild(popup, "wmNotificationDismissButton");
+            verify(pill !== null && moreBtn !== null && dismissBtn !== null);
+            tryCompare(pill, "visible", true);
+            compare(moreBtn.opacity, 0);
+            compare(dismissBtn.opacity, 0);
+            mouseClick(pill);
+            tryVerify(() => notifications.get(0).isGroupExpanded === true);
+            notifications.clear();
             clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 720);
         }
         function test_focusFooterRealActions() {

@@ -116,6 +116,9 @@ void PlasmoidRegistry::registerPlugin(const KPluginMetaData &pluginMetaData)
     }
 
     const QString &pluginId = pluginMetaData.pluginId();
+    if (pluginId == QLatin1String("org.kde.plasma.notifications")) {
+        return;
+    }
     const bool persistent = WindowsTray::persistentApplet(pluginId);
     if (!persistent && pluginMetaData.value(u"X-Plasma-NotificationAreaCategory").isEmpty()) {
         return;

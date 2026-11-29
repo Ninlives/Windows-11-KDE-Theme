@@ -22,7 +22,16 @@
         "Name[zh_SG]": "开始菜单（Windows Modern）",
         "Description[zh_SG]": "适用于 Windows Modern KDE 主题的 Windows 11 风格开始菜单",
         "Name[zh_Hans]": "开始菜单（Windows Modern）",
-        "Description[zh_Hans]": "适用于 Windows Modern KDE 主题的 Windows 11 风格开始菜单"
+        "Description[zh_Hans]": "适用于 Windows Modern KDE 主题的 Windows 11 风格开始菜单",
+        "Name[zh_TW]": "開始功能表（Windows Modern）",
+        "Name[ja]": "スタート メニュー (Windows Modern)",
+        "Name[ko]": "시작 메뉴 (Windows Modern)",
+        "Name[de]": "Startmenü (Windows Modern)",
+        "Name[fr]": "Menu Démarrer (Windows Modern)",
+        "Name[es]": "Menú Inicio (Windows Modern)",
+        "Name[ru]": "Меню «Пуск» (Windows Modern)",
+        "Name[pt_BR]": "Menu Iniciar (Windows Modern)",
+        "Name[it]": "Menu Start (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

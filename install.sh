@@ -70,6 +70,8 @@ install_everything() {
     local theme; theme="$(lookfeel_id "$variant")"
 
     echo ""
+    wm_begin_progress
+    wm_progress 8 "$(wm_msg prep)"
     info "Installing everything (${variant})..."
 
     # Batch mode: children install files only — we apply once at the end.
@@ -77,6 +79,7 @@ install_everything() {
 
     # ── Phase A: atomic pieces ──
     install_component deps
+    wm_progress 22 "$(wm_msg themes)"
     info "[1/3] Installing themes, icons, and applets..."
     install_component themes
     install_component icons
@@ -90,6 +93,7 @@ install_everything() {
     install_component alttab
 
     # ── Phase B: compose (layout references applets; lookfeel references everything) ──
+    wm_progress 58 "$(wm_msg compose)"
     info "[2/3] Composing layout and global themes..."
     install_component layout
     install_component lookfeel
@@ -101,10 +105,12 @@ install_everything() {
         err "Not applying the new layout: failed components: ${FAILED_COMPONENTS[*]}"
         warn "Files already staged remain installed; restore saved settings with bash ./uninstall.sh --restore."
         restart_plasmashell || true
+        wm_end_progress 0
         return 1
     fi
 
     # ── Phase C: apply once ──
+    wm_progress 78 "$(wm_msg apply)"
     info "[3/3] Applying theme (${variant})..."
     post_kwin_borders
     post_kwin_effects
@@ -121,6 +127,7 @@ install_everything() {
     fi
 
     # ── Phase D: behaviour (needs the new panel and a running shell) ──
+    wm_progress 92 "$(wm_msg shortcuts)"
     info "Windows shortcuts and apps..."
     install_component shortcuts
     install_component apps
@@ -128,6 +135,7 @@ install_everything() {
     if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
         install_component sounds
     fi
+    wm_end_progress 1
 
     echo ""
     info "Done! For the authentic Win11 look, enable floating:"

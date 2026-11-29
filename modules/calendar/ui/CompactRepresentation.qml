@@ -51,9 +51,16 @@ MouseArea {
     readonly property string filledDndAsset: String(StandardPaths.locate(StandardPaths.GenericDataLocation,
         "windows-modern/native-assets/icons/status/wm-notification-snooze-filled-symbolic.svg", StandardPaths.LocateFile))
     readonly property string panelNotificationIcon: NotificationPresentation.panelBellIcon(
-        plasmoidItem.notificationIcon, plasmoidItem.notificationsInhibited,
-        ColorType.isDark(Kirigami.Theme.backgroundColor),
+        plasmoidItem.notificationModel.count,
+        plasmoidItem.notificationsInhibited,
         filledDndAsset.length > 0)
+
+    ToastManager {
+        id: liveToastPresenter
+        clockApplet: main.plasmoidItem
+        anchorItem: main
+        panelGeometry: main.panelGeometry
+    }
     readonly property var popupCoordinator: plasmoidItem.popupCoordinator ?? null
     // Close on reconfiguration; reopening uses the current focus group or
     // native deactivation. The pin preference still governs focus loss.

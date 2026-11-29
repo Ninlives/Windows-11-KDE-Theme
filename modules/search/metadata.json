@@ -25,7 +25,16 @@
         "Name[zh_SG]": "搜索（Windows Modern）",
         "Description[zh_SG]": "Windows 11 风格任务栏搜索框及搜索按钮",
         "Name[zh_Hans]": "搜索（Windows Modern）",
-        "Description[zh_Hans]": "Windows 11 风格任务栏搜索框及搜索按钮"
+        "Description[zh_Hans]": "Windows 11 风格任务栏搜索框及搜索按钮",
+        "Name[zh_TW]": "搜尋（Windows Modern）",
+        "Name[ja]": "検索 (Windows Modern)",
+        "Name[ko]": "검색 (Windows Modern)",
+        "Name[de]": "Suchen (Windows Modern)",
+        "Name[fr]": "Rechercher (Windows Modern)",
+        "Name[es]": "Buscar (Windows Modern)",
+        "Name[ru]": "Поиск (Windows Modern)",
+        "Name[pt_BR]": "Pesquisar (Windows Modern)",
+        "Name[it]": "Cerca (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

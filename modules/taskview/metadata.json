@@ -25,7 +25,16 @@
         "Name[zh_SG]": "任务视图（Windows Modern）",
         "Description[zh_SG]": "打开 KWin 任务视图（Win+Tab）",
         "Name[zh_Hans]": "任务视图（Windows Modern）",
-        "Description[zh_Hans]": "打开 KWin 任务视图（Win+Tab）"
+        "Description[zh_Hans]": "打开 KWin 任务视图（Win+Tab）",
+        "Name[zh_TW]": "工作檢視（Windows Modern）",
+        "Name[ja]": "タスク ビュー (Windows Modern)",
+        "Name[ko]": "작업 보기 (Windows Modern)",
+        "Name[de]": "Aktive Anwendungen (Windows Modern)",
+        "Name[fr]": "Vue Tâches (Windows Modern)",
+        "Name[es]": "Vista de tareas (Windows Modern)",
+        "Name[ru]": "Представление задач (Windows Modern)",
+        "Name[pt_BR]": "Visão de Tarefas (Windows Modern)",
+        "Name[it]": "Visualizzazione attività (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

@@ -24,7 +24,16 @@
         "Name[zh_SG]": "系统托盘（Windows Modern）",
         "Description[zh_SG]": "快捷设置与应用状态图标",
         "Name[zh_Hans]": "系统托盘（Windows Modern）",
-        "Description[zh_Hans]": "快捷设置与应用状态图标"
+        "Description[zh_Hans]": "快捷设置与应用状态图标",
+        "Name[zh_TW]": "系統匣與快速設定（Windows Modern）",
+        "Name[ja]": "システム トレイ (Windows Modern)",
+        "Name[ko]": "시스템 트레이 (Windows Modern)",
+        "Name[de]": "Infobereich (Windows Modern)",
+        "Name[fr]": "Zone de notification (Windows Modern)",
+        "Name[es]": "Bandeja del sistema (Windows Modern)",
+        "Name[ru]": "Область уведомлений (Windows Modern)",
+        "Name[pt_BR]": "Bandeja do sistema (Windows Modern)",
+        "Name[it]": "Area di notifica (Windows Modern)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-ContainmentType": "CustomEmbedded"

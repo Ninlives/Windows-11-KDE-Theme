@@ -21,13 +21,15 @@ TestCase {
         compare(Policy.showBell(row.configured, row.horizontal, row.available, row.count, row.dnd), row.visible);
     }
     function test_panelGlyph() {
-        const dnd = "notifications-disabled-symbolic";
-        const filled = "wm-notification-snooze-filled-symbolic";
-        compare(Policy.panelBellIcon(dnd, true, false, true), filled);
-        compare(Policy.panelBellIcon(dnd, true, true, true), dnd);
-        compare(Policy.panelBellIcon(dnd, true, false, false), dnd);
-        compare(Policy.panelBellIcon("notification-active-symbolic", false, false, true),
-                "notification-active-symbolic");
+        const dndOutline = "notifications-disabled-symbolic";
+        const dndFilled = "wm-notification-snooze-filled-symbolic";
+        const bellFilled = "notification-active-symbolic";
+        const bellOutline = "notification-inactive-symbolic";
+        compare(Policy.panelBellIcon(0, true, true), dndOutline);
+        compare(Policy.panelBellIcon(2, true, true), dndFilled);
+        compare(Policy.panelBellIcon(2, true, false), dndOutline);
+        compare(Policy.panelBellIcon(1, false, true), bellFilled);
+        compare(Policy.panelBellIcon(0, false, true), bellOutline);
     }
     function test_transition() {
         compare(Policy.showBell(true, true, true, 0, false), false);

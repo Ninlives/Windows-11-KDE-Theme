@@ -61,13 +61,13 @@ int main(int argc, char **argv)
         qFatal("Incorrect full/empty glyph fallback");
     for (const auto &id : {QStringLiteral("org.kde.plasma.networkmanagement"),
                            QStringLiteral("org.kde.plasma.volume"),
-                           QStringLiteral("org.kde.plasma.battery"),
-                           QStringLiteral("org.kde.plasma.notifications")}) {
+                           QStringLiteral("org.kde.plasma.battery")}) {
         if (!WindowsTray::persistentApplet(id)) qFatal() << "Missing persistent applet" << id;
     }
     if (WindowsTray::persistentApplet(QStringLiteral("org.kde.plasma.bluetooth"))
-        || WindowsTray::persistentApplet(QStringLiteral("org.kde.plasma.clipboard"))) {
-        qFatal("Optional applets must remain optional");
+        || WindowsTray::persistentApplet(QStringLiteral("org.kde.plasma.clipboard"))
+        || WindowsTray::persistentApplet(QStringLiteral("org.kde.plasma.notifications"))) {
+        qFatal("Optional or retired applets must not be forced persistent");
     }
     using Status = Plasma::Types::ItemStatus;
     auto check = [](const QString &id, Status raw, bool eligible, bool pinned, bool hidden, Status expected) {

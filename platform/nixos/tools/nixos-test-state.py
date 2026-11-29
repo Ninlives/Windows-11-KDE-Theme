@@ -20,7 +20,18 @@ APP_STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
 DOMAINS = ["plasma_applet_org.kde.windowsmodern." + n for n in
            ("startmenu", "systemtray", "digitalclock", "icontasks", "search", "showdesktop", "taskview")]
 DOMAINS.extend(("plasma_shell_org.kde.windowsmodern.lockscreen", "plasma_containmentactions_org.kde.windowsmodern.contextmenu"))
-LANGUAGES = ("zh_CN", "zh_SG", "zh_Hans")
+LANGUAGES = (
+    "zh_CN", "zh_SG", "zh_Hans",
+    "zh_TW", "zh_HK", "zh_Hant",
+    "ja", "ja_JP",
+    "ko", "ko_KR",
+    "de", "de_DE",
+    "fr", "fr_FR",
+    "es", "es_ES",
+    "ru", "ru_RU",
+    "pt_BR", "pt",
+    "it", "it_IT",
+)
 CONFIG_NAMES = (
     "kdeglobals", "kdedefaults", "kwinrc", "kscreenlockerrc", "plasmarc",
     "plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kcminputrc",

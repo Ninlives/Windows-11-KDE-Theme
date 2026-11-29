@@ -85,14 +85,13 @@ inline bool hasSystemBattery()
     return found;
 }
 
-// These native applets supply the core controls and desktop toast presenter.
-// Load them regardless of service activation metadata or older saved defaults.
+// These native applets supply the core Quick Settings controls.
+// Windows Modern Digital Clock owns both Notification Center and 26H2 desktop Toasts.
 inline bool persistentApplet(const QString &itemId)
 {
     return itemId == QLatin1String("org.kde.plasma.networkmanagement")
         || itemId == QLatin1String("org.kde.plasma.volume")
-        || itemId == QLatin1String("org.kde.plasma.battery")
-        || itemId == QLatin1String("org.kde.plasma.notifications");
+        || itemId == QLatin1String("org.kde.plasma.battery");
 }
 
 // Always in the tray on Windows while they exist, even when Plasma marks

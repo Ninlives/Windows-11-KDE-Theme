@@ -16,8 +16,7 @@ import "code/dateformat.js" as DateFormat
 import "code/clockMetrics.js" as ClockMetrics
 import "code/controlMetrics.js" as ControlMetrics
 
-// Use Plasma's shared notification history, not a second notification server
-// or a watcher that only sees notifications received after opening.
+// 1:1 Windows 11 26H2 Notification Center over Plasma's shared notification history.
 ColumnLayout {
     id: history
     required property date currentTime
@@ -27,20 +26,15 @@ ColumnLayout {
     property var timeLocale: Qt.locale()
     property string timeFormat: "h:mm AP"
     spacing: 8
-    // Size from the content, even before the shell-role window is mapped.
-    // The parent caps the history height using the available screen area.
+
     readonly property int headerHeight: 28
     readonly property int emptyHeight: 64
-    readonly property int dndHeight: Math.ceil(24 + 6 + Math.max(30, dndMessage.implicitHeight) + 8 + 22)
-    // Reserve the same banner budget in both states. DND consumes space inside
-    // the card, not by moving the popup or shrinking the calendar.
-    readonly property int historyChromeHeight: headerHeight + spacing + dndHeight + spacing
-    readonly property int minimumSectionHeight: historyChromeHeight + emptyHeight
-    // Empty history keeps its compact card. A nonempty history uses a
-    // stable card height regardless of individual card/group expansion,
-    // sized cleanly without excessive empty void under single notifications.
+    readonly property int dndHeight: Math.ceil(22 + 4 + Math.max(28, dndMessage.implicitHeight) + 6 + 20)
+    readonly property int activeChromeHeight: headerHeight + (effectiveDnd ? spacing + dndHeight : 0) + spacing
+    readonly property int minimumSectionHeight: headerHeight + spacing + emptyHeight
     readonly property int preferredSectionHeight: notificationModel.count > 0
-        ? Math.max(minimumSectionHeight, 284) : minimumSectionHeight
+        ? activeChromeHeight + Math.max(88, Math.ceil(list.contentHeight))
+        : activeChromeHeight + emptyHeight
 
     function isSystemDaemon(appName, iconName) {
         const rawName = String(appName || "").trim().toLowerCase();
@@ -56,38 +50,106 @@ ColumnLayout {
             return i18n("System");
         return appName || i18n("Notification");
     }
+
     property int modelRevision: 0
+    property int contextMenuTargetRow: -1
+
+    function rowData(row, roleName, roleEnum) {
+        if (row < 0 || row >= notificationModel.count) return undefined;
+        if (typeof notificationModel.get === "function") {
+            const entry = notificationModel.get(row);
+            return entry ? entry[roleName] : undefined;
+        }
+        return notificationModel.data(notificationModel.index(row, 0), roleEnum);
+    }
+
+    function parentGroupRow(row) {
+        const revision = modelRevision;
+        void revision;
+        if (row < 0 || row >= notificationModel.count) return -1;
+        if (!rowData(row, "isInGroup", NotificationManager.Notifications.IsInGroupRole))
+            return rowData(row, "isGroup", NotificationManager.Notifications.IsGroupRole) ? row : -1;
+        if (typeof notificationModel.groupIndex === "function") {
+            const gIdx = notificationModel.groupIndex(notificationModel.index(row, 0));
+            if (gIdx && gIdx.valid && gIdx.row >= 0)
+                return gIdx.row;
+        }
+        for (let r = row - 1; r >= 0; --r) {
+            if (!rowData(r, "isInGroup", NotificationManager.Notifications.IsInGroupRole))
+                return rowData(r, "isGroup", NotificationManager.Notifications.IsGroupRole) ? r : -1;
+        }
+        return -1;
+    }
+
+    function toggleGroupExpanded(groupRow) {
+        if (groupRow < 0 || groupRow >= notificationModel.count) return;
+        const current = !!rowData(groupRow, "isGroupExpanded", NotificationManager.Notifications.IsGroupExpandedRole);
+        if (typeof notificationModel.setProperty === "function") {
+            notificationModel.setProperty(groupRow, "isGroupExpanded", !current);
+        } else if (typeof notificationModel.setData === "function") {
+            notificationModel.setData(notificationModel.index(groupRow, 0),
+                !current, NotificationManager.Notifications.IsGroupExpandedRole);
+        }
+        history.modelRevision++;
+    }
+
+    function closeRowOrGroup(row) {
+        if (row < 0 || row >= notificationModel.count) return;
+        if (typeof notificationModel.close === "function") {
+            notificationModel.close(notificationModel.index(row, 0));
+        } else if (typeof notificationModel.remove === "function") {
+            notificationModel.remove(row);
+        }
+    }
+
     readonly property bool hasClearable: {
         const revision = modelRevision;
+        void revision;
         for (let row = 0; row < notificationModel.count; ++row) {
-            if (typeof notificationModel.get === "function") {
-                if (notificationModel.get(row).closable) return true;
-            } else if (notificationModel.data(notificationModel.index(row, 0), NotificationManager.Notifications.ClosableRole)) {
+            if (rowData(row, "closable", NotificationManager.Notifications.ClosableRole))
                 return true;
-            }
         }
         return false;
     }
+
     Connections {
         target: history.notificationModel
         ignoreUnknownSignals: true
         function onDataChanged() { history.modelRevision++; }
         function onModelReset() { history.modelRevision++; }
+        function onRowsInserted() { history.modelRevision++; }
+        function onRowsRemoved() { history.modelRevision++; }
         function onRowsMoved() { history.modelRevision++; }
         function onLayoutChanged() { history.modelRevision++; }
     }
 
     Win11Palette { id: palette }
+    readonly property alias themePalette: palette
 
     required property var notificationModel
     required property var settings
 
-    // Respect automatic/application-driven DND; this button only controls the
-    // user's manual setting; the notification center is its single entry.
+    NotificationActionMenu {
+        id: actionMenu
+        settings: history.settings
+        onMenuOpenChanged: {
+            if (!menuOpen)
+                history.contextMenuTargetRow = -1;
+        }
+        onSenderDisabled: {
+            const targetRow = history.contextMenuTargetRow;
+            if (targetRow >= 0 && targetRow < history.notificationModel.count) {
+                const gRow = history.parentGroupRow(targetRow);
+                history.closeRowOrGroup(gRow >= 0 ? gRow : targetRow);
+            }
+        }
+    }
+
     readonly property bool manualDnd: {
         const until = settings.notificationsInhibitedUntil;
         return !!until && !isNaN(until.getTime()) && until.getTime() > history.currentTime.getTime();
     }
+
     function toggleDnd() {
         if (manualDnd) {
             settings.notificationsInhibitedUntil = undefined;
@@ -100,10 +162,13 @@ ColumnLayout {
     }
 
     function clearAll() {
-        // Take persistent indexes before closing anything: group rows can
-        // disappear or move as their children are removed. Close a group only
-        // once, including hidden children. KDE still checks each child's
-        // closable state, so clearing history never cancels running jobs.
+        if (typeof notificationModel.makePersistentModelIndex !== "function") {
+            for (let row = notificationModel.count - 1; row >= 0; --row) {
+                if (rowData(row, "closable", NotificationManager.Notifications.ClosableRole))
+                    closeRowOrGroup(row);
+            }
+            return;
+        }
         const targets = [];
         for (let row = notificationModel.count - 1; row >= 0; --row) {
             const idx = notificationModel.index(row, 0);
@@ -119,30 +184,74 @@ ColumnLayout {
         }
     }
 
+    component QuietIconButton: Rectangle {
+        id: qbtn
+        property string glyph: "close"
+        property string tooltipText: ""
+        property int glyphSize: 12
+        signal clicked()
+
+        implicitWidth: 24
+        implicitHeight: 24
+        radius: ControlMetrics.controlCornerRadius
+        color: btnTap.pressed ? history.themePalette.pressed
+            : (btnHover.hovered || activeFocus ? history.themePalette.hover : "transparent")
+        activeFocusOnTab: visible && opacity > 0
+        Accessible.role: Accessible.Button
+        Accessible.name: tooltipText
+        Accessible.onPressAction: qbtn.clicked()
+        Keys.onReturnPressed: qbtn.clicked()
+        Keys.onEnterPressed: qbtn.clicked()
+        Keys.onSpacePressed: qbtn.clicked()
+
+        HoverHandler { id: btnHover }
+        TapHandler {
+            id: btnTap
+            acceptedButtons: Qt.LeftButton
+            gesturePolicy: TapHandler.ReleaseWithinBounds
+            onTapped: qbtn.clicked()
+        }
+
+        NotificationFluentIcon {
+            anchors.centerIn: parent
+            width: qbtn.glyphSize
+            height: qbtn.glyphSize
+            glyph: qbtn.glyph
+            color: history.themePalette.textSecondary
+        }
+
+        PlasmaComponents.ToolTip {
+            text: qbtn.tooltipText
+            visible: btnHover.hovered && qbtn.tooltipText.length > 0 && qbtn.opacity > 0.5
+        }
+    }
+
     RowLayout {
         id: historyHeader
         Layout.fillWidth: true
         Layout.preferredHeight: history.headerHeight
         Layout.minimumHeight: Layout.preferredHeight
         Layout.maximumHeight: Layout.preferredHeight
-        spacing: Kirigami.Units.smallSpacing
+        spacing: 6
 
         PlasmaComponents.Label {
             Layout.fillWidth: true
             text: i18n("Notifications")
             font.pixelSize: 14
-            font.weight: Font.Medium
+            font.weight: Font.DemiBold
             color: palette.text
             elide: Text.ElideRight
         }
 
         FlyoutButton {
             id: dndToggle
+            objectName: "wmDndToggleButton"
             Layout.preferredWidth: textFallback ? Math.min(84, implicitWidth) : ClockMetrics.flyoutButtonExtent
+            Layout.preferredHeight: ClockMetrics.flyoutButtonExtent
             missingIconText: i18n("DND")
             text: history.effectiveDnd && !history.manualDnd
                 ? i18n("Do not disturb is active due to a rule or application")
-                : i18n("Manual do not disturb")
+                : i18n("Do not disturb")
             nativeIconName: "notification-disabled-symbolic"
             attentionActive: history.effectiveDnd
             enabled: history.notificationsAvailable
@@ -174,7 +283,7 @@ ColumnLayout {
             id: dndTitle
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 24
+            height: 22
             spacing: 6
             Item {
                 Layout.preferredWidth: 16
@@ -192,7 +301,7 @@ ColumnLayout {
             PlasmaComponents.Label {
                 Layout.fillWidth: true
                 text: i18n("Do not disturb is on")
-                font.pixelSize: 14
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
                 color: palette.text
                 elide: Text.ElideRight
@@ -202,26 +311,26 @@ ColumnLayout {
         PlasmaComponents.Label {
             id: dndMessage
             anchors.top: dndTitle.bottom
-            anchors.topMargin: 6
+            anchors.topMargin: 4
             anchors.left: parent.left
             anchors.right: parent.right
-            text: i18n("Only notifications allowed by your priority settings appear as banners.")
+            text: i18n("Based on your do not disturb settings, you'll only see banners for alarms.")
             textFormat: Text.PlainText
             color: palette.textSecondary
-            font.pixelSize: 13
+            font.pixelSize: 12
             wrapMode: Text.WordWrap
         }
 
         PlasmaComponents.Label {
             objectName: "wmNotificationSettingsLink"
             anchors.top: dndMessage.bottom
-            anchors.topMargin: 8
+            anchors.topMargin: 6
             anchors.left: parent.left
             text: i18n("Notification settings")
             textFormat: Text.PlainText
             color: palette.accentLink
-            font.pixelSize: 13
-            font.underline: true
+            font.pixelSize: 12
+            font.underline: linkHover.hovered
             activeFocusOnTab: true
             Accessible.role: Accessible.Link
             Accessible.name: text
@@ -230,7 +339,7 @@ ColumnLayout {
             Keys.onEnterPressed: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
             Keys.onSpacePressed: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
             TapHandler { onTapped: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications") }
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            HoverHandler { id: linkHover; cursorShape: Qt.PointingHandCursor }
         }
     }
 
@@ -258,7 +367,7 @@ ColumnLayout {
         visible: count > 0
         interactive: contentHeight > height
         model: notificationModel
-        spacing: 8
+        spacing: 6
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         HoverHandler { id: listHover }
@@ -286,14 +395,85 @@ ColumnLayout {
             readonly property bool runningJob: isJob && model.jobState !== NotificationManager.Notifications.JobStateStopped
             readonly property var notificationId: model.id
             property bool bodyExpanded: false
+            property real swipeOffset: 0
+            property bool swipingOut: false
+
+            readonly property int groupRow: history.parentGroupRow(index)
+            readonly property int groupTotalCount: {
+                const rev = history.modelRevision;
+                void rev;
+                if (isGroup)
+                    return Number(model.groupChildrenCount) || 0;
+                if (groupRow >= 0)
+                    return Number(history.rowData(groupRow, "groupChildrenCount", NotificationManager.Notifications.GroupChildrenCountRole)) || 0;
+                return 0;
+            }
+            readonly property int groupExpandedCount: {
+                const rev = history.modelRevision;
+                void rev;
+                if (isGroup)
+                    return Number(model.expandedGroupChildrenCount) || 1;
+                if (groupRow >= 0)
+                    return Number(history.rowData(groupRow, "expandedGroupChildrenCount", NotificationManager.Notifications.ExpandedGroupChildrenCountRole)) || 1;
+                return 1;
+            }
+            readonly property bool groupExpanded: {
+                const rev = history.modelRevision;
+                void rev;
+                if (isGroup)
+                    return !!model.isGroupExpanded;
+                if (groupRow >= 0)
+                    return !!history.rowData(groupRow, "isGroupExpanded", NotificationManager.Notifications.IsGroupExpandedRole);
+                return false;
+            }
+            readonly property int hiddenGroupCount: Math.max(0, groupTotalCount - groupExpandedCount)
+            readonly property bool showExpandGroupPill: inGroup && !groupExpanded && hiddenGroupCount > 0 && index === groupRow + 1
+            readonly property bool showCollapseGroupPill: inGroup && groupExpanded && groupTotalCount > 1 && index === groupRow + groupExpandedCount
+            readonly property bool bodyExpandable: !isGroup && (summaryLabel.truncated || bodyLabel.truncated || bodyExpanded)
+            readonly property bool canExpandOrCollapse: (groupTotalCount > 1) || bodyExpandable
+            readonly property bool currentlyExpanded: groupTotalCount > 1 ? groupExpanded : bodyExpanded
+            readonly property bool menuOpenForThis: actionMenu.menuOpen && history.contextMenuTargetRow === index
+
+            readonly property string senderDisplayName: history.displaySenderName(model.applicationName, model.applicationIconName)
+            readonly property bool hasLeadingVisual: {
+                if (isGroup) return false;
+                if (model.image) return true;
+                const ic = String(model.iconName || "").trim();
+                const appIc = String(model.applicationIconName || "").trim();
+                return ic.length > 0 && ic !== appIc && !history.isSystemDaemon(model.applicationName, ic) && leadingNotificationIcon.valid;
+            }
+
             onNotificationIdChanged: {
                 if (replyInput) replyInput.clear();
                 bodyExpanded = false;
+                swipeOffset = 0;
+                swipingOut = false;
             }
-            // Fixed gutter: content height must not control delegate width.
-            width: Math.max(1, list.width - 12)
+
+            width: Math.max(1, list.width - (list.contentHeight > list.height ? 10 : 2))
             implicitHeight: content.implicitHeight
             height: implicitHeight
+
+            function openContextMenu(anchorItem, lx, ly) {
+                history.contextMenuTargetRow = card.index;
+                const connToggle = () => {
+                    actionMenu.toggleExpandRequested.disconnect(connToggle);
+                    if (card.groupTotalCount > 1 && card.groupRow >= 0)
+                        history.toggleGroupExpanded(card.groupRow);
+                    else if (card.bodyExpandable)
+                        card.bodyExpanded = !card.bodyExpanded;
+                };
+                actionMenu.toggleExpandRequested.connect(connToggle);
+                actionMenu.openFor(anchorItem, lx, ly, {
+                    senderName: card.senderDisplayName,
+                    desktopEntry: card.model.desktopEntry || "",
+                    notifyRcName: card.model.notifyRcName || "",
+                    canDisableSender: !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
+                        && (String(card.model.desktopEntry || "").length > 0 || String(card.model.notifyRcName || "").length > 0),
+                    canToggleExpand: card.canExpandOrCollapse,
+                    isExpanded: card.currentlyExpanded
+                });
+            }
 
             function submitReply() {
                 const text = replyInput.text;
@@ -316,119 +496,182 @@ ColumnLayout {
                     notificationModel.invokeAction(idx, name, behavior);
             }
 
+            NumberAnimation {
+                id: snapBackAnim
+                target: card
+                property: "swipeOffset"
+                to: 0
+                duration: 180
+                easing.type: Easing.OutCubic
+            }
+
+            NumberAnimation {
+                id: swipeDismissAnim
+                target: card
+                property: "swipeOffset"
+                duration: 140
+                easing.type: Easing.OutQuad
+                onFinished: {
+                    if (card.swipingOut) {
+                        card.swipingOut = false;
+                        history.closeRowOrGroup(card.index);
+                    }
+                }
+            }
+
+            DragHandler {
+                id: swipeDrag
+                enabled: !!card.model.closable && !card.runningJob
+                target: null
+                xAxis.enabled: true
+                yAxis.enabled: false
+                dragThreshold: 10
+                onActiveTranslationChanged: {
+                    if (active) {
+                        snapBackAnim.stop();
+                        card.swipeOffset = activeTranslation.x;
+                    }
+                }
+                onActiveChanged: {
+                    if (!active && !card.swipingOut) {
+                        const threshold = Math.max(72, card.width * 0.28);
+                        if (Math.abs(card.swipeOffset) >= threshold) {
+                            card.swipingOut = true;
+                            swipeDismissAnim.to = card.swipeOffset >= 0 ? card.width : -card.width;
+                            swipeDismissAnim.restart();
+                        } else {
+                            snapBackAnim.restart();
+                        }
+                    }
+                }
+            }
+
             ColumnLayout {
                 id: content
-                anchors.left: parent.left
-                anchors.right: parent.right
+                x: card.swipeOffset
+                width: parent.width
                 anchors.top: parent.top
                 spacing: 4
+                opacity: Math.max(0.08, 1.0 - Math.abs(card.swipeOffset) / Math.max(120, card.width * 0.85))
 
-                RowLayout {
+                // 26H2 Group Header: [16x16 App Icon] App Name ... [hover-only ×]
+                Item {
+                    id: groupHeaderContainer
                     objectName: "wmNotificationGroupHeader"
                     Layout.fillWidth: true
                     Layout.minimumHeight: ClockMetrics.groupHeaderMinHeight
+                    Layout.preferredHeight: ClockMetrics.groupHeaderMinHeight
                     visible: !card.inGroup
-                    Layout.leftMargin: 4
-                    Layout.rightMargin: 4
-                    spacing: 6
 
-                    Kirigami.Icon {
-                        id: requestedAppIcon
-                        visible: false
-                        width: ClockMetrics.appLogoIconSize
-                        height: ClockMetrics.appLogoIconSize
-                        source: !card.inGroup && !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
-                            ? String(card.model.applicationIconName || "") : ""
-                        fallback: ""
+                    HoverHandler { id: groupHover }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: eventPoint => {
+                            const p = eventPoint.position;
+                            card.openContextMenu(groupHeaderContainer, p.x, p.y);
+                        }
                     }
-                    Kirigami.Icon {
-                        id: systemFallbackAppIcon
-                        visible: false
-                        width: ClockMetrics.appLogoIconSize
-                        height: ClockMetrics.appLogoIconSize
-                        source: "preferences-system"
-                        fallback: ""
-                    }
-                    Kirigami.Icon {
-                        id: appLogoIcon
-                        objectName: "wmNotificationAppIcon"
-                        Layout.preferredWidth: ClockMetrics.appLogoIconSize
-                        Layout.preferredHeight: Layout.preferredWidth
-                        readonly property bool useRequested: String(requestedAppIcon.source).length > 0 && requestedAppIcon.valid
-                        readonly property bool useSystemThemeIcon: !useRequested && systemFallbackAppIcon.valid
-                        readonly property string nativeFallbackSource: dndToggle.resolveNativeIcon("settings-symbolic")
-                            || dndToggle.resolveNativeIcon("notifications-symbolic")
-                        source: useRequested ? requestedAppIcon.source
-                            : (useSystemThemeIcon ? "preferences-system" : nativeFallbackSource)
-                        fallback: ""
-                        visible: !card.inGroup && String(source).length > 0 && valid
-                        roundToIconSize: false
-                        isMask: !useRequested && !useSystemThemeIcon
-                        color: palette.text
-                    }
-                    PlasmaComponents.Label {
-                        Layout.fillWidth: true
-                        text: card.inGroup ? "" : history.displaySenderName(card.model.applicationName, card.model.applicationIconName)
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: palette.text
-                        font.pixelSize: 12
-                    }
-                    PlasmaComponents.Label {
-                        visible: card.isGroup
-                        text: i18np("%1 notification", "%1 notifications", card.model.groupChildrenCount || 0)
-                        color: palette.textSecondary
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                        Layout.maximumWidth: 96
-                    }
-                    FlyoutButton {
-                        Layout.preferredWidth: textFallback ? Math.min(72, implicitWidth) : ClockMetrics.compactActionButtonExtent
-                        Layout.preferredHeight: ClockMetrics.compactActionButtonExtent
-                        missingIconText: card.model.isGroupExpanded ? i18n("Less") : i18n("More")
-                        quiet: true
-                        visible: card.isGroup
-                        text: card.model.isGroupExpanded ? i18n("Show fewer") : i18n("Show more")
-                        nativeIconName: card.model.isGroupExpanded ? "go-up" : "go-down"
-                        display: PlasmaComponents.AbstractButton.IconOnly
-                        onClicked: notificationModel.setData(notificationModel.index(card.index, 0),
-                            !card.model.isGroupExpanded, NotificationManager.Notifications.IsGroupExpandedRole)
-                        PlasmaComponents.ToolTip { text: parent.text }
-                    }
-                    FlyoutButton {
-                        Layout.preferredWidth: textFallback ? Math.min(72, implicitWidth) : ClockMetrics.compactActionButtonExtent
-                        Layout.preferredHeight: ClockMetrics.compactActionButtonExtent
-                        missingIconText: i18n("Close")
-                        quiet: true
-                        text: card.isGroup ? i18n("Dismiss group") : i18n("Dismiss notification")
-                        nativeIconName: "window-close"
-                        display: PlasmaComponents.AbstractButton.IconOnly
-                        visible: card.model.closable
-                        onClicked: notificationModel.close(notificationModel.index(card.index, 0))
-                        PlasmaComponents.ToolTip { text: parent.text }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 4
+                        anchors.rightMargin: 2
+                        spacing: 8
+
+                        Kirigami.Icon {
+                            id: requestedAppIcon
+                            visible: false
+                            width: ClockMetrics.appLogoIconSize
+                            height: ClockMetrics.appLogoIconSize
+                            source: !card.inGroup && !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
+                                ? String(card.model.applicationIconName || "") : ""
+                            fallback: ""
+                        }
+                        Kirigami.Icon {
+                            id: systemFallbackAppIcon
+                            visible: false
+                            width: ClockMetrics.appLogoIconSize
+                            height: ClockMetrics.appLogoIconSize
+                            source: "preferences-system"
+                            fallback: ""
+                        }
+                        Kirigami.Icon {
+                            id: appLogoIcon
+                            objectName: "wmNotificationAppIcon"
+                            Layout.preferredWidth: ClockMetrics.appLogoIconSize
+                            Layout.preferredHeight: ClockMetrics.appLogoIconSize
+                            readonly property bool useRequested: String(requestedAppIcon.source).length > 0 && requestedAppIcon.valid
+                            readonly property bool useSystemThemeIcon: !useRequested && systemFallbackAppIcon.valid
+                            readonly property string nativeFallbackSource: dndToggle.resolveNativeIcon("settings-symbolic")
+                                || dndToggle.resolveNativeIcon("notifications-symbolic")
+                            source: useRequested ? requestedAppIcon.source
+                                : (useSystemThemeIcon ? "preferences-system" : nativeFallbackSource)
+                            fallback: ""
+                            visible: !card.inGroup && String(source).length > 0 && valid
+                            roundToIconSize: false
+                            isMask: !useRequested && !useSystemThemeIcon
+                            color: palette.text
+                        }
+
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: card.inGroup ? "" : card.senderDisplayName
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                            color: palette.text
+                            font.pixelSize: 12
+                        }
+
+                        QuietIconButton {
+                            id: groupCloseBtn
+                            objectName: "wmNotificationGroupClose"
+                            glyph: "close"
+                            glyphSize: 11
+                            tooltipText: i18n("Clear all notifications from %1", card.senderDisplayName)
+                            visible: !!card.model.closable
+                            opacity: (groupHover.hovered || (!card.isGroup && cardHover.hovered) || activeFocus || card.menuOpenForThis) ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 100 } }
+                            onClicked: history.closeRowOrGroup(card.index)
+                        }
                     }
                 }
 
+                // 26H2 Notification Card Surface
                 Rectangle {
+                    id: cardSurface
+                    objectName: "wmNotificationCard"
                     Layout.fillWidth: true
                     visible: !card.isGroup
-                    implicitHeight: messageContent.implicitHeight + 20
+                    implicitHeight: messageContent.implicitHeight + 24
                     radius: ControlMetrics.cardSurfaceRadius
-                    color: palette.cardTint
+                    color: palette.isDark ? Qt.rgba(1, 1, 1, cardHover.hovered ? 0.065 : 0.048)
+                                          : Qt.rgba(1, 1, 1, cardHover.hovered ? 0.85 : 0.72)
                     border.width: ClockMetrics.flyoutCardBorderWidth
-                    border.color: Qt.rgba(palette.text.r, palette.text.g, palette.text.b, 0.08)
+                    border.color: palette.isDark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.06)
+
+                    HoverHandler { id: cardHover }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: eventPoint => {
+                            const p = eventPoint.position;
+                            card.openContextMenu(cardSurface, p.x, p.y);
+                        }
+                    }
 
                     ColumnLayout {
                         id: messageContent
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.margins: 10
-                        spacing: 4
+                        anchors.margins: 12
+                        spacing: 6
 
+                        // Top Row: Timestamp + optional chevron on left; hover-only [...] and [×] on right
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.minimumHeight: 20
                             spacing: 4
+
                             PlasmaComponents.Label {
                                 text: {
                                     const updated = card.model.updated;
@@ -443,59 +686,143 @@ ColumnLayout {
                                 font.pixelSize: 11
                             }
 
-                            FlyoutButton {
-                                Layout.preferredWidth: textFallback ? Math.min(72, implicitWidth) : 20
-                                Layout.preferredHeight: 20
-                                missingIconText: card.bodyExpanded ? i18n("Less") : i18n("More")
-                                quiet: true
-                                visible: !card.isGroup && (summaryLabel.truncated || bodyLabel.truncated || card.bodyExpanded)
-                                text: card.bodyExpanded ? i18n("Show fewer") : i18n("Show more")
-                                nativeIconName: card.bodyExpanded ? "go-up-symbolic" : "go-down-symbolic"
-                                display: PlasmaComponents.AbstractButton.IconOnly
+                            QuietIconButton {
+                                id: expandBodyBtn
+                                objectName: "wmNotificationExpandButton"
+                                implicitWidth: 20
+                                implicitHeight: 20
+                                glyph: card.bodyExpanded ? "chevron-up" : "chevron-down"
+                                glyphSize: 10
+                                visible: card.bodyExpandable
+                                tooltipText: card.bodyExpanded ? i18n("Collapse notification") : i18n("Expand notification")
                                 onClicked: card.bodyExpanded = !card.bodyExpanded
                             }
 
                             Item { Layout.fillWidth: true }
 
-                            FlyoutButton {
-                                Layout.preferredWidth: textFallback ? Math.min(72, implicitWidth) : 20
-                                Layout.preferredHeight: 20
-                                missingIconText: i18n("Close")
-                                quiet: true
-                                visible: card.inGroup && card.model.closable
-                                text: i18n("Dismiss notification")
-                                nativeIconName: "window-close"
-                                display: PlasmaComponents.AbstractButton.IconOnly
-                                onClicked: history.notificationModel.close(history.notificationModel.index(card.index, 0))
+                            QuietIconButton {
+                                id: moreOptionsBtn
+                                objectName: !card.isGroup ? "wmNotificationMoreButton" : ""
+                                implicitWidth: 24
+                                implicitHeight: 22
+                                glyph: "more"
+                                glyphSize: 13
+                                tooltipText: i18n("More options")
+                                opacity: (cardHover.hovered || card.menuOpenForThis || activeFocus || cardCloseBtn.activeFocus) ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 100 } }
+                                onClicked: card.openContextMenu(moreOptionsBtn, 0, moreOptionsBtn.height + 4)
+                            }
+
+                            QuietIconButton {
+                                id: cardCloseBtn
+                                objectName: !card.isGroup ? "wmNotificationDismissButton" : ""
+                                implicitWidth: 24
+                                implicitHeight: 22
+                                glyph: "close"
+                                glyphSize: 10
+                                visible: !!card.model.closable
+                                tooltipText: i18n("Dismiss notification")
+                                opacity: (cardHover.hovered || card.menuOpenForThis || activeFocus || moreOptionsBtn.activeFocus) ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 100 } }
+                                onClicked: history.closeRowOrGroup(card.index)
                             }
                         }
 
-                        PlasmaComponents.Label {
-                            id: summaryLabel
+                        // Main Content Row: Optional 48x48 leading image + [Summary + Body]
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: card.model.summary || ""
-                            textFormat: Text.PlainText
-                            font.weight: Font.Medium
-                            font.pixelSize: 13
-                            color: palette.text
-                            wrapMode: Text.Wrap
-                            maximumLineCount: card.bodyExpanded ? 4 : 2
-                            elide: Text.ElideRight
-                            visible: !card.isGroup && text.length > 0
+                            spacing: 12
+
+                            Kirigami.Icon {
+                                id: leadingNotificationIcon
+                                visible: card.hasLeadingVisual
+                                Layout.preferredWidth: 48
+                                Layout.preferredHeight: 48
+                                Layout.alignment: Qt.AlignTop
+                                source: card.model.image ? card.model.image : String(card.model.iconName || "")
+                                fallback: ""
+                                roundToIconSize: false
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                TapHandler {
+                                    enabled: !!card.model.hasDefaultAction && !card.isJob && !card.model.expired
+                                    acceptedButtons: Qt.LeftButton
+                                    onTapped: card.invoke("default")
+                                }
+
+                                PlasmaComponents.Label {
+                                    id: summaryLabel
+                                    Layout.fillWidth: true
+                                    text: card.model.summary || ""
+                                    textFormat: Text.PlainText
+                                    font.weight: Font.DemiBold
+                                    font.pixelSize: 13
+                                    color: palette.text
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: card.bodyExpanded ? 6 : 2
+                                    elide: Text.ElideRight
+                                    visible: !card.isGroup && text.length > 0
+                                }
+
+                                PlasmaComponents.Label {
+                                    id: bodyLabel
+                                    Layout.fillWidth: true
+                                    text: card.model.body || ""
+                                    textFormat: Text.StyledText
+                                    onLinkActivated: link => Qt.openUrlExternally(link)
+                                    color: palette.textSecondary
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: card.bodyExpanded ? 12 : 2
+                                    elide: Text.ElideRight
+                                    visible: !card.isGroup && text.length > 0
+                                }
+                            }
                         }
 
-                        PlasmaComponents.Label {
-                            id: bodyLabel
-                            Layout.fillWidth: true
-                            text: card.model.body || ""
-                            textFormat: Text.StyledText
-                            onLinkActivated: link => Qt.openUrlExternally(link)
-                            color: palette.text
-                            font.pixelSize: 12
-                            wrapMode: Text.Wrap
-                            maximumLineCount: card.bodyExpanded ? 10 : 2
-                            elide: Text.ElideRight
-                            visible: !card.isGroup && text.length > 0
+                        // 26H2 "+N notifications" / "Show less" pill inside the card bottom-left
+                        Rectangle {
+                            id: groupCountPill
+                            objectName: (card.showExpandGroupPill || card.showCollapseGroupPill) ? "wmNotificationGroupCountPill" : ""
+                            visible: card.showExpandGroupPill || card.showCollapseGroupPill
+                            Layout.topMargin: 4
+                            Layout.preferredWidth: Math.ceil(pillLabel.implicitWidth + 20)
+                            Layout.preferredHeight: 24
+                            radius: ControlMetrics.controlCornerRadius
+                            color: pillTap.pressed ? palette.pressed
+                                : (pillHover.hovered || activeFocus ? palette.hover
+                                    : (palette.isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.04)))
+                            border.width: 1
+                            border.color: palette.isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
+                            activeFocusOnTab: visible
+                            Accessible.role: Accessible.Button
+                            Accessible.name: pillLabel.text
+                            Accessible.onPressAction: if (card.groupRow >= 0) history.toggleGroupExpanded(card.groupRow)
+                            Keys.onReturnPressed: if (card.groupRow >= 0) history.toggleGroupExpanded(card.groupRow)
+                            Keys.onEnterPressed: if (card.groupRow >= 0) history.toggleGroupExpanded(card.groupRow)
+                            Keys.onSpacePressed: if (card.groupRow >= 0) history.toggleGroupExpanded(card.groupRow)
+
+                            HoverHandler { id: pillHover }
+                            TapHandler {
+                                id: pillTap
+                                acceptedButtons: Qt.LeftButton
+                                onTapped: if (card.groupRow >= 0) history.toggleGroupExpanded(card.groupRow)
+                            }
+
+                            PlasmaComponents.Label {
+                                id: pillLabel
+                                anchors.centerIn: parent
+                                text: card.showExpandGroupPill
+                                    ? i18np("+%1 notification", "+%1 notifications", card.hiddenGroupCount)
+                                    : i18n("Show less")
+                                textFormat: Text.PlainText
+                                font.pixelSize: 12
+                                color: palette.text
+                            }
                         }
 
                         RowLayout {
