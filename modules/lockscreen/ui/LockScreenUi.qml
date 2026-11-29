@@ -327,8 +327,8 @@ Item {
             id: statusIcons
             anchors.bottom: parent.bottom
             anchors.right: parent.right
-            anchors.margins: Kirigami.Units.largeSpacing
-            spacing: Kirigami.Units.mediumSpacing
+            anchors.margins: LockMetrics.footerMargin
+            spacing: LockMetrics.footerSpacing
             visible: !lockScreenRoot.loginUiActive
 
             // Only the live network indicator on the idle lock view.

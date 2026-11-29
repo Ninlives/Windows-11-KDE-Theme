@@ -28,6 +28,7 @@
   <rect id="shadow-top" x="@SR@" y="84" width="48" height="12" fill="url(#shade-top)"/>
   <rect id="shadow-bottom" x="@SR@" y="@SB@" width="48" height="12" fill="url(#shade-bottom)"/>
   <rect id="shadow-left" x="0" y="@SA@" width="12" height="48" fill="url(#shade-left)"/>
+  <rect id="shadow-center" x="@SR@" y="@SA@" width="48" height="48" fill="none"/>
   <rect id="shadow-right" x="@SX@" y="@SA@" width="12" height="48" fill="url(#shade-right)"/>
   <g id="shadow-topleft" transform="translate(0 84)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
   <g id="shadow-topright" transform="translate(@SEND@ 84) scale(-1 1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>

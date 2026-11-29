@@ -528,7 +528,7 @@ class WindowMaterialTests(unittest.TestCase):
                 ("ForegroundLink=" + rgb(shade) + "\n").encode()))
             self.assertEqual(scheme["Colors:Window"]["DecorationFocus"], rgb(shade))
             self.assertEqual(scheme["Colors:Selection"]["ForegroundNormal"],
-                             rgb(sync["contrast_ink"](shade)))
+                             rgb(sync["contrast_ink"](shade) if mode == "light" else fixed[mode]["highlight_text"]))
             self.assertEqual(scheme["Colors:Window"]["BackgroundNormal"], rgb(fixed[mode]["window"]))
             self.assertEqual(scheme["Colors:Button"]["ForegroundActive"],
                              rgb(shade if mode == "light" else fixed[mode]["button_active_text"]))

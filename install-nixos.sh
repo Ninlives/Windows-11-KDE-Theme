@@ -54,8 +54,8 @@ if [ "$action" = transparency ]; then
 fi
 variant=dark
 clean=0
-with_konsole=auto
-with_dolphin=auto
+with_konsole=0
+with_dolphin=0
 for arg in "$@"; do
     case "$arg" in
         --light) variant=light ;;
@@ -69,33 +69,9 @@ for arg in "$@"; do
         --full) with_konsole=1; with_dolphin=1 ;;
     esac
 done
-if [ "$with_konsole" = auto ]; then
-    if command -v konsole >/dev/null 2>&1 &&
-       [[ "$(LC_ALL=C konsole --version 2>/dev/null | sed -n 's/^konsole \([0-9][0-9.]*\)$/\1/p')" =~ ^26\.08\.[0-9]+$ ]]; then
-        with_konsole=1
-    else
-        with_konsole=0
-    fi
-fi
-if [ "$with_dolphin" = auto ]; then
-    if command -v dolphin >/dev/null 2>&1 &&
-       [[ "$(LC_ALL=C dolphin --version 2>/dev/null | sed -n 's/^dolphin \([0-9][0-9.]*\)$/\1/p')" =~ ^26\.08\.[0-9]+$ ]]; then
-        with_dolphin=1
-    else
-        with_dolphin=0
-    fi
-fi
 if [ -z "$action" ] || [ "$action" = menu ]; then
     printf 'Windows Modern · NixOS 测试\n1. 首次清洁安装（备份原桌面，重新部署主题）\n2. 增量升级（仅更新变化的组件）\n3. 卸载（恢复原桌面、清理测试文件）\n4. 清洁升级（先卸载旧版，再安装新版并重建任务栏）\n'
-    if [ "$with_konsole" -eq 1 ] && [ "$with_dolphin" -eq 1 ]; then
-        echo "完整测试：包含 Windows Modern 终端插件与 Explorer 文件管理器补丁。"
-    elif [ "$with_konsole" -eq 1 ]; then
-        echo "可选组件：包含 Windows Modern 终端插件（可加 --with-dolphin 或 --full 同时启用 Explorer 补丁）。"
-    elif [ "$with_dolphin" -eq 1 ]; then
-        echo "可选组件：包含 Windows Modern Explorer 补丁（可加 --with-konsole 或 --full 同时启用终端插件）。"
-    else
-        echo "使用 --full（或 --with-konsole / --with-dolphin）启用终端与文件管理器增强；后续升级自动保留。"
-    fi
+    echo "默认保持原版 Dolphin 与原版 Konsole 布局及原生系统监视器。"
     read -r -p '请选择 [1/2/3/4]：' action
 fi
 case "$action" in
@@ -387,9 +363,6 @@ if [ -f "$STATE/original/manifest.json" ]; then
     if [ "$clean" -eq 1 ] ||
        { [ -f "$STATE/runtime/wm-build-token" ] && [ ! -s "$STATE/active-build" ]; } ||
        [ -f "$STATE/pending-uninstall" ] || [ -f "$STATE/before-uninstall/manifest.json" ]; then
-        old_profile="$(readlink -f "$STATE/runtime")"
-        if [ -f "$old_profile/wm-konsole-package" ]; then with_konsole=1; fi
-        if [ -f "$old_profile/wm-dolphin-package" ]; then with_dolphin=1; fi
         echo "正在用原始备份恢复桌面，恢复完成后执行清洁安装。"
         uninstall_current
         action=install
@@ -414,9 +387,6 @@ if [ "$action" = upgrade ]; then
     [ -x "$old_profile/bin/python3" ] || { echo "旧测试运行时缺失，保留备份，停止升级。" >&2; exit 1; }
     echo "增量升级：保留现有任务栏及原始卸载备份。"
     echo "当前运行时：$old_profile"
-    # Once enabled, keep the launcher and package in every subsequent runtime.
-    if [ -f "$old_profile/wm-konsole-package" ]; then with_konsole=1; fi
-    if [ -f "$old_profile/wm-dolphin-package" ]; then with_dolphin=1; fi
 elif [ -f "$STATE/original/manifest.json" ]; then
     echo "已安装测试版，请选择 2 增量升级、3 卸载或 4 清洁升级。" >&2
     exit 1
@@ -775,6 +745,13 @@ fi
 if [ "$with_konsole" -eq 1 ] && [ -x "$PROFILE/bin/windows-modern-konsole" ]; then
     kwriteconfig6 --file kdeglobals --group General --key TerminalApplication "$PROFILE/bin/windows-modern-konsole"
     kwriteconfig6 --file kdeglobals --group General --key TerminalService org.kde.konsole.desktop
+else
+    cur_term_app="$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication)"
+    case "$cur_term_app" in
+        "$STATE/"*|/nix/store/*-windows-modern-konsole*)
+            kwriteconfig6 --file kdeglobals --group General --key TerminalApplication --delete
+            kwriteconfig6 --file kdeglobals --group General --key TerminalService --delete ;;
+    esac
 fi
 kbuildsycoca6 --noincremental >/dev/null
 # The shell popup supplies its bottom/top/side edge slide hint. Preserve
@@ -890,7 +867,11 @@ if [ "$upgrading" -eq 0 ]; then
     bash "$ROOT/scripts/theme/switch-mode.sh" --initialize-accent
 fi
 
-"$PYTHON" "$ROOT/scripts/app-appearance.py" apply
+if [ "$with_konsole" -eq 1 ] || [ "$with_dolphin" -eq 1 ]; then
+    "$PYTHON" "$ROOT/scripts/app-appearance.py" apply
+elif [ -f "$DATA/windows-modern/backup/app-appearance.json" ]; then
+    "$PYTHON" "$ROOT/scripts/app-appearance.py" restore
+fi
 # Refresh after artwork and wallpaper installation; retain local materials.
 if ! bash "$ROOT/scripts/theme/switch-mode.sh" --sync-accent; then
     if [ -n "$(kreadconfig6 --file kdeglobals --group WindowsModernAccent --key Palette)" ]; then
@@ -963,4 +944,4 @@ if [ "$with_dolphin" -eq 1 ]; then
     echo "文件管理器补丁已安装：在开始菜单搜索 Windows Modern Explorer（Windows Modern 文件资源管理器）。"
     echo "原版 Dolphin 保留。"
 fi
-echo "首次安装或增量升级：auto --full。清洁安装或升级：auto --clean --full。卸载恢复：uninstall。"
+echo "首次安装或增量升级：auto。清洁安装或升级（含重建默认任务栏）：auto --clean。卸载恢复：uninstall。"

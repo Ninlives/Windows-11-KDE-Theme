@@ -44,8 +44,17 @@ var menuTranslucencyOpaque      = 2;
 var opacityFull   = 1.0;
 var opacityHidden = 0.0;
 
-// Use the same neutral surfaces as the shell popup frames.
+// Use the same neutral surfaces as the shell popup frames, honoring
+// whether shell/menu translucency is active.
 function isDark(color) { return ColorType.isDark(color); }
-function menuSurface(bg) { return isDark(bg) ? "#EE282828" : "#F2F9F9F9"; }
-function menuBorder(bg) { return ColorType.cardBorder(isDark(bg)); }
+function menuSurface(bg, translucent = true) {
+    if (isDark(bg))
+        return translucent ? "#C42C2C2C" : "#2C2C2C";
+    return translucent ? "#DCF9F9F9" : "#F9F9F9";
+}
+function menuBorder(bg, translucent = true) {
+    if (translucent)
+        return isDark(bg) ? "#26FFFFFF" : "#18000000";
+    return ColorType.cardBorder(isDark(bg));
+}
 

@@ -101,6 +101,12 @@ KCMUtils.SimpleKCM {
         runScript(["--native-accent"], false);
     }
 
+    function applyTransparency(enabled) {
+        const target = enabled ? "on" : "off";
+        if (enabled === transparencyEnabled) return;
+        runScript(["--transparency", target], false);
+    }
+
     Component.onCompleted: refreshStatus()
 
     Plasma5Support.DataSource {
@@ -203,9 +209,13 @@ KCMUtils.SimpleKCM {
                 Kirigami.FormData.label: i18n("Transparency effects:")
                 spacing: Kirigami.Units.smallSpacing
 
-                QQC2.Label {
+                QQC2.Switch {
+                    id: transparencySwitch
+                    objectName: "wmTransparencySwitch"
+                    checked: colorsPage.transparencyEnabled
                     text: colorsPage.transparencyEnabled ? i18n("On") : i18n("Off")
-                    textFormat: Text.PlainText
+                    Accessible.description: i18n("Enable Windows 11 Acrylic and Mica material effects across taskbar, menus and flyouts")
+                    onToggled: colorsPage.applyTransparency(checked)
                 }
                 QQC2.Button {
                     text: i18n("Desktop Effects…")

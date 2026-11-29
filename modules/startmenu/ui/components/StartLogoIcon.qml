@@ -9,9 +9,32 @@ Item {
 
     property bool hovered: false
     property bool menuOpen: false
+    property real animScale: 1.0
+    property real innerPull: 0.0
+    property real activeMix: menuOpen ? 1.0 : 0.0
     property bool pendingRelease: false
     property bool pendingCancel: false
     readonly property bool animationsEnabled: Kirigami.Units.shortDuration > 0
+
+    Behavior on activeMix {
+        enabled: logo.animationsEnabled
+        NumberAnimation {
+            duration: 165
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    function mixColor(a, b, t) {
+        const ca = Qt.color(a);
+        const cb = Qt.color(b);
+        const k = Math.max(0, Math.min(1, t));
+        return Qt.rgba(
+            ca.r + (cb.r - ca.r) * k,
+            ca.g + (cb.g - ca.g) * k,
+            ca.b + (cb.b - ca.b) * k,
+            1.0
+        );
+    }
 
     function stopAll() {
         pendingRelease = false;
@@ -25,20 +48,21 @@ Item {
     function beginPress() {
         stopAll();
         if (!animationsEnabled) {
-            emblemCanvas.scale = 0.84;
+            animScale = 0.78;
+            innerPull = 1.0;
             return;
         }
-        emblemCanvas.scale = 1.0;
         pressAnim.restart();
     }
 
     function releaseWithSpring() {
         if (!animationsEnabled) {
             stopAll();
-            emblemCanvas.scale = 1.0;
+            animScale = 1.0;
+            innerPull = 0.0;
             return;
         }
-        if (pressAnim.running) {
+        if (pressAnim.running && animScale > 0.86) {
             pendingCancel = false;
             pendingRelease = true;
             return;
@@ -50,10 +74,11 @@ Item {
     function cancelPress() {
         if (!animationsEnabled) {
             stopAll();
-            emblemCanvas.scale = 1.0;
+            animScale = 1.0;
+            innerPull = 0.0;
             return;
         }
-        if (pressAnim.running) {
+        if (pressAnim.running && animScale > 0.88) {
             pendingRelease = false;
             pendingCancel = true;
             return;
@@ -65,23 +90,32 @@ Item {
     function triggerKeyPulse() {
         stopAll();
         if (!animationsEnabled) {
-            emblemCanvas.scale = 1.0;
+            animScale = 1.0;
+            innerPull = 0.0;
             return;
         }
-        emblemCanvas.scale = 1.0;
+        animScale = 1.0;
+        innerPull = 0.0;
         keyPulseAnim.restart();
     }
 
-    // ScaleAnimator runs directly on the Qt Quick render thread so Wayland
-    // popup surface mapping never stalls or skips frames during Meta-key open.
-    ScaleAnimator {
+    ParallelAnimation {
         id: pressAnim
-        target: emblemCanvas
-        from: 1.0
-        to: 0.84
-        duration: 85
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.33, 0.0, 0.67, 1.0, 1.0, 1.0]
+        NumberAnimation {
+            target: logo
+            property: "animScale"
+            to: 0.78
+            duration: 85
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
+        }
+        NumberAnimation {
+            target: logo
+            property: "innerPull"
+            to: 1.0
+            duration: 85
+            easing.type: Easing.OutCubic
+        }
         onFinished: {
             if (logo.pendingRelease) {
                 logo.pendingRelease = false;
@@ -95,58 +129,118 @@ Item {
 
     SequentialAnimation {
         id: releaseAnim
-        ScaleAnimator {
-            target: emblemCanvas
-            from: 0.84
-            to: 1.032
-            duration: 135
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.27, 0.33, 0.34, 0.95, 1.0, 1.0]
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "animScale"
+                to: 1.075
+                duration: 140
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.28, 0.27, 0.33, 0.88, 1.0, 1.0]
+            }
+            NumberAnimation {
+                target: logo
+                property: "innerPull"
+                to: -0.35
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
         }
-        ScaleAnimator {
-            target: emblemCanvas
-            from: 1.032
-            to: 1.0
-            duration: 145
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.22, 0.26, 0.31, 0.99, 1.0, 1.0]
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "animScale"
+                to: 1.0
+                duration: 145
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
+            }
+            NumberAnimation {
+                target: logo
+                property: "innerPull"
+                to: 0.0
+                duration: 145
+                easing.type: Easing.OutCubic
+            }
         }
     }
 
-    ScaleAnimator {
+    ParallelAnimation {
         id: cancelAnim
-        target: emblemCanvas
-        from: 0.84
-        to: 1.0
-        duration: 130
-        easing.type: Easing.OutCubic
+        NumberAnimation {
+            target: logo
+            property: "animScale"
+            to: 1.0
+            duration: 135
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: logo
+            property: "innerPull"
+            to: 0.0
+            duration: 135
+            easing.type: Easing.OutCubic
+        }
     }
 
     SequentialAnimation {
         id: keyPulseAnim
-        ScaleAnimator {
-            target: emblemCanvas
-            from: 1.0
-            to: 0.84
-            duration: 75
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.33, 0.0, 0.67, 1.0, 1.0, 1.0]
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "animScale"
+                from: 1.0
+                to: 0.78
+                duration: 75
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
+            }
+            NumberAnimation {
+                target: logo
+                property: "innerPull"
+                from: 0.0
+                to: 1.0
+                duration: 75
+                easing.type: Easing.OutCubic
+            }
         }
-        ScaleAnimator {
-            target: emblemCanvas
-            from: 0.84
-            to: 1.032
-            duration: 135
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.27, 0.33, 0.34, 0.95, 1.0, 1.0]
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "animScale"
+                from: 0.78
+                to: 1.075
+                duration: 140
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.28, 0.27, 0.33, 0.88, 1.0, 1.0]
+            }
+            NumberAnimation {
+                target: logo
+                property: "innerPull"
+                from: 1.0
+                to: -0.35
+                duration: 140
+                easing.type: Easing.OutCubic
+            }
         }
-        ScaleAnimator {
-            target: emblemCanvas
-            from: 1.032
-            to: 1.0
-            duration: 145
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.22, 0.26, 0.31, 0.99, 1.0, 1.0]
+        ParallelAnimation {
+            NumberAnimation {
+                target: logo
+                property: "animScale"
+                from: 1.075
+                to: 1.0
+                duration: 145
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
+            }
+            NumberAnimation {
+                target: logo
+                property: "innerPull"
+                from: -0.35
+                to: 0.0
+                duration: 145
+                easing.type: Easing.OutCubic
+            }
         }
     }
 
@@ -156,18 +250,25 @@ Item {
     readonly property real baseGap: Math.max(1.0, Math.round(2.0 * unit * 2.0) / 2.0)
     readonly property real paneExtent: Math.max(1.0, (Math.min(width, height) - 2.0 * baseInset - baseGap) / 2.0)
     readonly property real outerRadius: Math.max(1.5, 4.0 * unit)
+    readonly property real pullShift: logo.innerPull * 0.65 * unit
+    readonly property real glowMix: Math.min(1.0, logo.activeMix * 0.75 + (logo.hovered ? 0.25 : 0.0))
 
     Item {
         id: emblemCanvas
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height)
         height: width
-        transformOrigin: Item.Center
+        transform: Scale {
+            origin.x: emblemCanvas.width / 2
+            origin.y: emblemCanvas.height / 2
+            xScale: logo.animScale
+            yScale: logo.animScale
+        }
 
-        // Top-left pane (#67CEFC -> #3BAAEB)
+        // Top-left pane (#67CEFC -> #3BAAEB; shifts brighter when active/open)
         Rectangle {
-            x: logo.baseInset
-            y: logo.baseInset
+            x: logo.baseInset + logo.pullShift
+            y: logo.baseInset + logo.pullShift
             width: logo.paneExtent
             height: width
             topLeftRadius: logo.outerRadius
@@ -176,15 +277,15 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#67CEFC" }
-                GradientStop { position: 1.0; color: "#3BAAEB" }
+                GradientStop { position: 0.0; color: logo.mixColor("#67CEFC", "#8BE0FF", logo.glowMix) }
+                GradientStop { position: 1.0; color: logo.mixColor("#3BAAEB", "#55C0FA", logo.glowMix) }
             }
         }
 
         // Top-right pane (#36A5EC -> #2496E0)
         Rectangle {
-            x: emblemCanvas.width - logo.baseInset - width
-            y: logo.baseInset
+            x: emblemCanvas.width - logo.baseInset - width - logo.pullShift
+            y: logo.baseInset + logo.pullShift
             width: logo.paneExtent
             height: width
             topLeftRadius: 0
@@ -193,15 +294,15 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#36A5EC" }
-                GradientStop { position: 1.0; color: "#2496E0" }
+                GradientStop { position: 0.0; color: logo.mixColor("#36A5EC", "#58BEFA", logo.glowMix) }
+                GradientStop { position: 1.0; color: logo.mixColor("#2496E0", "#3CA9F0", logo.glowMix) }
             }
         }
 
         // Bottom-left pane (#1E91E0 -> #1588D9)
         Rectangle {
-            x: logo.baseInset
-            y: emblemCanvas.height - logo.baseInset - height
+            x: logo.baseInset + logo.pullShift
+            y: emblemCanvas.height - logo.baseInset - height - logo.pullShift
             width: logo.paneExtent
             height: width
             topLeftRadius: 0
@@ -210,15 +311,15 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1E91E0" }
-                GradientStop { position: 1.0; color: "#1588D9" }
+                GradientStop { position: 0.0; color: logo.mixColor("#1E91E0", "#3BA6F0", logo.glowMix) }
+                GradientStop { position: 1.0; color: logo.mixColor("#1588D9", "#289AE8", logo.glowMix) }
             }
         }
 
         // Bottom-right pane (#0D83DA -> #057BD3)
         Rectangle {
-            x: emblemCanvas.width - logo.baseInset - width
-            y: emblemCanvas.height - logo.baseInset - height
+            x: emblemCanvas.width - logo.baseInset - width - logo.pullShift
+            y: emblemCanvas.height - logo.baseInset - height - logo.pullShift
             width: logo.paneExtent
             height: width
             topLeftRadius: 0
@@ -227,8 +328,8 @@ Item {
             bottomRightRadius: logo.outerRadius
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#0D83DA" }
-                GradientStop { position: 1.0; color: "#057BD3" }
+                GradientStop { position: 0.0; color: logo.mixColor("#0D83DA", "#2498EC", logo.glowMix) }
+                GradientStop { position: 1.0; color: logo.mixColor("#057BD3", "#158CE2", logo.glowMix) }
             }
         }
     }

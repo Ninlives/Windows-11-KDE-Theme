@@ -232,7 +232,6 @@ Item {
         clip: true
         visible: allAppsPage.categoryMode
         interactive: !allAppsPage.inCategory
-        enabled: !allAppsPage.inCategory
         readonly property int scrollGutter: allAppsPage.scrollbarEdgeOffset > 0 ? 0 : Metrics.contentScrollGutter
         readonly property real contentColumnWidth: Math.max(1, width - scrollGutter)
         readonly property int columns: contentColumnWidth >= 690 ? 4 : contentColumnWidth >= 360 ? 3 : 2
@@ -300,10 +299,10 @@ Item {
                     height: width
                     radius: ControlMetrics.cardSurfaceRadius
                     color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                        Kirigami.Theme.textColor.b, cardHover.hovered
-                            || (card.GridView.isCurrentItem && allAppsListView.activeFocus) ? 0.09 : 0.04)
+                        Kirigami.Theme.textColor.b, (!allAppsPage.inCategory && cardHover.hovered)
+                            || (card.GridView.isCurrentItem && allAppsListView.activeFocus && !allAppsPage.inCategory) ? 0.09 : 0.04)
 
-                    HoverHandler { id: cardHover }
+                    HoverHandler { id: cardHover; enabled: !allAppsPage.inCategory }
 
                     MouseArea {
                         anchors.fill: parent

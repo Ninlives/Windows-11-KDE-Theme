@@ -79,7 +79,7 @@ ContainmentItem {
     readonly property var panelAudioSink: panelAudio.sink
     TextMetrics {
         id: batteryPercentMetrics
-        text: i18n("%1%", 100)
+        text: i18n("%1%", Math.max(0, Math.round(root.panelBatteryPercent)))
         font.family: Kirigami.Theme.defaultFont.family
         font.pixelSize: 12
         font.features: { "tnum": 1 }
@@ -409,9 +409,10 @@ ContainmentItem {
                         readonly property bool batteryCell: loadedItemId === "org.kde.plasma.battery"
                         readonly property int contentLength: batteryCell && !root.vertical
                             ? root.batteryContentWidth : root.coreItemSize
+                        readonly property int panelSystemCellMinLength: root.systemCellLength + (!root.vertical ? 4 : 0)
                         readonly property int baseSystemCellLength: batteryCell && !root.vertical
-                            ? Math.max(root.systemCellLength, TrayMetrics.paddedCoreContentLength(contentLength))
-                            : root.systemCellLength
+                            ? Math.max(panelSystemCellMinLength, TrayMetrics.paddedCoreContentLength(contentLength) + 2)
+                            : panelSystemCellMinLength
                         leadingSystemInset: {
                             const revision = tasksGrid.delegateRevision;
                             const previous = tasksGrid.itemAtIndex(index - 1);
@@ -421,6 +422,10 @@ ContainmentItem {
                         trailingSystemInset: {
                             const revision = tasksGrid.delegateRevision;
                             const next = tasksGrid.itemAtIndex(index + 1);
+                            if (systemGroup && !(!!next && next.systemGroup) && !root.vertical) {
+                                const naturalInset = Math.max(0, (baseSystemCellLength - contentLength) / 2);
+                                return Math.max(0, Math.round(7 - naturalInset));
+                            }
                             return TrayMetrics.systemEdgeInset(systemGroup,
                                 !!next && next.systemGroup, baseSystemCellLength, contentLength);
                         }

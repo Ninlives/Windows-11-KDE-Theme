@@ -25,31 +25,53 @@ Lib.DetailPage {
         onClicked: KCMLauncher.openSystemSettings("kcm_networkmanagement")
     }
 
-    PlasmaNM.Handler { id: handler }
-    PlasmaNM.NetworkStatus { id: netStatus }
-    PlasmaNM.AvailableDevices { id: availableDevices }
-    PlasmaNM.EnabledConnections { id: enabledConnections }
-
     property var sharedModel: null
+    property var sharedProxyModel: null
+    property var sharedHandler: null
+    property var sharedAvailableDevices: null
+    property var sharedEnabledConnections: null
+
+    Loader {
+        id: fallbackHandler
+        active: !page.sharedHandler
+        sourceComponent: PlasmaNM.Handler {}
+    }
+    Loader {
+        id: fallbackAvailableDevices
+        active: !page.sharedAvailableDevices
+        sourceComponent: PlasmaNM.AvailableDevices {}
+    }
+    Loader {
+        id: fallbackEnabledConnections
+        active: !page.sharedEnabledConnections
+        sourceComponent: PlasmaNM.EnabledConnections {}
+    }
     Loader {
         id: fallbackNetworkModel
-        active: !page.sharedModel
+        active: !page.sharedProxyModel && !page.sharedModel
         sourceComponent: PlasmaNM.NetworkModel {}
     }
-
-    PlasmaNM.AppletProxyModel {
-        id: appletProxyModel
-        sourceModel: page.sharedModel ? page.sharedModel : fallbackNetworkModel.item
+    Loader {
+        id: fallbackAppletProxyModel
+        active: !page.sharedProxyModel
+        sourceComponent: PlasmaNM.AppletProxyModel {
+            sourceModel: page.sharedModel ? page.sharedModel : fallbackNetworkModel.item
+        }
     }
 
-    readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable
+    readonly property var handler: page.sharedHandler ? page.sharedHandler : fallbackHandler.item
+    readonly property var availableDevices: page.sharedAvailableDevices ? page.sharedAvailableDevices : fallbackAvailableDevices.item
+    readonly property var enabledConnections: page.sharedEnabledConnections ? page.sharedEnabledConnections : fallbackEnabledConnections.item
+    readonly property var networkListModel: page.sharedProxyModel ? page.sharedProxyModel : fallbackAppletProxyModel.item
+
+    readonly property bool wifiAvailable: !!availableDevices && availableDevices.wirelessDeviceAvailable
     readonly property bool wifiAdministrativelyEnabled: wifiAvailable
-        && enabledConnections.wirelessHwEnabled && !PlasmaNM.Configuration.airplaneModeEnabled
-    readonly property bool wifiOn: wifiAvailable && enabledConnections.wirelessHwEnabled
+        && !!enabledConnections && enabledConnections.wirelessHwEnabled && !PlasmaNM.Configuration.airplaneModeEnabled
+    readonly property bool wifiOn: wifiAvailable && !!enabledConnections && enabledConnections.wirelessHwEnabled
         && enabledConnections.wirelessEnabled
 
     onSwitchToggled: {
-        if (wifiAdministrativelyEnabled) {
+        if (wifiAdministrativelyEnabled && handler) {
             handler.enableWireless(!wifiOn);
         }
     }
@@ -58,7 +80,7 @@ Lib.DetailPage {
     onWifiOnChanged: {
         selection.reset();
         if (wifiOn && visible) {
-            handler.requestScan();
+            if (page.handler) page.handler.requestScan();
             fastScanRetry1.restart();
             fastScanRetry2.restart();
         } else {
@@ -72,6 +94,7 @@ Lib.DetailPage {
             fastScanRetry1.stop();
             fastScanRetry2.stop();
         } else if (wifiOn && listView.count === 0) {
+            if (page.handler) page.handler.requestScan();
             fastScanRetry1.restart();
         }
     }
@@ -82,24 +105,25 @@ Lib.DetailPage {
         id: fastScanRetry1
         interval: 750
         repeat: false
-        onTriggered: if (page.wifiOn && page.visible) handler.requestScan()
+        onTriggered: if (page.wifiOn && page.visible && page.handler) page.handler.requestScan()
     }
     Timer {
         id: fastScanRetry2
         interval: 2200
         repeat: false
-        onTriggered: if (page.wifiOn && page.visible) handler.requestScan()
+        onTriggered: if (page.wifiOn && page.visible && page.handler) page.handler.requestScan()
     }
 
     Timer {
         interval: 10200
         repeat: true
-        triggeredOnStart: true
+        triggeredOnStart: !page.sharedHandler
         running: page.wifiOn && page.visible
-        onTriggered: handler.requestScan()
+        onTriggered: if (page.handler) page.handler.requestScan()
     }
 
-    listView.model: appletProxyModel
+    listView.model: page.networkListModel
+    listView.cacheBuffer: 320
     listView.spacing: 2
 
     listView.delegate: Item {

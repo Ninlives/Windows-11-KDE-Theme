@@ -17,14 +17,16 @@ Item {
             verify(component.status === Component.Ready, component.errorString());
             const splash = component.createObject(fixture, {width: fixture.width, height: fixture.height});
             verify(splash !== null);
+            const logo = findChild(splash, "wmSessionBootLogo");
+            verify(logo !== null);
+            compare(logo.x + logo.width / 2, splash.width / 2);
             const ring = findChild(splash, "wmSessionLoadingRing");
             verify(ring !== null);
-            tryCompare(ring, "width", 36);
-            compare(ring.x + ring.width/2, splash.width/2);
-            compare(ring.y + ring.height/2, splash.height/2);
-            compare(ring.dotCount, 5);
-            for (let i = 0; i < 5; ++i)
-                verify(findChild(ring, "wmLoadingDot" + i) !== null);
+            tryCompare(ring, "width", 42);
+            compare(ring.x + ring.width / 2, splash.width / 2);
+            verify(ring.y > logo.y + logo.height);
+            compare(ring.arcMode, true);
+            verify(findChild(ring, "wmLoadingArc") !== null);
             tryVerify(() => ring.phase > 0);
             splash.stage = 5;
             compare(splash.stage, 5);

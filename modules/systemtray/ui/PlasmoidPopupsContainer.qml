@@ -15,6 +15,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.networkmanagement as PlasmaNM
+import org.kde.plasma.private.bluetooth as PlasmaBt
 import org.kde.plasma.plasmoid
 
 import "components" as Components
@@ -25,13 +26,22 @@ QQC2.StackView {
     required property SystemTrayState trayState
     property color shellAccent: Kirigami.Theme.highlightColor
 
-    // Keep one warm NetworkModel across Quick Settings opens so entering the
-    // Wi-Fi detail page renders cached access points immediately without a
-    // cold D-Bus enumeration stall.
+    // Keep warm NetworkManager and BlueZ proxy models across Quick Settings
+    // opens so entering Wi-Fi or Bluetooth renders cached entries immediately
+    // without a cold D-Bus enumeration or QSortFilterProxyModel stall.
     PlasmaNM.NetworkModel { id: sharedNetworkModel }
+    PlasmaNM.AppletProxyModel {
+        id: sharedAppletProxyModel
+        sourceModel: sharedNetworkModel
+    }
     PlasmaNM.Handler { id: sharedNetworkHandler }
     PlasmaNM.AvailableDevices { id: sharedAvailableDevices }
     PlasmaNM.EnabledConnections { id: sharedEnabledConnections }
+    PlasmaBt.DevicesProxyModel {
+        id: sharedBluetoothDevices
+        hideBlockedDevices: true
+        sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+    }
     property double lastOpportunisticScanMs: 0
     function triggerOpportunisticWifiScan() {
         if (!sharedAvailableDevices.wirelessDeviceAvailable
@@ -67,7 +77,12 @@ QQC2.StackView {
         id: flyoutRouter
     }
 
-    onActiveAppletChanged: Qt.callLater(mainStack.showActiveApplet)
+    onActiveAppletChanged: {
+        if (activeApplet === null || themedActive)
+            mainStack.showActiveApplet();
+        else
+            Qt.callLater(mainStack.showActiveApplet);
+    }
 
     // Native Bluetooth and device pages can create their full item after
     // activeAppletChanged. Retry on that actual signal, not a polling timer.
@@ -180,6 +195,7 @@ QQC2.StackView {
         id: bluetoothPageComp
         Components.BluetoothPage {
             shellAccent: mainStack.shellAccent
+            sharedDevicesModel: sharedBluetoothDevices
             onBack: mainStack.trayState.setActiveApplet(null)
         }
     }
@@ -189,6 +205,10 @@ QQC2.StackView {
         Components.NetworkPage {
             shellAccent: mainStack.shellAccent
             sharedModel: sharedNetworkModel
+            sharedProxyModel: sharedAppletProxyModel
+            sharedHandler: sharedNetworkHandler
+            sharedAvailableDevices: sharedAvailableDevices
+            sharedEnabledConnections: sharedEnabledConnections
             onBack: mainStack.trayState.setActiveApplet(null)
         }
     }

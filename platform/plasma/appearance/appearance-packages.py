@@ -527,6 +527,29 @@ def lookfeel(root, destination, mode):
                      "wallpaper-icc.py", "window-frames.py", "theme-files.py", "palette.json"):
             shutil.copy2(root / "scripts/theme" / name, scripts / name)
         shutil.copy2(root / "color-schemes/WindowsModern.colors.in", scripts)
+        selectors = scripts / "popup-selectors"
+        sibling_desktop = destination.parent / "desktoptheme"
+        if (sibling_desktop / "Windows-modern-dark/dialogs/background.svg").is_file() and (
+                sibling_desktop / "Windows-modern-light/dialogs/background.svg").is_file():
+            for theme_mode in ("dark", "light"):
+                theme_name = "Windows-modern-" + theme_mode
+                for variant in ("", "translucent", "solid"):
+                    for role in ("dialogs/background.svg", "widgets/panel-background.svg"):
+                        dst = selectors / theme_name / variant / role
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(sibling_desktop / theme_name / variant / role, dst)
+        else:
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp_dt:
+                tmp_dt_path = Path(tmp_dt)
+                for theme_mode in ("dark", "light"):
+                    desktoptheme(root, tmp_dt_path, theme_mode)
+                    theme_name = "Windows-modern-" + theme_mode
+                    for variant in ("", "translucent", "solid"):
+                        for role in ("dialogs/background.svg", "widgets/panel-background.svg"):
+                            dst = selectors / theme_name / variant / role
+                            dst.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(tmp_dt_path / theme_name / variant / role, dst)
     return target
 
 

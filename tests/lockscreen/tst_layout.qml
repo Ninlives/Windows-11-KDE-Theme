@@ -11,8 +11,8 @@ TestCase {
         compare(LockMetrics.avatarSize(480, 800), 160);
         compare(LockMetrics.formTop(800, 240), 172);
         compare(LockMetrics.formTop(400, 270), 66);
-        compare(LockMetrics.passwordWidth, 296);
-        compare(LockMetrics.passwordHeight, 30);
+        compare(LockMetrics.passwordWidth, 320);
+        compare(LockMetrics.passwordHeight, 36);
         compare(LockMetrics.credentialFontSize, 14);
         compare(LockMetrics.fieldFocusBarInset, 2);
         compare(LockMetrics.fieldFocusBarHeight, 2);
@@ -21,9 +21,9 @@ TestCase {
         compare(LockMetrics.loginButtonRadius, 6);
         compare(LockMetrics.loginButtonBorderWidth, 1);
         compare(LockMetrics.loginButtonFocusBorderWidth, 2);
-        compare(LockMetrics.statusButtonExtent, 32);
-        compare(LockMetrics.statusGlyphExtent, 16);
-        compare(LockMetrics.footerMargin, 16);
+        compare(LockMetrics.statusButtonExtent, 40);
+        compare(LockMetrics.statusGlyphExtent, 20);
+        compare(LockMetrics.footerMargin, 24);
         compare(LockMetrics.footerSpacing, 8);
         compare(LockMetrics.clockLineSpacingFactor, 0.5);
         compare(LockMetrics.powerMenuPadding, 4);

@@ -44,7 +44,7 @@ def render(template, mode, role, variant):
     root = ET.fromstring(result)
     ids = [node.attrib["id"] for node in root.iter() if "id" in node.attrib]
     required = set(POSITIONS) | {"mask-"+p for p in POSITIONS}
-    required |= {"shadow-"+p for p in POSITIONS if p != "center"}
+    required |= {"shadow-"+p for p in POSITIONS}
     required |= {"hint-stretch-borders"} | {
         prefix+"hint-"+side+"-margin"
         for prefix in ("", "shadow-")

@@ -35,13 +35,18 @@ Lib.DetailPage {
         onClicked: KCMLauncher.openSystemSettings("kcm_bluetooth")
     }
 
-    PlasmaBt.DevicesProxyModel {
-        id: devices
-        hideBlockedDevices: true
-        sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+    property var sharedDevicesModel: null
+    Loader {
+        id: fallbackDevices
+        active: !page.sharedDevicesModel
+        sourceComponent: PlasmaBt.DevicesProxyModel {
+            hideBlockedDevices: true
+            sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+        }
     }
 
-    listView.model: radioOn ? devices : null
+    listView.model: radioOn ? (page.sharedDevicesModel ? page.sharedDevicesModel : fallbackDevices.item) : null
+    listView.cacheBuffer: 320
     listView.spacing: 2
     listView.header: Item {
         width: page.listView.width

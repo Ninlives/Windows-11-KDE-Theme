@@ -17,8 +17,8 @@ import QtQml
 import org.kde.kwindowsystem
 
 Controller {
-    titleActive: i18ndc("plasma_applet_org.kde.plasma.showdesktop", "@action:button", "Show desktop")
-    titleInactive: i18ndc("plasma_applet_org.kde.plasma.showdesktop", "@action:button", "Show desktop")
+    titleActive: i18nc("@action:button", "Show desktop")
+    titleInactive: i18nc("@action:button", "Show desktop")
 
     descriptionActive: ""
     descriptionInactive: ""

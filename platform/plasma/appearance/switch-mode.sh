@@ -10,10 +10,11 @@ missing="__windows_modern_missing_appearance_key__"
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 [ "$EUID" -ne 0 ] || fail "Switch appearance as the desktop user, not root."
 [ "$#" -ge 1 ] || fail "Specify an appearance operation."
-usage="Usage: switch-mode.sh light|dark|--status-json|--migrate|--sync-accent|--manual-accent RGB|--wallpaper-accent IMAGE...|--automatic-accent|--native-accent|--reset-native-accent [--automatic-accent|--manual-accent RGB]|--initialize-accent"
+usage="Usage: switch-mode.sh light|dark|--status-json|--migrate|--sync-accent|--manual-accent RGB|--wallpaper-accent IMAGE...|--automatic-accent|--native-accent|--reset-native-accent [--automatic-accent|--manual-accent RGB]|--initialize-accent|--transparency on|off"
 case "$1" in
     light|dark|--status-json|--migrate|--sync-accent|--automatic-accent|--native-accent|--initialize-accent) [ "$#" -eq 1 ] || fail "$usage" ;;
     --manual-accent) [ "$#" -eq 2 ] || fail "$usage" ;;
+    --transparency) [ "$#" -eq 2 ] && { [ "$2" = on ] || [ "$2" = off ]; } || fail "$usage" ;;
     --wallpaper-accent) [ "$#" -ge 2 ] || fail "$usage" ;;
     --reset-native-accent)
         case "$#" in
@@ -295,6 +296,62 @@ case "$1" in
         sync_accent "$action" "$@" || exit $?
         publish_kvantum_reload
         exit $? ;;
+    --transparency)
+        [ "$active" = "$theme_id" ] || fail "Apply the shared Windows Modern global theme first."
+        target_transparency="$2"
+        marker="$data/windows-modern/transparency-off"
+        legacy_marker="$HOME/.local/share/windows-modern/transparency-off"
+        if [ "$legacy_marker" != "$marker" ] && { [ -e "$legacy_marker" ] || [ -L "$legacy_marker" ]; }; then
+            fail "Legacy transparency marker outside XDG_DATA_HOME; resolve it first."
+        fi
+        if [ "$target_transparency" = on ] && [ ! -e "$marker" ] && [ ! -L "$marker" ]; then
+            kwriteconfig6 --notify --file kwinrc --group Plugins --key blurEnabled true
+            kwriteconfig6 --notify --file kwinrc --group Plugins --key contrastEnabled true
+            busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null || true
+            exit 0
+        fi
+        guard_config kdeglobals kwinrc Kvantum/kvantum.kvconfig
+        python="$(accent_python)" || exit 1
+        script_dir="$(dirname -- "${BASH_SOURCE[0]}")"
+        popup_source="$script_dir/popup-selectors"
+        nixos_stage="${XDG_STATE_HOME:-$HOME/.local/state}/windows-modern-nixos-test/staged-appearance/desktoptheme"
+        if [ ! -d "$popup_source" ] && [ -d "$nixos_stage" ]; then
+            popup_source="$nixos_stage"
+        fi
+        tmp_selectors=""
+        if [ ! -d "$popup_source" ] && [ -f "$script_dir/appearance-packages.py" ]; then
+            tmp_selectors="$(mktemp -d)" || exit 1
+            trap 'rm -rf -- "$tmp_selectors"' EXIT
+            "$python" -I -B "$script_dir/appearance-packages.py" "$tmp_selectors" --component desktopthemes || exit 1
+            popup_source="$tmp_selectors"
+        fi
+        [ -d "$popup_source" ] || fail "Missing popup frame selectors; reinstall Windows Modern theme assets."
+        wf_args=(--apply-local --aurorae-dir "$data/aurorae/themes"
+                 --kvantum-dir "$config/Kvantum/Windows-modern"
+                 --plasma-dir "$data/plasma/desktoptheme"
+                 --popup-source "$popup_source"
+                 --transparency "$target_transparency"
+                 --transparency-state "$marker")
+        if [ "$target_transparency" = on ]; then
+            if command -v busctl >/dev/null &&
+               busctl --user --timeout=3s introspect org.kde.plasmashell /WindowsModernWallpaper \
+                   org.kde.WindowsModern.Wallpaper >/dev/null 2>&1; then
+                wf_args+=(--wallpaper-live)
+            else
+                wf_args+=(--wallpaper-config "$config/plasma-org.kde.plasma.desktop-appletsrc")
+            fi
+        fi
+        "$python" -I -B "$script_dir/window-frames.py" "${wf_args[@]}" || exit 1
+        if [ "$target_transparency" = on ]; then
+            kwriteconfig6 --notify --file kwinrc --group Plugins --key blurEnabled true
+            kwriteconfig6 --notify --file kwinrc --group Plugins --key contrastEnabled true
+        else
+            kwriteconfig6 --notify --file kwinrc --group Plugins --key contrastEnabled false
+        fi
+        publish_kvantum_reload
+        busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 2 0 || true
+        busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null || true
+        exit 0 ;;
 esac
 
 [ "$active" = "$theme_id" ] || fail "Apply the shared Windows Modern global theme first."

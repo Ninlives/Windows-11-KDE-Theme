@@ -87,7 +87,8 @@ def accent_values(mode, defaults, selection, link=None):
     if color == defaults["accent"].upper():
         return {**defaults, "accent_link": link_color}
     ink = contrast_ink(color)
-    return {**defaults, "accent": color, "accent_link": link_color, "highlight_text": ink,
+    return {**defaults, "accent": color, "accent_link": link_color,
+            "highlight_text": ink if mode == "light" else defaults["highlight_text"],
             "button_accent_text": ink, "checked_backing": ink,
             "selected_item_text": ink if mode == "light" else defaults["selected_item_text"]}
 

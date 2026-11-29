@@ -33,26 +33,46 @@ Item {
     property real logoScale: 1
 
     // Pointer release already owns its rebound. Keyboard, Meta-key and
-    // accessibility activation play the render-thread StartDark pulse
-    // immediately without stalling popup open behind a timer.
+    // accessibility activation commit a crisp 45ms press compression on the
+    // taskbar before mapping the Wayland popup surface, then spring-rebound
+    // as the Start flyout opens — matching Windows 11 StartDark motion.
+    Timer {
+        id: keyOpenTimer
+        interval: 45
+        repeat: false
+        onTriggered: {
+            if (root.useDefaultLogo)
+                startLogo.releaseWithSpring();
+            else
+                releaseMotion.restart();
+            if (root.dashWindow)
+                root.dashWindow.toggleMenu();
+        }
+    }
+
     function activateStart(pointerActivation = false) {
         if (!dashWindow) return;
         if (pointerActivation || Kirigami.Units.shortDuration <= 0) {
+            if (keyOpenTimer.running) {
+                keyOpenTimer.stop();
+                dashWindow.toggleMenu();
+            }
             dashWindow.toggleMenu();
             return;
         }
+        if (keyOpenTimer.running) {
+            keyOpenTimer.stop();
+            dashWindow.toggleMenu();
+        }
         if (root.useDefaultLogo) {
-            startLogo.triggerKeyPulse();
+            startLogo.beginPress();
         } else {
             pressMotion.stop();
             releaseMotion.stop();
             settleMotion.stop();
-            keyboardMotion.restart();
+            pressMotion.restart();
         }
-        Qt.callLater(() => {
-            if (root.dashWindow)
-                root.dashWindow.toggleMenu();
-        });
+        keyOpenTimer.restart();
     }
     NumberAnimation {
         id: pressMotion

@@ -89,6 +89,7 @@ Item {
             const before = page.allAppsList.contentY;
             mouseClick(label, label.width / 2, label.height / 2);
             tryCompare(page, "inCategory", true);
+            compare(page.allAppsList.enabled, true);
             compare(page.allAppsList.contentY, before);
             const surface = findChild(page, "wmStartCategorySurface");
             tryCompare(surface, "opacity", 1);
@@ -103,6 +104,22 @@ Item {
             tryCompare(page, "inCategory", false);
             compare(page.allAppsList.contentY, before);
             page.destroy();
+        }
+        function test_startLogoPressAndReboundMotion() {
+            const component = Qt.createComponent("../../plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components/StartLogoIcon.qml");
+            tryVerify(() => component.status !== Component.Loading);
+            verify(component.status === Component.Ready, component.errorString());
+            const logo = component.createObject(fixture, {width: 30, height: 30});
+            verify(logo !== null);
+            compare(logo.animScale, 1.0);
+            logo.beginPress();
+            tryVerify(() => logo.animScale <= 0.80);
+            logo.releaseWithSpring();
+            tryVerify(() => logo.animScale > 1.02);
+            tryVerify(() => Math.abs(logo.animScale - 1.0) < 0.005);
+            logo.menuOpen = true;
+            tryVerify(() => logo.activeMix > 0.95);
+            logo.destroy();
         }
     }
 }

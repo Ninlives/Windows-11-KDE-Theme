@@ -87,8 +87,8 @@ FocusScope {
             return "";
         }
         font.family: Kirigami.Theme.defaultFont.family
-        font.pixelSize: 24
-        font.weight: Font.Normal
+        font.pixelSize: 28
+        font.weight: Font.DemiBold
         color: "#FFFFFF"
         horizontalAlignment: Text.AlignHCenter
     }
@@ -170,7 +170,7 @@ FocusScope {
             selectionColor: "#0078D4"
             selectedTextColor: "#FFFFFF"
             focus: true
-            leftPadding: 8
+            leftPadding: 12
             rightPadding: 8
             verticalAlignment: TextInput.AlignVCenter
             cursorVisible: visible && focus
@@ -247,7 +247,7 @@ FocusScope {
         id: actionButton
         width: Math.max(0, Math.min(parent.width / 3, Math.max(LockMetrics.submitButtonMinWidth,
             actionGlyph.nativeSource.length > 0 ? LockMetrics.submitButtonMinWidth : actionLabel.implicitWidth + 8)))
-        height: Math.min(parent.height, 26)
+        height: Math.min(parent.height - 4, LockMetrics.submitButtonMinHeight)
         padding: 2
         display: AbstractButton.IconOnly
         Accessible.name: text
@@ -255,7 +255,7 @@ FocusScope {
             NativeGlyph {
                 id: actionGlyph
                 anchors.centerIn: parent
-                width: Math.max(0, Math.min(14, parent.width, parent.height))
+                width: Math.max(0, Math.min(16, parent.width, parent.height))
                 height: width
                 roleName: actionButton.icon.name
                 foreground: actionButton.icon.color

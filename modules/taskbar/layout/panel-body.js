@@ -39,14 +39,22 @@ var start = panel.addWidget(pick("org.kde.windowsmodern.startmenu", "org.kde.pla
 start.currentConfigGroup = new Array("General");
 start.writeConfig("icon", "start-here");
 
-// 3. Icon-only task manager. The Windows Modern fork deliberately reuses
+// 3. Taskbar Search (icon mode), matching the default pinned sequence:
+//    Start, Search, File Explorer, Store, Terminal.
+if (knownWidgetTypes.indexOf("org.kde.windowsmodern.search") >= 0) {
+    var search = panel.addWidget("org.kde.windowsmodern.search");
+    search.currentConfigGroup = new Array("General");
+    search.writeConfig("searchMode", "2");
+    search.writeConfig("searchModesMigrated", "true");
+}
+
+// 4. Icon-only task manager. The Windows Modern fork deliberately reuses
 //    the stock plugin ID, so this loads the fork when it is installed and
 //    the stock icons-only task manager otherwise — no separate fallback.
 var tasks = panel.addWidget(pick("org.kde.windowsmodern.icontasks", "org.kde.plasma.icontasks"));
 tasks.currentConfigGroup = new Array("General");
-// Pinned like Windows 11's default taskbar: File Explorer, the browser,
-//    the Store (Plasma's preferred file manager and browser, and Discover).
-tasks.writeConfig("launchers", "preferred://filemanager,preferred://browser,applications:org.kde.discover.desktop");
+// Default pinned sequence: File Explorer, Store, Terminal.
+tasks.writeConfig("launchers", "preferred://filemanager,applications:org.kde.discover.desktop,applications:org.kde.konsole.desktop");
 tasks.writeConfig("showOnlyCurrentScreen", "false");
 tasks.writeConfig("showOnlyCurrentDesktop", "false");
 tasks.writeConfig("showOnlyCurrentActivity", "false");

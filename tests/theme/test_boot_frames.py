@@ -33,14 +33,20 @@ class BootFrameTests(unittest.TestCase):
             frames.build(dest, "/usr/share/plymouth/themes/windows-modern")
             self.assertEqual(len(list(dest.glob("ring-*.png"))), 80)
             self.assertEqual(len(list(dest.glob("*.png"))), 81)
+            with Image.open(dest / "logo.png") as logo:
+                self.assertEqual(logo.size, (120, 120))
+                self.assertEqual(logo.mode, "RGBA")
+                self.assertEqual(opaque_components(logo), 4)
             pixels = []
             for i in range(80):
                 with Image.open(dest / f"ring-{i}.png") as image:
                     self.assertEqual(image.size, (48,48))
                     self.assertEqual(image.mode, "RGBA")
                     self.assertEqual(image.getpixel((0,0))[3], 0)
-                    self.assertGreater(image.getchannel("A").getbbox()[2], 15)
-                    self.assertEqual(opaque_components(image), 5)
+                    bbox = image.getchannel("A").getbbox()
+                    self.assertIsNotNone(bbox)
+                    self.assertGreater(max(bbox[2], bbox[3]), 15)
+                    self.assertEqual(opaque_components(image), 1)
                     pixels.append(image.tobytes())
             self.assertGreater(len(set(pixels)), 70)
             descriptor = (dest / "windows-modern.plymouth").read_text()

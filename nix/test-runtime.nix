@@ -117,11 +117,6 @@ let
     export WM_EXPLORER_CHROME=1
     exec ${dolphin}/bin/dolphin --new-window "$@"
   '';
-  missionCenterLauncher = pkgs.writeShellScriptBin "windows-modern-missioncenter" ''
-    export PATH="${pkgs.mission-center}/bin:$PATH"
-    export LD_LIBRARY_PATH="/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    exec ${pkgs.mission-center}/bin/missioncenter "$@"
-  '';
 in
 assert lib.assertMsg (builtins.match "[a-zA-Z0-9.-]+" buildToken != null) "Invalid test build token";
 assert lib.assertMsg (k.plasma-workspace.version == plasmaVersion)
@@ -131,7 +126,7 @@ pkgs.symlinkJoin {
   paths = [
     tasks tray contextmenu kvantum pkgs.bibata-cursors
     python pkgs.git pkgs.curl pkgs.gnutar pkgs.zip pkgs.unzip pkgs.dbus
-    pkgs.xdg-utils pkgs.haruna k.kate pkgs.mission-center missionCenterLauncher
+    pkgs.xdg-utils pkgs.haruna k.kate
   ] ++ lib.optional (konsoleVersion != "") konsoleLauncher
     ++ lib.optional (dolphinVersion != "") dolphinLauncher;
   postBuild = ''

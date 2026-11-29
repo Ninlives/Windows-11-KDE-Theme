@@ -13,7 +13,7 @@ rest to where Windows has them:
   Win+V               themed Klipper history, native fallback
   Win+K               Cast (GNOME Network Displays, only when installed)
   Win+PrtSc           full screenshot saved silently; Alt+PrtSc active window
-  Ctrl+Shift+Esc      Mission Center (group "apps")
+  Ctrl+Shift+Esc      System Monitor (group "apps")
 
 The previous keys of every touched action are saved once to
 ~/.local/share/windows-modern/backup/shortcuts.json; --restore puts them back.
@@ -62,8 +62,8 @@ CHANGES = [
     ("shortcuts", "org.kde.spectacle.desktop", "ActiveWindowScreenShot", "", "", ("set", ["Alt+Print"])),
     ("shortcuts", "windowsmodern-screenshot.desktop", "_launch", "Screenshot (full screen, saved)",
      "Screenshot (full screen, saved)", ("set", ["Meta+Print"])),
-    ("apps", "org.kde.plasma-systemmonitor.desktop", "_launch", "", "", ("remove", ["Ctrl+Shift+Esc"])),
-    ("apps", "io.missioncenter.MissionCenter.desktop", "_launch", "Mission Center", "Mission Center",
+    ("apps", "io.missioncenter.MissionCenter.desktop", "_launch", "", "", ("remove", ["Ctrl+Shift+Esc"])),
+    ("apps", "org.kde.plasma-systemmonitor.desktop", "_launch", "System Monitor", "System Monitor",
      ("add", ["Ctrl+Shift+Esc"])),
 ]
 

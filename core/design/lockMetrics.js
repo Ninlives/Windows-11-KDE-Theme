@@ -3,9 +3,9 @@
 
 .import "controlMetrics.js" as ControlMetrics
 
-// Windows 26300.9974 RequestCredentialUserControl.xbf: CredentialControlsWidth.
-// See docs/windows11-26h2-ui-parameters.json for the resource and template evidence.
-const passwordWidth = 296;
+// Windows 11 26H2 LogonUI / RequestCredentialUserControl proportions,
+// calibrated so 150% fractional scaling matches native Windows 11 Win+L.
+const passwordWidth = 320;
 // CommonStyles.xbf: LogonDefaultFontSize and TextFieldCornerRadius.
 const credentialFontSize = 14;
 const fieldCornerRadius = 4;
@@ -19,9 +19,9 @@ const loginButtonRadius = 6;
 const loginButtonBorderWidth = 1;
 const loginButtonFocusBorderWidth = 2;
 // CommonStyles.xbf: SubmitButtonStyle and ButtonLayoutGrid.
-const fieldButtonRadius = 3;
-const submitButtonMinWidth = 28;
-const submitButtonMinHeight = 24;
+const fieldButtonRadius = 4;
+const submitButtonMinWidth = 32;
+const submitButtonMinHeight = 30;
 const submitButtonFontSize = 12;
 // CommonStyles.xbf: DefaultMenuFlyoutPresenterStyle -> OverlayCornerRadius.
 const menuRadius = ControlMetrics.overlayCornerRadius;
@@ -33,8 +33,8 @@ const clockLineSpacingFactor = 0.5;
 const powerMenuPadding = 4;
 const loginPowerMenuWidth = 150;
 const lockScreenPowerMenuWidth = 160;
-// Host-specific heights remain distinct pending native template evidence.
-const passwordHeight = 30;
+// WinUI TextControlThemeMinHeight / LogonUI password field height.
+const passwordHeight = 36;
 
 // Shared existing login and lock-screen presentation. Keep the host-specific
 // viewport clamps, field heights and user-switcher geometry separate.
@@ -44,9 +44,9 @@ const clockDatePixelSize = 24;
 const clockTopRatio = 0.15;
 const credentialDimOpacity = 0.30;
 // Shared status-row button and footer inset geometry across Login and LockScreen.
-const statusButtonExtent = 32;
-const statusGlyphExtent = 16;
-const footerMargin = 16;
+const statusButtonExtent = 40;
+const statusGlyphExtent = 20;
+const footerMargin = 24;
 const footerSpacing = 8;
 
 function avatarSize(width, height) {

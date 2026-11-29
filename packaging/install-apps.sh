@@ -4,10 +4,9 @@
 #
 #    Media Player   Haruna (Qt, follows the theme), default for video
 #    Notepad        KWrite (installed; your text-file default is kept)
-#    Task Manager   Mission Center (Flathub, per user), on Ctrl+Shift+Esc
+#    Task Manager   KDE System Monitor, on Ctrl+Shift+Esc
 #    Snipping Tool  Spectacle: PrtSc / Win+Shift+S select a region; on
 #                   release it is copied and saved to Pictures/Screenshots
-#    Explorer       Dolphin gets an Up button next to Back/Forward
 #
 #  Previous defaults are backed up; ./uninstall.sh apps restores them
 #  (the apps themselves stay installed).
@@ -28,19 +27,7 @@ info "Setting up apps..."
 # 1. Distro packages (one password prompt if anything is missing).
 install_packages haruna kwrite || warn "Haruna/KWrite not installed."
 
-# 2. Mission Center from Flathub, per user (no password).
-if command -v flatpak &>/dev/null; then
-    step "Mission Center (Flathub)"
-    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-    flatpak install --user --noninteractive flathub io.missioncenter.MissionCenter \
-        || warn "Mission Center could not be installed."
-    # Let KDE's service index see the new launcher (for Ctrl+Shift+Esc).
-    if command -v kbuildsycoca6 &>/dev/null; then kbuildsycoca6 &>/dev/null || true; fi
-else
-    warn "flatpak not found — Mission Center skipped."
-fi
-
-# 3. Haruna as the video player (Windows: Media Player).
+# 2. Haruna as the video player (Windows: Media Player).
 haruna_desktop="$(ls /usr/share/applications/org.kde.haruna.desktop 2>/dev/null || true)"
 if [ -n "$haruna_desktop" ]; then
     step "Haruna is the default video player"
@@ -51,7 +38,7 @@ if [ -n "$haruna_desktop" ]; then
     [ "${#video_types[@]}" -gt 0 ] && xdg-mime default org.kde.haruna.desktop "${video_types[@]}" 2>/dev/null
 fi
 
-# 4. Spectacle behaves like the Snipping Tool.
+# 3. Spectacle behaves like the Snipping Tool.
 step "Spectacle: capture on release, copy and save"
 spectacle_keys=(useReleaseToCapture autoSaveImage clipboardGroup)
 if [ ! -f "$BACKUP_DIR/spectaclerc.General" ]; then
@@ -63,13 +50,15 @@ kwriteconfig6 --file spectaclerc --group General --key useReleaseToCapture true
 kwriteconfig6 --file spectaclerc --group General --key autoSaveImage true
 kwriteconfig6 --file spectaclerc --group General --key clipboardGroup PostScreenshotCopyImage
 
-# 5. Explorer and Terminal. Preserve customized XML, profiles and settings.
-step "Explorer and Terminal appearance"
-python3 "$SRC_DIR/scripts/app-appearance.py" apply
+# 4. Restore stock Explorer and Terminal layouts if previously customized.
+if [ -f "$BACKUP_DIR/app-appearance.json" ]; then
+    step "Restoring stock Dolphin and Konsole layouts"
+    python3 "$SRC_DIR/scripts/app-appearance.py" restore
+fi
 
-# 6. Ctrl+Shift+Esc opens Mission Center.
+# 5. Ctrl+Shift+Esc opens KDE System Monitor.
 if busctl --user status org.kde.kglobalaccel &>/dev/null; then
-    step "Ctrl+Shift+Esc: Mission Center"
+    step "Ctrl+Shift+Esc: System Monitor"
     python3 "$SRC_DIR/scripts/windows-shortcuts.py" apply --group apps || warn "Ctrl+Shift+Esc not set."
 else
     warn "No Plasma session — run ./install.sh apps again after logging in for Ctrl+Shift+Esc."

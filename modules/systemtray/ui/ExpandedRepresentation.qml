@@ -66,7 +66,7 @@ Item {
             actionPanel.minimumHomeHeight, mediaGap, mediaHeight)
     readonly property int settingsBudget: Math.max(1, availableHeight - (separatedMedia ? mediaGap + mediaHeight : 0))
     readonly property int quickCardHeight: TrayMetrics.quickSettingsHeight(settingsBudget,
-        actionPanel.nominalHomeHeight, quickDetail
+        actionPanel.nominalHomeHeight, (quickDetail || (quickHome && !separatedMedia))
             ? Math.round(TrayMetrics.quickDetailMinimumHeight * uiScale) : 0)
     readonly property int popupHeight: Math.max(1, Math.min(availableHeight - frameHeight,
         overflowHome ? overflowHeight
@@ -85,24 +85,36 @@ Item {
     // The native Dialog suppresses its rectangular blur when NoBackground
     // is selected. Enable only the two rounded card regions after layout.
     property bool splitAcrylic: false
+    property string lastSplitBlurSignature: ""
     readonly property bool allowSplitAcrylic: (Plasmoid.containmentDisplayHints
         & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) === 0
 
-    function applySplitBlur() {
+    function applySplitBlur(force = false) {
         if (!popup.customCard || !popup.popupDialog.visible) {
             popup.splitAcrylic = false;
+            popup.lastSplitBlurSignature = "";
             return;
         }
+        const firstCard = popup.separatedMedia ? mediaCard : settingsSurface;
+        const sig = [
+            popup.width, popup.height,
+            Math.round(firstCard.x), Math.round(firstCard.y), Math.round(firstCard.width), Math.round(firstCard.height),
+            Math.round(settingsSurface.x), Math.round(settingsSurface.y), Math.round(settingsSurface.width), Math.round(settingsSurface.height),
+            Math.round(mediaCard.radius * 10), popup.allowSplitAcrylic ? 1 : 0
+        ].join(":");
+        if (!force && sig === popup.lastSplitBlurSignature && popup.splitAcrylic === popup.allowSplitAcrylic)
+            return;
+        popup.lastSplitBlurSignature = sig;
         // Reuse the same compositor region helper for one or two
         // cards. Unioning the settings card with itself is intentional.
         popup.splitAcrylic = Plasmoid.setSplitPopupBlur(popup,
-            popup.separatedMedia ? mediaCard : settingsSurface, settingsSurface,
+            firstCard, settingsSurface,
             mediaCard.radius, popup.allowSplitAcrylic);
     }
 
-    function scheduleSplitBlur() {
+    function scheduleSplitBlur(force = false) {
         if (customCard && popupDialog.visible) {
-            applySplitBlur();
+            applySplitBlur(force);
             splitBlurTimer.restart();
             splitBlurSettle.restart();
             if (container && typeof container.triggerOpportunisticWifiScan === "function")
@@ -110,6 +122,7 @@ Item {
         } else {
             splitBlurTimer.stop();
             splitBlurSettle.stop();
+            lastSplitBlurSignature = "";
             if (!allowSplitAcrylic || !customCard)
                 splitAcrylic = false;
         }
@@ -134,7 +147,8 @@ Item {
         target: Plasmoid
         function onPopupBlurPreferencesChanged() {
             popup.splitAcrylic = false;
-            popup.scheduleSplitBlur();
+            popup.lastSplitBlurSignature = "";
+            popup.scheduleSplitBlur(true);
         }
     }
     onWidthChanged: scheduleSplitBlur()

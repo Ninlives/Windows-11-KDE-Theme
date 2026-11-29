@@ -15,7 +15,7 @@ that reports its own size and focus.
   screenshot      Win+PrtSc saves a screenshot without opening Spectacle
                   (the file is deleted afterwards)
   snip            Win+Shift+S opens Spectacle's region selection; Esc cancels
-  task-manager    Ctrl+Shift+Esc opens Mission Center (closed afterwards)
+  task-manager    Ctrl+Shift+Esc opens System Monitor (closed afterwards)
 
 Before each scenario the pointer wiggles in circles: hands off. A failing
 scenario is retried once. Nothing is clicked.
@@ -189,12 +189,12 @@ def snip(vi, c, out):
 
 
 def task_manager(vi, c, out):
-    old = pids("missioncenter")
+    old = pids("plasma-systemmonitor")
     press(vi, e.KEY_LEFTCTRL, e.KEY_LEFTSHIFT, e.KEY_ESC)
-    started = wait_for(lambda: pids("missioncenter") - old, timeout=10)
+    started = wait_for(lambda: pids("plasma-systemmonitor") - old, timeout=10)
     time.sleep(2)
     screenshot(out / "task-manager.png")
-    c.check(bool(started), "Ctrl+Shift+Esc opens Mission Center")
+    c.check(bool(started), "Ctrl+Shift+Esc opens System Monitor")
     for pid in started or ():
         subprocess.run(["kill", str(pid)], check=False)
 

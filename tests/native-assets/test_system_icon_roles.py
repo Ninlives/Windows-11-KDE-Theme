@@ -191,11 +191,14 @@ class SystemIconRolesTests(unittest.TestCase):
         for glyph, path in (
                 ('e703', 'actions/network-connect-symbolic'),
                 ('e71d', 'categories/applications-all-symbolic'),
-                ('ec49', 'actions/speedometer-symbolic'),
+                ('ec4a', 'actions/speedometer-symbolic'),
+                ('e9d9', 'actions/office-chart-line-symbolic'),
+                ('e950', 'apps/ksysguardd'),
                 ('e8fd', 'actions/view-process-system'),
                 ('e821', 'actions/tools-symbolic'),
                 ('e76b', 'actions/go-next-symbolic-rtl')):
             self.assertIn(path, MAPPING['icons'][glyph].split())
+        self.assertNotIn('actions/utilities-terminal', MAPPING['icons']['e756'].split())
 
     def test_reviewed_26h2_kcm_aliases(self):
         expected = {
