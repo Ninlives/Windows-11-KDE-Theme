@@ -53,10 +53,9 @@ Choose:
 
 | Option | Action |
 | --- | --- |
-| 1 | Clean first install: discard unfinished staging, back up the desktop, deploy complete theme packages and create the theme panels |
-| 2 | Incremental upgrade: build and replace changed components |
-| 3 | Uninstall: restore the original desktop, verify the saved files and remove the test runtime and staging |
-| 4 | Clean upgrade: uninstall the previous version, then install from scratch and recreate the theme panels |
+| 1 | Backup, clean, and install: restore any previous snapshot cleanly, back up the desktop, deploy complete theme packages and create the left-aligned Windows 11 taskbar |
+| 2 | Upgrade and install: incrementally build and replace changed components while preserving panel pins and layout |
+| 3 | Clean uninstall: restore the original desktop, verify saved files, and remove the test runtime and staging |
 
 The default variant is dark. Use `bash install.sh --light` to open the menu
 with the light variant selected. Non-interactive actions:
@@ -94,6 +93,61 @@ incremental upgrade, and retains the original uninstall baseline. A failed incre
 attempts to restore the previous runtime. It does not edit
 `configuration.nix`, Home Manager or `/nix/store`, and does not replace the
 system login manager. A new login may be required for KWin or Qt changes.
+
+### Declarative NixOS, Home Manager & Flake (`catppuccin/nix` style)
+
+Alongside the imperative `./install.sh` workflow above, `flake.nix` and `nix/` provide declarative **NixOS** (`nixosModules.windows-modern`) and **Home Manager** (`homeModules.windows-modern`) modules reusing the exact same single-source materializer, C++/KWin6 plugin derivations, dynamic wallpaper accent pipeline, and optional private `26H2` importers:
+
+```nix
+# flake.nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    windows-modern = {
+      url = "github:YohakuSama/KDE-Windows-Modern/testing";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { nixpkgs, home-manager, windows-modern, ... }: {
+    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        windows-modern.nixosModules.windows-modern
+        ({ ... }: {
+          windowsModern = {
+            enable = true;
+            flavor = "dark";               # "dark" | "light"
+            roundedCorners.enable = true;
+            boot.plymouth.enable = false;  # optional early-boot splash
+            privateAssets = {
+              enable = false;              # set true with local unpacked 26H2 tree
+              source = null;               # e.g. /etc/nixos/secrets/windows11-26h2
+            };
+          };
+        })
+        home-manager.nixosModules.home-manager
+        {
+          home-manager.sharedModules = [ windows-modern.homeModules.windows-modern ];
+          home-manager.users.lenovo.windowsModern = {
+            enable = true;
+            flavor = "dark";
+            accent = "auto";               # "auto" (live wallpaper) or "#0078D4"
+            transparency.enable = true;    # GPU Mica / Acrylic LuminosityBlend / Smoke
+            roundedCorners.enable = true;
+            showAccentOnTitleBarsAndBorders = false;
+            showAccentOnStartAndTaskbar = false;
+          };
+        }
+      ];
+    };
+  };
+}
+```
 
 ### Build the complete private theme ZIP
 
