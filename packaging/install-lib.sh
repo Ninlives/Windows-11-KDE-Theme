@@ -586,6 +586,14 @@ post_kwin_effects() {
         kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true
         changed=1
     fi
+    local cur_popup_pos
+    cur_popup_pos="$(kreadconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition)"
+    if [ -z "$cur_popup_pos" ] || [ "$cur_popup_pos" = "CloseToWidget" ]; then
+        kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
+    fi
+    if [ -z "$(kreadconfig6 --file plasmanotifyrc --group Notifications --key ShowPopupTimeout)" ]; then
+        kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key ShowPopupTimeout false
+    fi
     if [ ! -f "$TRANSPARENCY_OFF_FILE" ]; then
         if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled)" ]; then
             kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true

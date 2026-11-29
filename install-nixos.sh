@@ -60,27 +60,25 @@ for arg in "$@"; do
     case "$arg" in
         --light) variant=light ;;
         --dark) variant=dark ;;
-        --with-konsole) with_konsole=1 ;;
-        --without-konsole) with_konsole=0 ;;
-        --with-dolphin) with_dolphin=1 ;;
-        --without-dolphin) with_dolphin=0 ;;
-        --minimal) with_konsole=0; with_dolphin=0 ;;
+        --without-konsole|--without-dolphin|--minimal|--full|--with-konsole|--with-dolphin)
+            with_konsole=0
+            with_dolphin=0 ;;
         --clean) clean=1 ;;
-        --full) with_konsole=1; with_dolphin=1 ;;
     esac
 done
 if [ -z "$action" ] || [ "$action" = menu ]; then
-    printf 'Windows Modern · NixOS 测试\n1. 首次清洁安装（备份原桌面，重新部署主题）\n2. 增量升级（仅更新变化的组件）\n3. 卸载（恢复原桌面、清理测试文件）\n4. 清洁升级（先卸载旧版，再安装新版并重建任务栏）\n'
-    echo "默认保持原版 Dolphin 与原版 Konsole 布局及原生系统监视器。"
-    read -r -p '请选择 [1/2/3/4]：' action
+    printf 'Windows Modern · 安装菜单\n1. 备份清洁并安装\n2. 升级并安装\n3. 执行清洁卸载\n'
+    read -r -p '请输入数字选择 [1/2/3]：' action
 fi
 case "$action" in
-    1|install|all|nixos) action=install ;;
-    2|upgrade|update) action=upgrade ;;
+    1) action=install; clean=1 ;;
+    2) action=auto ;;
     3|uninstall|remove) action=uninstall ;;
+    install|all|nixos) action=install ;;
+    upgrade|update) action=upgrade ;;
     4|clean-upgrade) action=upgrade; clean=1 ;;
     auto|apply) action=auto ;;
-    *) echo "请选择 1、2、3 或 4。" >&2; exit 2 ;;
+    *) echo "请输入数字 1、2 或 3。" >&2; exit 2 ;;
 esac
 systemctl --user cat "$SERVICE" >/dev/null || { echo "未找到 Plasma 用户服务。" >&2; exit 1; }
 
@@ -388,7 +386,7 @@ if [ "$action" = upgrade ]; then
     echo "增量升级：保留现有任务栏及原始卸载备份。"
     echo "当前运行时：$old_profile"
 elif [ -f "$STATE/original/manifest.json" ]; then
-    echo "已安装测试版，请选择 2 增量升级、3 卸载或 4 清洁升级。" >&2
+    echo "已检测到现有安装，请运行菜单选择 1（备份清洁并安装）、2（升级并安装）或 3（执行清洁卸载）。" >&2
     exit 1
 fi
 
@@ -717,6 +715,10 @@ configure_desktop_menu() {
         --defaults "$DATA/plasma/shells/org.kde.plasma.desktop/contents/defaults"
 }
 configure_desktop_menu
+if [ "$upgrading" -eq 1 ]; then
+    export WM_SHORTCUT_BACKUP="$STATE/shortcut-backup.json"
+    "$PYTHON" "$ROOT/scripts/windows-shortcuts.py" tray-apply || true
+fi
 set_profile_env "$plugin"
 start_shell
 
@@ -758,6 +760,13 @@ kbuildsycoca6 --noincremental >/dev/null
 # explicit user animation settings, including reduced-motion preferences.
 if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled)" ]; then
     kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true
+fi
+cur_popup_pos="$(kreadconfig6 --file plasmanotifyrc --group Notifications --key PopupPosition)"
+if [ -z "$cur_popup_pos" ] || [ "$cur_popup_pos" = "CloseToWidget" ]; then
+    kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key PopupPosition BottomRight
+fi
+if [ -z "$(kreadconfig6 --file plasmanotifyrc --group Notifications --key ShowPopupTimeout)" ]; then
+    kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key ShowPopupTimeout false
 fi
 if [ ! -f "$HOME/.local/share/windows-modern/transparency-off" ] && [ ! -f "$DATA/windows-modern/transparency-off" ]; then
     kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true

@@ -188,7 +188,7 @@ MouseArea {
 
     // The panel sizes applets from their Layout hints; without them the
     // clock got a square cell and a full-year date overflowed it.
-    readonly property int leadingInset: 2
+    readonly property int leadingInset: 5
     readonly property int trailingInset: showBell ? 2 : Kirigami.Units.smallSpacing
     readonly property int bellCellWidth: 28
     readonly property int bellIconSize: Math.max(1, Math.min(18, Math.floor(panelHeight)))

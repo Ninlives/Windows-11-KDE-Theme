@@ -7,6 +7,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtCore
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -24,17 +25,54 @@ AbstractItem {
     active: inVisibleLayout || mainText.length > 0 || subText.length > 0
     readonly property string languageLabel: inVisibleLayout
         ? Funcs.inputMethodLabel(itemId, model?.IconName || "", model?.ToolTipTitle || "") : ""
+    readonly property string languageGlyphRole: {
+        switch (languageLabel) {
+        case "中": return "wm-ime-zh-symbolic";
+        case "英": return "wm-ime-en-symbolic";
+        case "简": return "wm-ime-hans-symbolic";
+        case "繁": return "wm-ime-hant-symbolic";
+        case "日": return "wm-ime-ja-symbolic";
+        case "あ": return "wm-ime-hiragana-symbolic";
+        case "한": return "wm-ime-ko-symbolic";
+        default: return "";
+        }
+    }
+    readonly property string languageGlyphSource: languageGlyphRole.length > 0
+        ? String(StandardPaths.locate(StandardPaths.GenericDataLocation,
+            "windows-modern/native-assets/icons/status/" + languageGlyphRole + ".svg",
+            StandardPaths.LocateFile))
+        : ""
+    readonly property int languageBoxExtent: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height * 1.0625)))
+
+    Kirigami.Icon {
+        parent: taskIcon.iconContainer
+        anchors.centerIn: parent
+        width: taskIcon.languageBoxExtent
+        height: width
+        visible: taskIcon.languageLabel.length > 0 && taskIcon.languageGlyphSource.length > 0
+        source: taskIcon.languageGlyphSource
+        fallback: ""
+        isMask: true
+        color: Kirigami.Theme.textColor
+        roundToIconSize: false
+        active: false
+    }
 
     Text {
         parent: taskIcon.iconContainer
         anchors.centerIn: parent
-        visible: taskIcon.languageLabel.length > 0
+        width: taskIcon.languageBoxExtent
+        height: width
+        visible: taskIcon.languageLabel.length > 0 && taskIcon.languageGlyphSource.length === 0
         text: taskIcon.languageLabel
         textFormat: Text.PlainText
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 10
         color: Kirigami.Theme.textColor
         font.family: Kirigami.Theme.defaultFont.family
-        // Match Windows 11 26H2 CJK IME tray indicator ink (~15 DIP / 23px at 150%).
-        font.pixelSize: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height * 1.125)))
+        font.pixelSize: Math.max(12, Math.min(18, Math.round(taskIcon.iconContainer.height)))
     }
 
     Kirigami.Icon {

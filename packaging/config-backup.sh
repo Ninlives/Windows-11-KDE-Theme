@@ -24,7 +24,7 @@ WM_BACKUP_CONFIG=(
     plasma-org.kde.plasma.desktop-appletsrc kcminputrc ksplashrc
     kglobalshortcutsrc Kvantum/kvantum.kvconfig Kvantum/Windows-modern gtk-3.0/settings.ini
     gtk-4.0/settings.ini xsettingsd/xsettingsd.conf mimeapps.list
-    spectaclerc dolphinrc konsolerc konsolestaterc
+    plasmanotifyrc spectaclerc dolphinrc konsolerc konsolestaterc
 )
 WM_BACKUP_DATA=(kxmlgui5/dolphin/dolphinui.rc kxmlgui5/konsole/konsoleui.rc
     konsole/WindowsModern.profile konsole/WindowsModern-tabs.css

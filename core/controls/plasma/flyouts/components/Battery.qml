@@ -37,6 +37,7 @@ Item {
             width: implicitWidth
             height: implicitHeight
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 1
             percent: root.percentKnown ? root.displayPercent : -1
             charging: root.charging
             pluggedIn: root.pluggedIn

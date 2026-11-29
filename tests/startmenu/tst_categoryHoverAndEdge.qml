@@ -112,11 +112,12 @@ Item {
             const logo = component.createObject(fixture, {width: 30, height: 30});
             verify(logo !== null);
             compare(logo.animScale, 1.0);
+            compare(logo.pressTint, 0.0);
             logo.beginPress();
-            tryVerify(() => logo.animScale <= 0.80);
+            tryVerify(() => logo.animScale <= 0.80 && logo.pressTint >= 0.85);
             logo.releaseWithSpring();
-            tryVerify(() => logo.animScale > 1.02);
-            tryVerify(() => Math.abs(logo.animScale - 1.0) < 0.005);
+            tryVerify(() => logo.animScale > 1.02 && logo.reboundGleam > 0.3);
+            tryVerify(() => Math.abs(logo.animScale - 1.0) < 0.005 && logo.pressTint < 0.05);
             logo.menuOpen = true;
             tryVerify(() => logo.activeMix > 0.95);
             logo.destroy();

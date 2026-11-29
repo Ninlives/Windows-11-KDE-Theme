@@ -19,16 +19,17 @@ import org.kde.plasma.private.bluetooth as PlasmaBt
 import org.kde.plasma.plasmoid
 
 import "components" as Components
-QQC2.StackView {
+
+FocusScope {
     id: mainStack
     focus: true
     required property Item trayRoot
     required property SystemTrayState trayState
     property color shellAccent: Kirigami.Theme.highlightColor
 
-    // Keep warm NetworkManager and BlueZ proxy models across Quick Settings
-    // opens so entering Wi-Fi or Bluetooth renders cached entries immediately
-    // without a cold D-Bus enumeration or QSortFilterProxyModel stall.
+    // Keep warm NetworkManager and BlueZ proxy models AND persistent warm
+    // NetworkPage / BluetoothPage instances so entering Wi-Fi or Bluetooth
+    // displays pre-built delegates immediately with zero creation flash.
     PlasmaNM.NetworkModel { id: sharedNetworkModel }
     PlasmaNM.AppletProxyModel {
         id: sharedAppletProxyModel
@@ -60,9 +61,17 @@ QQC2.StackView {
     Layout.minimumHeight: Kirigami.Units.gridUnit * 12
 
     readonly property Item activeApplet: trayState.activeApplet
+    readonly property string activeRouteName: flyoutRouter.flyoutNameForApplet(activeApplet)
+    readonly property bool warmNetworkActive: activeApplet !== null && activeRouteName === "network"
+    readonly property bool warmBluetoothActive: activeApplet !== null && activeRouteName === "bluetooth"
 
     // Whether the active applet is one we render a themed flyout for.
-    readonly property bool themedActive: !!(themedPages && themedPages[flyoutRouter.flyoutNameForApplet(activeApplet)])
+    readonly property bool themedActive: warmNetworkActive || warmBluetoothActive
+        || !!(themedPages && themedPages[activeRouteName])
+    readonly property Item currentItem: warmNetworkActive ? warmNetworkPage
+        : warmBluetoothActive ? warmBluetoothPage
+        : innerStack.currentItem
+    readonly property bool empty: currentItem === null
 
     /* Heading — only relevant for unknown (non-themed) applets */
     property bool appletHasHeading: false
@@ -75,6 +84,41 @@ QQC2.StackView {
 
     FlyoutRouter {
         id: flyoutRouter
+    }
+
+    Components.NetworkPage {
+        id: warmNetworkPage
+        anchors.fill: parent
+        visible: mainStack.warmNetworkActive
+        focus: mainStack.warmNetworkActive
+        shellAccent: mainStack.shellAccent
+        sharedModel: sharedNetworkModel
+        sharedProxyModel: sharedAppletProxyModel
+        sharedHandler: sharedNetworkHandler
+        sharedAvailableDevices: sharedAvailableDevices
+        sharedEnabledConnections: sharedEnabledConnections
+        KeyNavigation.up: mainStack.KeyNavigation.up
+        KeyNavigation.backtab: mainStack.KeyNavigation.backtab
+        onBack: mainStack.trayState.setActiveApplet(null)
+    }
+
+    Components.BluetoothPage {
+        id: warmBluetoothPage
+        anchors.fill: parent
+        visible: mainStack.warmBluetoothActive
+        focus: mainStack.warmBluetoothActive
+        shellAccent: mainStack.shellAccent
+        sharedDevicesModel: sharedBluetoothDevices
+        KeyNavigation.up: mainStack.KeyNavigation.up
+        KeyNavigation.backtab: mainStack.KeyNavigation.backtab
+        onBack: mainStack.trayState.setActiveApplet(null)
+    }
+
+    QQC2.StackView {
+        id: innerStack
+        anchors.fill: parent
+        visible: !mainStack.warmNetworkActive && !mainStack.warmBluetoothActive
+        focus: visible
     }
 
     onActiveAppletChanged: {
@@ -98,24 +142,37 @@ QQC2.StackView {
         mainStack.appletHasHeading = false
         mainStack.appletHasFooter = false
 
-        // Read the current route directly after the applet has settled.
-        // Derived themedActive may still describe the previous page.
         const name = flyoutRouter.flyoutNameForApplet(activeApplet);
+        if (name === "network") {
+            if (!innerStack.empty)
+                innerStack.clear(QQC2.StackView.Immediate);
+            if (mainStack.trayRoot.expanded)
+                warmNetworkPage.forceActiveFocus();
+            return;
+        }
+        if (name === "bluetooth") {
+            if (!innerStack.empty)
+                innerStack.clear(QQC2.StackView.Immediate);
+            if (mainStack.trayRoot.expanded)
+                warmBluetoothPage.forceActiveFocus();
+            return;
+        }
+
         const comp = themedPages[name];
         if (comp) {
             const properties = {
-                    "width": Qt.binding(() => mainStack.width),
-                    "height": Qt.binding(() => mainStack.height),
+                    "width": Qt.binding(() => innerStack.width),
+                    "height": Qt.binding(() => innerStack.height),
                     "x": 0,
-                    "focus": Qt.binding(() => !mainStack.busy),
+                    "focus": Qt.binding(() => !innerStack.busy),
                     "opacity": 1,
                     "KeyNavigation.up": mainStack.KeyNavigation.up,
                     "KeyNavigation.backtab": mainStack.KeyNavigation.backtab
             };
-            if (mainStack.empty)
-                mainStack.push(comp, properties, QQC2.StackView.Immediate);
+            if (innerStack.empty)
+                innerStack.push(comp, properties, QQC2.StackView.Immediate);
             else
-                mainStack.replace(comp, properties, QQC2.StackView.Immediate);
+                innerStack.replace(comp, properties, QQC2.StackView.Immediate);
             return
         }
 
@@ -144,23 +201,23 @@ QQC2.StackView {
             // Do not push the same native view twice if its creation and
             // the applet activation queued the same update.
             const page = activeApplet.fullRepresentationItem;
-            if (mainStack.currentItem === page)
+            if (innerStack.currentItem === page)
                 return;
             const properties = {
-                "width": Qt.binding(() => mainStack.width),
-                "height": Qt.binding(() => mainStack.height),
+                "width": Qt.binding(() => innerStack.width),
+                "height": Qt.binding(() => innerStack.height),
                 "x": 0,
-                "focus": Qt.binding(() => !mainStack.busy),
+                "focus": Qt.binding(() => !innerStack.busy),
                 "opacity": 1,
                 "KeyNavigation.up": mainStack.KeyNavigation.up,
                 "KeyNavigation.backtab": mainStack.KeyNavigation.backtab
             };
-            if (mainStack.empty)
-                mainStack.push(page, properties, QQC2.StackView.Immediate);
+            if (innerStack.empty)
+                innerStack.push(page, properties, QQC2.StackView.Immediate);
             else
-                mainStack.replace(page, properties, QQC2.StackView.Immediate);
+                innerStack.replace(page, properties, QQC2.StackView.Immediate);
         } else {
-            mainStack.clear(QQC2.StackView.Immediate)
+            innerStack.clear(QQC2.StackView.Immediate)
         }
     }
 
@@ -175,14 +232,12 @@ QQC2.StackView {
         function onAppletRemoved(applet) {
             if (applet === mainStack.trayState.activeApplet) {
                 mainStack.trayState.setActiveApplet(null)
-                mainStack.clear(QQC2.StackView.Immediate)
+                innerStack.clear(QQC2.StackView.Immediate)
             }
         }
     }
 
     readonly property var themedPages: ({
-        "network":         networkPageComp,
-        "bluetooth":       bluetoothPageComp,
         "volume":          volumePageComp,
         "battery":         batteryPageComp,
         "brightness":      brightnessPageComp,
@@ -191,27 +246,6 @@ QQC2.StackView {
         "devices":          devicesPageComp
     })
 
-    Component {
-        id: bluetoothPageComp
-        Components.BluetoothPage {
-            shellAccent: mainStack.shellAccent
-            sharedDevicesModel: sharedBluetoothDevices
-            onBack: mainStack.trayState.setActiveApplet(null)
-        }
-    }
-
-    Component {
-        id: networkPageComp
-        Components.NetworkPage {
-            shellAccent: mainStack.shellAccent
-            sharedModel: sharedNetworkModel
-            sharedProxyModel: sharedAppletProxyModel
-            sharedHandler: sharedNetworkHandler
-            sharedAvailableDevices: sharedAvailableDevices
-            sharedEnabledConnections: sharedEnabledConnections
-            onBack: mainStack.trayState.setActiveApplet(null)
-        }
-    }
     Component {
         id: volumePageComp
         Components.VolumePage {
@@ -260,7 +294,6 @@ QQC2.StackView {
     Component {
         id: mediaControllerPageComp
         Components.MediaControllerPage {
-            shellAccent: mainStack.shellAccent
             onBack: mainStack.trayState.setActiveApplet(null)
         }
     }

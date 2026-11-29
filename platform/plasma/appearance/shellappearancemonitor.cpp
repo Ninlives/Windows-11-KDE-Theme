@@ -5,8 +5,10 @@
 */
 
 #include "shellappearancemonitor.h"
+#include "popupeffects.h"
 
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <optional>
 #include <utility>
@@ -16,6 +18,7 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImageReader>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -24,8 +27,10 @@
 #include <QMetaMethod>
 #include <QMetaObject>
 #include <QMetaProperty>
+#include <QPainterPath>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegion>
 #include <QScreen>
 #include <QSet>
 #include <QStandardPaths>
@@ -33,10 +38,12 @@
 #include <QUrlQuery>
 #include <QVariant>
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KPackage/Package>
 #include <KPackage/PackageLoader>
 #include <KSharedConfig>
+#include <KWindowEffects>
 
 #include <Plasma/Containment>
 #include <Plasma/Corona>
@@ -583,15 +590,153 @@ ShellAppearanceMonitor::ShellAppearanceMonitor(Plasma::Corona *shell)
         }
     });
     refreshWallpaperWatch();
+    if (qGuiApp) {
+        qGuiApp->installEventFilter(this);
+    }
 }
 
 ShellAppearanceMonitor::~ShellAppearanceMonitor()
 {
+    if (qGuiApp) {
+        qGuiApp->removeEventFilter(this);
+    }
     m_timer.stop();
     // Avoid process callbacks during member destruction at shell shutdown.
     disconnect(&m_process, nullptr, this, nullptr);
     if (m_wallpaperAccentSource)
         QDBusConnection::sessionBus().unregisterObject(u"/WindowsModernWallpaper"_s);
+}
+
+namespace
+{
+enum class TransientPlasmaWindowKind {
+    None,
+    ToastNotification,
+    PanelToolTip,
+};
+
+TransientPlasmaWindowKind classifyTransientPlasmaWindow(const QObject *obj)
+{
+    for (const QMetaObject *mo = obj ? obj->metaObject() : nullptr; mo; mo = mo->superClass()) {
+        const char *name = mo->className();
+        if (std::strcmp(name, "NotificationWindow") == 0) {
+            return TransientPlasmaWindowKind::ToastNotification;
+        }
+        if (std::strcmp(name, "ToolTipDialog") == 0) {
+            return TransientPlasmaWindowKind::PanelToolTip;
+        }
+    }
+    return TransientPlasmaWindowKind::None;
+}
+
+void applyRoundedWindowBlur(QQuickWindow *window, qreal cornerRadius)
+{
+    if (!window || !window->isVisible()) {
+        return;
+    }
+    KConfig kwinConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+    const QRect windowRect(QPoint(0, 0), window->size());
+    bool enabled = PopupEffects::transparencyEffectsEnabled()
+        && KConfigGroup(&kwinConfig, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
+        && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind)
+        && windowRect.width() > 2 && windowRect.height() > 2;
+    QRegion mask;
+    if (enabled) {
+        const QRectF inset = QRectF(windowRect).adjusted(0.5, 0.5, -0.5, -0.5);
+        const qreal corner = qMin(qMax(qreal(0), cornerRadius - 0.5),
+                                  qMin(inset.width(), inset.height()) / 2.0);
+        QPainterPath path;
+        path.addRoundedRect(inset, corner, corner);
+        mask = QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill).intersected(windowRect);
+        enabled = !mask.isEmpty();
+    }
+    KWindowEffects::enableBlurBehind(window, enabled, enabled ? mask : QRegion());
+}
+
+void polishTransientPlasmaWindow(QQuickWindow *window, TransientPlasmaWindowKind kind, bool isShowOrSurface)
+{
+    if (!window) {
+        return;
+    }
+    if (kind == TransientPlasmaWindowKind::ToastNotification) {
+        if (isShowOrSurface) {
+            // Align KDE NotificationPopup to Windows 11 26H2 Toast geometry:
+            // 364 DIP outer width (348 content + 2*8 frame), 12 DIP screen/panel
+            // edge margin, 8 DIP stack spacing, and horizontal RightEdge slide.
+            for (QObject *p = window->parent(); p; p = p->parent()) {
+                if (p->property("popupEdgeDistance").isValid() && p->property("popupSpacing").isValid()) {
+                    if (p->property("popupEdgeDistance").toInt() != 12)
+                        p->setProperty("popupEdgeDistance", 12);
+                    if (p->property("popupSpacing").toInt() != 8)
+                        p->setProperty("popupSpacing", 8);
+                    if (p->property("popupWidth").isValid() && p->property("popupWidth").toInt() != 348)
+                        p->setProperty("popupWidth", 348);
+                    break;
+                }
+            }
+            if (window->property("popupWidth").isValid() && window->property("popupWidth").toInt() != 348) {
+                window->setProperty("popupWidth", 348);
+            }
+            KWindowEffects::slideWindow(window, KWindowEffects::RightEdge, -1);
+        }
+        applyRoundedWindowBlur(window, 8.0);
+    } else if (kind == TransientPlasmaWindowKind::PanelToolTip) {
+        if (isShowOrSurface) {
+            // Lift panel tooltips cleanly above the taskbar instead of touching
+            // the 1px panel top border, matching Windows 11 taskbar tooltips.
+            if (window->property("floating").isValid() && !window->property("floating").toBool()) {
+                window->setProperty("floating", true);
+            }
+            if (window->property("margin").isValid() && window->property("margin").toInt() < 8) {
+                window->setProperty("margin", 8);
+            }
+        }
+        applyRoundedWindowBlur(window, 8.0);
+    }
+}
+} // namespace
+
+bool ShellAppearanceMonitor::eventFilter(QObject *watched, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::Show:
+    case QEvent::Resize:
+    case QEvent::Expose:
+    case QEvent::PlatformSurface:
+    case QEvent::Hide:
+        break;
+    default:
+        return false;
+    }
+
+    auto *window = qobject_cast<QQuickWindow *>(watched);
+    if (!window) {
+        return false;
+    }
+    const auto kind = classifyTransientPlasmaWindow(window);
+    if (kind == TransientPlasmaWindowKind::None) {
+        return false;
+    }
+    if (event->type() == QEvent::Hide) {
+        KWindowEffects::enableBlurBehind(window, false);
+        return false;
+    }
+    const bool isShowOrSurface = (event->type() == QEvent::Show || event->type() == QEvent::PlatformSurface);
+    polishTransientPlasmaWindow(window, kind, isShowOrSurface);
+    if (event->type() == QEvent::Show || event->type() == QEvent::Resize) {
+        QPointer<QQuickWindow> guarded(window);
+        QTimer::singleShot(0, this, [guarded, kind]() {
+            if (auto *win = guarded.data(); win && win->isVisible()) {
+                polishTransientPlasmaWindow(win, kind, false);
+            }
+        });
+        QTimer::singleShot(32, this, [guarded, kind]() {
+            if (auto *win = guarded.data(); win && win->isVisible()) {
+                polishTransientPlasmaWindow(win, kind, false);
+            }
+        });
+    }
+    return false;
 }
 
 void ShellAppearanceMonitor::start()

@@ -411,6 +411,7 @@ def restore(group):
 # Plasma keeps an applet's global shortcut in its own config group
 # ([...][Applets][N][Shortcuts] global=...), read when Plasma Shell starts.
 APPLETSRC = pathlib.Path(os.environ.get("XDG_CONFIG_HOME", pathlib.Path.home() / ".config")) / "plasma-org.kde.plasma.desktop-appletsrc"
+START = "org.kde.windowsmodern.startmenu"
 TRAYS = ("org.kde.windowsmodern.systemtray", "org.kde.plasma.systemtray")
 CLOCK = "org.kde.windowsmodern.digitalclock"
 NOTIFICATIONS = "org.kde.plasma.notifications"
@@ -430,24 +431,36 @@ def _groups():
 
 
 def tray_targets():
-    """[(group path, key)] for Quick Settings and notification/calendar.
+    """[(group path, key)] for Start, Quick Settings and notification/calendar.
 
-    Prefer the Windows Modern clock for Win+N. Release the previous
-    notification applet binding before assigning it to the clock. Preserve
-    unrelated shortcuts and fall back to the native tray if no clock exists.
+    Ensure the Start applet holds Alt+F1 when free so Plasma's Meta
+    modifier-only launcher shortcut dispatches to it. Prefer the Windows Modern
+    clock for Win+N. Release the previous notification applet binding before
+    assigning it to the clock. Preserve unrelated shortcuts and fall back to
+    the native tray if no clock exists.
     """
     groups = _groups()
     panels = sorted((int(g[1]) for g, kv in groups.items()
                      if len(g) == 2 and g[0] == "Containments" and kv.get("plugin") == "org.kde.panel"
                      and kv.get("lastScreen") == "0"))
+    alt_f1_taken = any(
+        len(g) >= 5 and g[-1] == "Shortcuts" and kv.get("global") == "Alt+F1"
+        and groups.get(g[:-1], {}).get("plugin") != START
+        for g, kv in groups.items()
+    )
     for panel in panels:
         prefix = ("Containments", str(panel), "Applets")
         applets = [(g, kv) for g, kv in groups.items() if len(g) == 4 and g[:3] == prefix]
+        start = next((g for g, kv in applets if kv.get("plugin") == START), None)
         clock = next((g for g, kv in applets if kv.get("plugin") == CLOCK), None)
         tray = next((g for g, kv in applets if kv.get("plugin") in TRAYS), None)
-        if not clock and not tray:
+        if not start and not clock and not tray:
             continue
-        out = [(tray, "Meta+A")] if tray else []
+        out = []
+        if start and not alt_f1_taken and not groups.get(start + ("Shortcuts",), {}).get("global"):
+            out.append((start, "Alt+F1"))
+        if tray:
+            out.append((tray, "Meta+A"))
         notification = next((g for g, kv in groups.items()
                              if tray and len(g) == 6 and g[:4] == tray and g[4] == "Applets"
                              and kv.get("plugin") == NOTIFICATIONS), None)

@@ -28,6 +28,9 @@ public:
     static void requestSyncForShell(Plasma::Corona *shell);
     ~ShellAppearanceMonitor() override;
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 public Q_SLOTS:
     void start();
     void requestSync();

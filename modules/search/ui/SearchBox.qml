@@ -32,8 +32,8 @@ MouseArea {
 
     readonly property bool showPressed: forcePressed || containsPress
     readonly property bool showHovered: forceHovered || containsMouse || activeFocus
-    readonly property bool darkTheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
-                                      === Kirigami.ColorUtils.Light
+    property bool darkTheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+                             === Kirigami.ColorUtils.Light
     readonly property real thickness: height
     // Windows 26300.9974 TaskbarResources.xbf, ordinary (non-shy) Search.
     // The minimum extents are the preferred baseline. Retain the existing
@@ -136,6 +136,7 @@ MouseArea {
             width: Math.min(Math.floor(pill.width), Math.round(pill.height * (pill.compact ? 16 : 20) / 36))
             height: width
             iconName: box.iconName
+            darkSurface: box.darkTheme
             accented: box.styleMode === 1 && box.selected || !(box.selected || box.showHovered)
             forceMask: box.styleMode === 1 && box.selected
             foreground: box.selected && box.styleMode === 1 ? "#FFFFFF" : box.darkTheme ? "#D0D0D0" : "#5D5D5D"

@@ -26,7 +26,7 @@ CONFIG_NAMES = (
     "plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kcminputrc",
     "ksplashrc", "kglobalshortcutsrc", "Kvantum/kvantum.kvconfig",
     "kvantum.kvconfig", "gtk-3.0/settings.ini", "gtk-4.0/settings.ini",
-    "xsettingsd/xsettingsd.conf", "mimeapps.list", "spectaclerc", "dolphinrc", "konsolerc", "konsolestaterc", "dolphinstaterc",
+    "xsettingsd/xsettingsd.conf", "mimeapps.list", "plasmanotifyrc", "spectaclerc", "dolphinrc", "konsolerc", "konsolestaterc", "dolphinstaterc",
     "kcmicons", "kxkbrc", "environment.d/90-windows-modern-test.conf",
     "systemd/user/plasma-plasmashell.service.d/90-windows-modern-test.conf",
 )

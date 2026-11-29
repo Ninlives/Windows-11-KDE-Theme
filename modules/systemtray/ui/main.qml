@@ -416,6 +416,10 @@ ContainmentItem {
                         leadingSystemInset: {
                             const revision = tasksGrid.delegateRevision;
                             const previous = tasksGrid.itemAtIndex(index - 1);
+                            if (systemGroup && !(!!previous && previous.systemGroup) && !root.vertical) {
+                                const naturalInset = Math.max(0, (baseSystemCellLength - contentLength) / 2);
+                                return Math.max(0, Math.round(7 - naturalInset));
+                            }
                             return TrayMetrics.systemEdgeInset(systemGroup,
                                 !!previous && previous.systemGroup, baseSystemCellLength, contentLength);
                         }

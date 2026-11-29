@@ -122,6 +122,12 @@ PlasmoidItem {
     // searchMode (contents/config/main.xml), as Windows' Settings >
     // Taskbar > Search names them: 0 box, 1 icon and label, 2 icon only.
     readonly property bool showBox: searchMode !== 2 && !vertical
+    // Evaluate theme brightness on the visible root PlasmoidItem rather than
+    // inside SearchBox, which is hidden (visible: false) in icon-only mode.
+    readonly property bool darkPanelTheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+                                           === Kirigami.ColorUtils.Light
+                                           || Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor)
+                                              === Kirigami.ColorUtils.Dark
 
     preferredRepresentation: fullRepresentation
     Plasmoid.icon: searchBox.iconSource
@@ -149,6 +155,7 @@ PlasmoidItem {
         id: searchBox
         anchors.fill: parent
         visible: root.showBox
+        darkTheme: root.darkPanelTheme
         styleMode: root.searchMode === 1 ? 1 : 0
         selected: root.searchSelected
         queryText: root.queryText

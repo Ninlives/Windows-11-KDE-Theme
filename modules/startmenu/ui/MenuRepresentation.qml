@@ -290,6 +290,8 @@ Item {
 
         onVisibleChanged: {
             if (!visible) {
+                if (main.startButton && typeof main.startButton.cancelMetaHold === "function")
+                    main.startButton.cancelMetaHold();
                 dialogBlurTimer.stop();
                 searching = false;
                 taskbarSearchAnchor = null;
@@ -1101,10 +1103,23 @@ Item {
                     }
                 }
 
+                // On physical Windows-key press while Start has focus, compress
+                // the taskbar Start logo immediately; cancel if used as a chord.
+                if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L
+                        || event.key === Qt.Key_Super_R) {
+                    if (!event.isAutoRepeat && main.startButton
+                            && typeof main.startButton.beginMetaHold === "function") {
+                        main.startButton.beginMetaHold();
+                    }
+                    return;
+                }
+                if (main.startButton && typeof main.startButton.cancelMetaHold === "function") {
+                    main.startButton.cancelMetaHold();
+                }
+
                 // Ignore pure modifier presses.
                 if (event.key === Qt.Key_Shift || event.key === Qt.Key_Control
-                        || event.key === Qt.Key_Alt || event.key === Qt.Key_Meta
-                        || event.key === Qt.Key_AltGr) {
+                        || event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr) {
                     return;
                 }
 

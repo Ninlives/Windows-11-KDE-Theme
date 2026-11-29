@@ -30,16 +30,17 @@ function pick(custom, stock) {
     return knownWidgetTypes.indexOf(custom) >= 0 ? custom : stock;
 }
 
-// 1. Left expanding spacer — pushes the centered Start + tasks group to
-//    the middle of the panel, matching Win11's centered taskbar.
-var spacerLeft = panel.addWidget("org.kde.plasma.panelspacer");
-
-// 2. Start button — custom Win11 start menu, or fall back to Kickoff.
+// 1. Start button — left-aligned by default, matching the confirmed layout:
+//    Start, Search, File Explorer, Store, Terminal.
+//    Assign Alt+F1 so Plasma's Meta modifier-only launcher shortcut always
+//    activates this Start applet with its press-and-rebound animation.
 var start = panel.addWidget(pick("org.kde.windowsmodern.startmenu", "org.kde.plasma.kickoff"));
 start.currentConfigGroup = new Array("General");
 start.writeConfig("icon", "start-here");
+start.currentConfigGroup = new Array("Shortcuts");
+start.writeConfig("global", "Alt+F1");
 
-// 3. Taskbar Search (icon mode), matching the default pinned sequence:
+// 2. Taskbar Search (icon mode), matching the default pinned sequence:
 //    Start, Search, File Explorer, Store, Terminal.
 if (knownWidgetTypes.indexOf("org.kde.windowsmodern.search") >= 0) {
     var search = panel.addWidget("org.kde.windowsmodern.search");
@@ -48,7 +49,7 @@ if (knownWidgetTypes.indexOf("org.kde.windowsmodern.search") >= 0) {
     search.writeConfig("searchModesMigrated", "true");
 }
 
-// 4. Icon-only task manager. The Windows Modern fork deliberately reuses
+// 3. Icon-only task manager. The Windows Modern fork deliberately reuses
 //    the stock plugin ID, so this loads the fork when it is installed and
 //    the stock icons-only task manager otherwise — no separate fallback.
 var tasks = panel.addWidget(pick("org.kde.windowsmodern.icontasks", "org.kde.plasma.icontasks"));
@@ -59,10 +60,10 @@ tasks.writeConfig("showOnlyCurrentScreen", "false");
 tasks.writeConfig("showOnlyCurrentDesktop", "false");
 tasks.writeConfig("showOnlyCurrentActivity", "false");
 tasks.writeConfig("groupingStrategy", "1");
-// Let the two expanding spacers position the app group.
+// Keep tasks compact on the left; spacerRight pushes tray + clock to the right.
 tasks.writeConfig("fill", "false");
 
-// 4. Right expanding spacer — separates the centered Start + tasks group
+// 4. Right expanding spacer — separates the left-aligned Start + tasks group
 //    from the system tray / clock on the far right.
 var spacerRight = panel.addWidget("org.kde.plasma.panelspacer");
 

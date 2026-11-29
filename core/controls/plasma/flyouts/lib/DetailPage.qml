@@ -19,6 +19,7 @@ ColumnLayout {
     property Component footer: null
     signal back()
     signal switchToggled()
+    property bool suppressEmptyPlaceholder: false
     property alias listView: list
     property alias emptyText: emptyLabel.text
 
@@ -75,7 +76,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.margins: 16
-        visible: list.count === 0
+        visible: list.count === 0 && !page.suppressEmptyPlaceholder
         color: Kirigami.Theme.textColor
         opacity: 0.8
         font: Kirigami.Theme.defaultFont

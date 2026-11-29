@@ -10,7 +10,7 @@ Kirigami.Icon {
     property bool accented: false
     property bool forceMask: false
     property color foreground: Kirigami.Theme.textColor
-    readonly property bool darkSurface: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+    property bool darkSurface: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
         === Kirigami.ColorUtils.Light
     readonly property string themeName: darkSurface ? "dark" : "light"
 

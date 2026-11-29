@@ -17,6 +17,7 @@ Lib.DetailPage {
     showSwitch: wifiAvailable
     switchEnabled: wifiAdministrativelyEnabled
     switchChecked: page.wifiOn
+    suppressEmptyPlaceholder: page.wifiOn && emptyHoldoffTimer.running
     emptyText: !page.wifiAvailable ? i18n("No network connection")
         : page.wifiOn ? i18n("No available networks") : i18n("Wi-Fi is off")
 
@@ -77,8 +78,17 @@ Lib.DetailPage {
     }
 
     Lib.NetworkSelection { id: selection }
+    Timer {
+        id: emptyHoldoffTimer
+        interval: 260
+        repeat: false
+        running: page.wifiOn && page.listView.count === 0
+    }
     onWifiOnChanged: {
-        selection.reset();
+        if (!wifiOn)
+            selection.reset();
+        else
+            emptyHoldoffTimer.restart();
         if (wifiOn && visible) {
             if (page.handler) page.handler.requestScan();
             fastScanRetry1.restart();
@@ -90,10 +100,12 @@ Lib.DetailPage {
     }
     onVisibleChanged: {
         if (!visible) {
-            selection.reset();
+            selection.restoreDefault();
+            listView.positionViewAtBeginning();
             fastScanRetry1.stop();
             fastScanRetry2.stop();
         } else if (wifiOn && listView.count === 0) {
+            emptyHoldoffTimer.restart();
             if (page.handler) page.handler.requestScan();
             fastScanRetry1.restart();
         }
@@ -143,9 +155,13 @@ Lib.DetailPage {
         property int previousConnectionState: ConnectionState
         property bool userDisconnecting: false
         property bool connectionFailed: false
+        property bool delegateSettled: false
         readonly property bool expanded: selection.expandedKey === networkKey
-        Component.onCompleted: if (connectionState === PlasmaNM.Enums.Activated)
-            selection.offerConnected(networkKey)
+        Component.onCompleted: {
+            if (connectionState === PlasmaNM.Enums.Activated)
+                selection.offerConnected(networkKey);
+            delegateSettled = true;
+        }
         Component.onDestruction: selection.forget(networkKey)
         onExpandedChanged: if (!expanded) {
             clearPassword();
@@ -229,8 +245,12 @@ Lib.DetailPage {
             } else if (previousConnectionState === PlasmaNM.Enums.Activating
                     && connectionState === PlasmaNM.Enums.Deactivated
                     && !userDisconnecting) {
+                if (selection.connectedKey === networkKey)
+                    selection.connectedKey = "";
                 connectionFailed = true;
             } else if (connectionState === PlasmaNM.Enums.Deactivated) {
+                if (selection.connectedKey === networkKey)
+                    selection.connectedKey = "";
                 userDisconnecting = false;
             }
             previousConnectionState = connectionState;
@@ -246,7 +266,10 @@ Lib.DetailPage {
             radius: ControlMetrics.controlCornerRadius
             color: delegate.expanded ? delegate.subtleBg
                  : (headerMA.containsMouse ? delegate.hoverBg : "transparent")
-            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on color {
+                enabled: page.visible && delegate.delegateSettled
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
 
             ColumnLayout {
                 id: contentLayout

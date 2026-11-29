@@ -2081,7 +2081,10 @@ class WindowMaterialTests(unittest.TestCase):
             with self.subTest(path=path):
                 script = (ROOT / path).read_text()
                 self.assertEqual(script.count('tasks.writeConfig("fill", "false");'), 1)
-                self.assertLess(script.index('var spacerLeft'), script.index('var tasks'))
+                self.assertNotIn('var spacerLeft', script)
+                self.assertIn('start.writeConfig("global", "Alt+F1");', script)
+                self.assertLess(script.index('var start'), script.index('var search'))
+                self.assertLess(script.index('var search'), script.index('var tasks'))
                 self.assertLess(script.index('tasks.writeConfig("fill", "false");'),
                                 script.index('var spacerRight'))
 

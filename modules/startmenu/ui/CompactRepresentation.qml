@@ -31,39 +31,103 @@ Item {
     property var launcherFavorites: null
     property MenuRepresentation dashWindow: null
     property real logoScale: 1
+    property bool metaHoldActive: false
+    property bool metaKeyPressing: false
 
-    // Pointer release already owns its rebound. Keyboard, Meta-key and
-    // accessibility activation commit a crisp 45ms press compression on the
-    // taskbar before mapping the Wayland popup surface, then spring-rebound
-    // as the Start flyout opens — matching Windows 11 StartDark motion.
+    // Pointer release already owns its rebound. For Meta-key / keyboard
+    // activation when Start is closed, render the full 95ms deep-blue press
+    // compression on the taskbar BEFORE mapping the Wayland popup surface,
+    // then start the 305ms sky-cyan spring rebound AFTER toggleMenu() returns
+    // so main-thread popup setup never eats animation frames.
     Timer {
         id: keyOpenTimer
-        interval: 45
+        interval: 95
         repeat: false
         onTriggered: {
+            if (root.dashWindow)
+                root.dashWindow.toggleMenu();
+            reboundAfterToggleTimer.restart();
+        }
+    }
+
+    Timer {
+        id: reboundAfterToggleTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            root.metaKeyPressing = false;
+            root.metaHoldActive = false;
             if (root.useDefaultLogo)
                 startLogo.releaseWithSpring();
             else
                 releaseMotion.restart();
-            if (root.dashWindow)
-                root.dashWindow.toggleMenu();
+        }
+    }
+
+    Timer {
+        id: metaHoldWatchdog
+        interval: 1200
+        repeat: false
+        onTriggered: root.cancelMetaHold()
+    }
+
+    function beginMetaHold() {
+        if (metaHoldActive || keyOpenTimer.running || Kirigami.Units.shortDuration <= 0)
+            return;
+        metaHoldActive = true;
+        metaKeyPressing = true;
+        metaHoldWatchdog.restart();
+        if (root.useDefaultLogo) {
+            startLogo.beginPress();
+        } else {
+            pressMotion.stop();
+            releaseMotion.stop();
+            settleMotion.stop();
+            pressMotion.restart();
+        }
+    }
+
+    function cancelMetaHold() {
+        if (!metaHoldActive)
+            return;
+        metaHoldActive = false;
+        metaKeyPressing = false;
+        metaHoldWatchdog.stop();
+        if (root.useDefaultLogo) {
+            startLogo.cancelPress();
+        } else {
+            pressMotion.stop();
+            releaseMotion.stop();
+            settleMotion.restart();
         }
     }
 
     function activateStart(pointerActivation = false) {
         if (!dashWindow) return;
+        metaHoldWatchdog.stop();
         if (pointerActivation || Kirigami.Units.shortDuration <= 0) {
+            metaHoldActive = false;
+            metaKeyPressing = false;
             if (keyOpenTimer.running) {
                 keyOpenTimer.stop();
-                dashWindow.toggleMenu();
+                reboundAfterToggleTimer.stop();
             }
             dashWindow.toggleMenu();
+            return;
+        }
+        // If the open Start popup already compressed the logo on physical
+        // Super_L/Super_R key-down, dismiss immediately on key-up and spring.
+        if (metaHoldActive) {
+            metaHoldActive = false;
+            dashWindow.toggleMenu();
+            reboundAfterToggleTimer.restart();
             return;
         }
         if (keyOpenTimer.running) {
             keyOpenTimer.stop();
             dashWindow.toggleMenu();
         }
+        metaKeyPressing = true;
         if (root.useDefaultLogo) {
             startLogo.beginPress();
         } else {
@@ -167,7 +231,7 @@ Item {
         anchors.fill: parent
         imagePath: "widgets/tasks"
         prefix: [root.edgePrefix + "launcher-hover", "launcher-hover", root.edgePrefix + "hover", "hover"]
-        visible: root.inPanel && (mouseArea.containsMouse || root.activeFocus || (root.dashWindow?.menuShown ?? false))
+        visible: root.inPanel && (mouseArea.containsMouse || root.activeFocus || root.metaKeyPressing || (root.dashWindow?.menuShown ?? false))
     }
 
     StartLogoIcon {

@@ -44,17 +44,11 @@ var menuTranslucencyOpaque      = 2;
 var opacityFull   = 1.0;
 var opacityHidden = 0.0;
 
-// Use the same neutral surfaces as the shell popup frames, honoring
-// whether shell/menu translucency is active.
+// In-window Start sub-surfaces (category folders, account/power menus,
+// view-mode selector, letter index, context menu) float directly over
+// Start content without a separate KWin blur pass, so they use WinUI's
+// opaque elevated flyout surface (#2C2C2C dark / #F9F9F9 light).
 function isDark(color) { return ColorType.isDark(color); }
-function menuSurface(bg, translucent = true) {
-    if (isDark(bg))
-        return translucent ? "#C42C2C2C" : "#2C2C2C";
-    return translucent ? "#DCF9F9F9" : "#F9F9F9";
-}
-function menuBorder(bg, translucent = true) {
-    if (translucent)
-        return isDark(bg) ? "#26FFFFFF" : "#18000000";
-    return ColorType.cardBorder(isDark(bg));
-}
+function menuSurface(bg) { return ColorType.popupSurface(isDark(bg)); }
+function menuBorder(bg) { return ColorType.cardBorder(isDark(bg)); }
 
