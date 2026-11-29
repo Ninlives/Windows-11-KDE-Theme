@@ -41,7 +41,7 @@ FocusScope {
     PlasmaBt.DevicesProxyModel {
         id: sharedBluetoothDevices
         hideBlockedDevices: true
-        sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+        Component.onCompleted: sourceModel = PlasmaBt.SharedDevicesStateProxyModel
     }
     property double lastOpportunisticScanMs: 0
     function triggerOpportunisticWifiScan() {

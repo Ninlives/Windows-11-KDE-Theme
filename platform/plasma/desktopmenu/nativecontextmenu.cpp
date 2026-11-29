@@ -126,20 +126,27 @@ protected:
         DesktopMenuLayout::applyAppearance(menu, dark, translucent);
     }
 
-    static void updateMenuBlur(QMenu *menu)
+    static void ensureAlphaFormatBeforeCreate(QWindow *win)
     {
-        if (!menu || !menu->isVisible()) return;
-        QWindow *win = menu->windowHandle();
-        if (!win) return;
+        if (!win || win->handle()) return;
         QSurfaceFormat fmt = win->format();
         if (fmt.alphaBufferSize() < 8) {
             fmt.setAlphaBufferSize(8);
             win->setFormat(fmt);
         }
+    }
+
+    static void updateMenuBlur(QMenu *menu, bool requireVisible = true)
+    {
+        if (!menu || (requireVisible && !menu->isVisible())) return;
+        QWindow *win = menu->windowHandle();
+        if (!win) return;
+        ensureAlphaFormatBeforeCreate(win);
         const bool translucent = menu->property("wmDesktopMenuTranslucent").toBool();
-        if (translucent && menu->width() > 3 && menu->height() > 3) {
+        const QSize sz = (menu->width() > 3 && menu->height() > 3) ? menu->size() : menu->sizeHint();
+        if (translucent && sz.width() > 3 && sz.height() > 3) {
             QPainterPath path;
-            path.addRoundedRect(QRectF(1.0, 1.0, menu->width() - 2.0, menu->height() - 2.0), 7.0, 7.0);
+            path.addRoundedRect(QRectF(1.0, 1.0, sz.width() - 2.0, sz.height() - 2.0), 7.0, 7.0);
             KWindowEffects::enableBlurBehind(win, true,
                 QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill));
         } else {
@@ -155,29 +162,27 @@ protected:
                  || event->type() == QEvent::WinIdChange || event->type() == QEvent::PlatformSurface)
                 && m_layout.ownsMenu(menu)) {
                 // Install DesktopMenuStyle before Qt invokes QStyle::polish(menu)
-                // so Kvantum never attaches its inset BlurHelper filter or margins.
+                // so Kvantum never attaches its inset BlurHelper filter or margins,
+                // and pre-commit rounded blur before the first Wayland frame is shown.
                 syncMenuAppearance(menu);
                 if (QWindow *win = menu->windowHandle()) {
-                    QSurfaceFormat fmt = win->format();
-                    if (fmt.alphaBufferSize() < 8) {
-                        fmt.setAlphaBufferSize(8);
-                        win->setFormat(fmt);
-                    }
+                    ensureAlphaFormatBeforeCreate(win);
+                    updateMenuBlur(menu, false);
                 }
             } else if (event->type() == QEvent::Hide) {
-                if (QWindow *win = menu->windowHandle())
-                    KWindowEffects::enableBlurBehind(win, false);
                 DesktopMenuLayout::restoreAppearance(menu);
             } else if ((event->type() == QEvent::Show || event->type() == QEvent::Resize
                         || event->type() == QEvent::Expose)
                        && m_layout.ownsMenu(menu)) {
                 if (event->type() == QEvent::Show)
                     syncMenuAppearance(menu);
-                updateMenuBlur(menu);
+                updateMenuBlur(menu, true);
                 QPointer<QMenu> guarded(menu);
-                QTimer::singleShot(0, menu, [guarded]() {
-                    updateMenuBlur(guarded.data());
-                });
+                for (const int delayMs : {0, 32}) {
+                    QTimer::singleShot(delayMs, menu, [guarded]() {
+                        updateMenuBlur(guarded.data(), true);
+                    });
+                }
             }
         }
         return Plasma::ContainmentActions::eventFilter(object, event);

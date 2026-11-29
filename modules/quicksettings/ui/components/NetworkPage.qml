@@ -400,8 +400,8 @@ Lib.DetailPage {
                                 Layout.fillWidth: true
                                 Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
                                 echoMode: delegate.showPassword ? TextInput.Normal : TextInput.Password
-                                leftPadding: mirrored ? passwordButton.width + 4 : 10
-                                rightPadding: mirrored ? 10 : passwordButton.width + 4
+                                leftPadding: pwField.LayoutMirroring.enabled ? passwordButton.width + 4 : 10
+                                rightPadding: pwField.LayoutMirroring.enabled ? 10 : passwordButton.width + 4
                                 text: delegate.password
                                 onTextEdited: delegate.password = text
                                 font: Kirigami.Theme.defaultFont
@@ -418,8 +418,8 @@ Lib.DetailPage {
                                 NativeToolButton {
                                     id: passwordButton
                                     nativeRole: delegate.showPassword ? "view-visible" : "view-hidden"
-                                    anchors.left: pwField.mirrored ? parent.left : undefined
-                                    anchors.right: pwField.mirrored ? undefined : parent.right
+                                    anchors.left: pwField.LayoutMirroring.enabled ? parent.left : undefined
+                                    anchors.right: pwField.LayoutMirroring.enabled ? undefined : parent.right
                                     anchors.leftMargin: 2
                                     anchors.rightMargin: 2
                                     anchors.verticalCenter: parent.verticalCenter

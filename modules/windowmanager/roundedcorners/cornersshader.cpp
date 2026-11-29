@@ -74,12 +74,11 @@ vec3 clipColor(vec3 c)
 vec3 winuiMicaLinear(vec2 wallUv, vec3 tintSrgb, float tintOpacity)
 {
     vec3 wallSrgb = clamp(texture(u_micaSampler, clamp(wallUv, 0.0, 1.0)).rgb, 0.0, 1.0);
-    vec3 wallLin = srgbToLinear(wallSrgb);
-    vec3 tintLin = srgbToLinear(clamp(tintSrgb, 0.0, 1.0));
-    float targetLum = d2dLuminance(tintLin);
-    vec3 lumLin = clipColor(wallLin + (targetLum - d2dLuminance(wallLin)));
-    vec3 mixedSrgb = mix(linearToSrgb(lumLin), tintSrgb, tintOpacity);
-    return srgbToLinear(clamp(mixedSrgb, 0.0, 1.0));
+    vec3 cleanTint = clamp(tintSrgb, 0.0, 1.0);
+    float targetLum = d2dLuminance(cleanTint);
+    vec3 lumSrgb = clipColor(wallSrgb + (targetLum - d2dLuminance(wallSrgb)));
+    vec3 mixedLin = mix(srgbToLinear(lumSrgb), srgbToLinear(cleanTint), tintOpacity);
+    return clamp(mixedLin, 0.0, 1.0);
 }
 
 bool inRoundedQuadrant(vec2 rel, vec2 halfExtents, vec4 radius)
@@ -305,17 +304,17 @@ void main(void)
                                sourceTransferFunctionParams.y);
     float refNits = max(sourceReferenceLuminance, 1.0);
     vec3 backdropLin = clamp(nits.rgb / refNits, 0.0, 1.0);
+    vec3 backdropSrgb = linearToSrgb(backdropLin);
 
-    // Direct2D D2D1_BLEND_MODE_LUMINOSITY in scRGB linear light + convex Tint + monochrome Grain.
-    vec3 tintLin = srgbToLinear(clamp(u_acrylicTint.rgb, 0.0, 1.0));
-    float bLum = d2dLuminance(backdropLin);
-    float tLum = d2dLuminance(tintLin);
+    // Direct2D D2D1_BLEND_MODE_LUMINOSITY in perceptual sRGB + DWM scRGB linear-light tint + WinUI grain.
+    vec3 tintSrgb = clamp(u_acrylicTint.rgb, 0.0, 1.0);
+    float bLum = d2dLuminance(backdropSrgb);
+    float tLum = d2dLuminance(tintSrgb);
     float targetLum = mix(bLum, tLum, u_acrylicParams.x);
-    vec3 lumLin = clipColor(backdropLin + (targetLum - bLum));
+    vec3 lumSrgb = clipColor(backdropSrgb + (targetLum - bLum));
 
-    vec3 lumSrgb = linearToSrgb(lumLin);
-    vec3 outSrgb = mix(lumSrgb, clamp(u_acrylicTint.rgb, 0.0, 1.0), u_acrylicTint.a);
-    outSrgb = clamp(outSrgb + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
+    vec3 mixedLin = mix(srgbToLinear(lumSrgb), srgbToLinear(tintSrgb), u_acrylicTint.a);
+    vec3 outSrgb = clamp(linearToSrgb(mixedLin) + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
 
     vec3 outLin = srgbToLinear(outSrgb) * refNits;
     vec4 result = vec4(outLin * mask, mask) * modulation;

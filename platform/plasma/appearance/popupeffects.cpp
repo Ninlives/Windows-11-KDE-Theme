@@ -201,22 +201,21 @@ bool PopupEffects::eventFilter(QObject *watched, QEvent *event)
         case QEvent::Expose:
         case QEvent::PlatformSurface: {
             // libplasma's DialogPrivate::updateTheme clears KWindowEffects blur
-            // on NoBackground dialogs during Show/Resize/Expose. Re-apply right
-            // after the event completes and once more after Wayland configure.
+            // on NoBackground/StandardBackground dialogs during Show/Resize/Expose.
+            // Re-apply right after the event completes and again after Wayland configure.
             scheduleReassert(window);
             if (event->type() == QEvent::Show || event->type() == QEvent::Resize) {
                 QPointer<QQuickWindow> guarded(window);
-                QTimer::singleShot(32, this, [this, guarded]() {
-                    if (auto *win = guarded.data(); win && win->isVisible() && m_trackedWindows.contains(win)) {
-                        applyTrackedBlur(win);
-                    }
-                });
+                for (const int delayMs : {32, 80}) {
+                    QTimer::singleShot(delayMs, this, [this, guarded]() {
+                        if (auto *win = guarded.data(); win && win->isVisible() && m_trackedWindows.contains(win)) {
+                            applyTrackedBlur(win);
+                        }
+                    });
+                }
             }
             break;
         }
-        case QEvent::Hide:
-            KWindowEffects::enableBlurBehind(window, false);
-            break;
         default:
             break;
         }

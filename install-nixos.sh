@@ -1031,11 +1031,13 @@ fi
 if [ ! -f "$HOME/.local/share/windows-modern/transparency-off" ] && [ ! -f "$DATA/windows-modern/transparency-off" ]; then
     kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
     kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
-    if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" ]; then
-        kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 12
+    cur_blur_strength="$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)"
+    if [ -z "$cur_blur_strength" ] || [ "$cur_blur_strength" = "12" ]; then
+        kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 15
     fi
-    if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)" ]; then
-        kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 2
+    cur_noise_strength="$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)"
+    if [ -z "$cur_noise_strength" ] || [ "$cur_noise_strength" = "2" ]; then
+        kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 0
     fi
 fi
 if [ "$upgrading" -eq 0 ]; then

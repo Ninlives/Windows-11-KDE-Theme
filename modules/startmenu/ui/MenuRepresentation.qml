@@ -230,8 +230,10 @@ Item {
             if (visible && main.splitBlurProvider) {
                 applyDialogBlur();
                 dialogBlurTimer.restart();
+                dialogBlurSettle.restart();
             } else {
                 dialogBlurTimer.stop();
+                dialogBlurSettle.stop();
             }
         }
 
@@ -366,6 +368,11 @@ Item {
             Timer {
                 id: dialogBlurTimer
                 interval: 16
+                onTriggered: root.applyDialogBlur()
+            }
+            Timer {
+                id: dialogBlurSettle
+                interval: 64
                 onTriggered: root.applyDialogBlur()
             }
             // Keep a fixed height and a mode-specific width. Explicit layout

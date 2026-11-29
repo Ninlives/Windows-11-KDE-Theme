@@ -153,6 +153,8 @@ in
 
         if [ "${lib.boolToString cfg.transparency.enable}" = "true" ]; then
           rm -f "$wm_data/windows-modern/transparency-off"
+          "$kwrite" --file kwinrc --group Effect-blur --key BlurStrength 15
+          "$kwrite" --file kwinrc --group Effect-blur --key NoiseStrength 0
         else
           printf 'blurEnabled=true\n' > "$wm_data/windows-modern/transparency-off"
           for kv in "$wm_config/Kvantum/Windows-modern/"*.kvconfig; do

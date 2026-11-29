@@ -99,6 +99,8 @@ private:
     bool shouldManageWindow(const KWin::EffectWindow *w) const;
     bool shouldManageShadowlessPopup(const KWin::EffectWindow *w) const;
     bool shouldApplyAcrylicPass(const KWin::EffectWindow *w) const;
+    bool hasVisibleWindowOverlappingDock(const KWin::EffectWindow *dock) const;
+    void applyPopupForceBlurRole(KWin::EffectWindow *w) const;
 
     QVector4D computeTargetRadiiDip(const KWin::EffectWindow *w) const;
     bool needsFramelessAnalyticalShadow(const KWin::EffectWindow *w) const;
@@ -119,6 +121,7 @@ private:
 
     std::unique_ptr<CornersShaderManager> m_shaders;
     std::unique_ptr<KWin::GLTexture> m_micaWallpaperTex;
+    std::unique_ptr<KWin::GLTexture> m_taskbarWallpaperTex;
     std::unique_ptr<KWin::GLTexture> m_backdropTex;
     std::unique_ptr<KWin::GLFramebuffer> m_backdropFbo;
 
@@ -146,7 +149,6 @@ private:
 
     std::chrono::steady_clock::time_point m_lastTick{};
     bool m_hasTick = false;
-    KWin::Region m_currentScreenPaint;
 };
 
 } // namespace WindowsModern

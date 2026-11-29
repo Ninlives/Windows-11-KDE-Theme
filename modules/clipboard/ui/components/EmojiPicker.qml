@@ -66,8 +66,8 @@ ColumnLayout {
         Layout.leftMargin: 16
         Layout.rightMargin: 16
         Layout.topMargin: 8
-        leftPadding: mirrored && clearSearchButton.visible ? clearSearchButton.width + 6 : 10
-        rightPadding: !mirrored && clearSearchButton.visible ? clearSearchButton.width + 6 : 10
+        leftPadding: searchField.LayoutMirroring.enabled && clearSearchButton.visible ? clearSearchButton.width + 6 : 10
+        rightPadding: !searchField.LayoutMirroring.enabled && clearSearchButton.visible ? clearSearchButton.width + 6 : 10
         placeholderText: picker.mode === "emoji" ? i18nd("plasma_applet_org.kde.windowsmodern.systemtray", "Search emoji") : i18nd("plasma_applet_org.kde.windowsmodern.systemtray", "Search")
         selectByMouse: true
         Keys.onDownPressed: event => {
@@ -83,8 +83,8 @@ ColumnLayout {
             objectName: "wmEmojiSearchClear"
             visible: searchField.text.length > 0
             nativeRole: "edit-clear"
-            anchors.left: searchField.mirrored ? parent.left : undefined
-            anchors.right: searchField.mirrored ? undefined : parent.right
+            anchors.left: searchField.LayoutMirroring.enabled ? parent.left : undefined
+            anchors.right: searchField.LayoutMirroring.enabled ? undefined : parent.right
             anchors.leftMargin: 2
             anchors.rightMargin: 2
             anchors.verticalCenter: parent.verticalCenter

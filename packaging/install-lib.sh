@@ -758,12 +758,15 @@ post_kwin_effects() {
             kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
             changed=1
         fi
-        if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" ]; then
-            kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 12
+        local cur_blur_strength cur_noise_strength
+        cur_blur_strength="$(kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)"
+        if [ -z "$cur_blur_strength" ] || [ "$cur_blur_strength" = "12" ]; then
+            kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 15
             changed=1
         fi
-        if [ -z "$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)" ]; then
-            kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 2
+        cur_noise_strength="$(kreadconfig6 --file kwinrc --group Effect-blur --key NoiseStrength)"
+        if [ -z "$cur_noise_strength" ] || [ "$cur_noise_strength" = "2" ]; then
+            kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 0
             changed=1
         fi
     fi

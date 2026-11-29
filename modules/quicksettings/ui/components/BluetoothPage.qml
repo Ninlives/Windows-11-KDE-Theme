@@ -41,7 +41,7 @@ Lib.DetailPage {
         active: !page.sharedDevicesModel
         sourceComponent: PlasmaBt.DevicesProxyModel {
             hideBlockedDevices: true
-            sourceModel: PlasmaBt.SharedDevicesStateProxyModel
+            Component.onCompleted: sourceModel = PlasmaBt.SharedDevicesStateProxyModel
         }
     }
 
