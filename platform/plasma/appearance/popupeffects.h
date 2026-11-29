@@ -3,8 +3,10 @@
 
 #include <QFileSystemWatcher>
 #include <QHash>
+#include <QList>
 #include <QObject>
 #include <QPointer>
+#include <QVariantList>
 #include <KConfigWatcher>
 
 class QQuickItem;
@@ -21,6 +23,8 @@ public:
     void setNotificationPopupSlide(QQuickItem *content);
     bool setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
                            qreal radius, bool enabled);
+    bool setPopupCardsBlur(QQuickItem *content, const QVariantList &cards,
+                           qreal radius, bool enabled);
     static bool transparencyEffectsEnabled();
 
 Q_SIGNALS:
@@ -32,8 +36,7 @@ protected:
 private:
     struct TrackedBlur {
         QPointer<QQuickItem> content;
-        QPointer<QQuickItem> first;
-        QPointer<QQuickItem> second;
+        QList<QPointer<QQuickItem>> cards;
         qreal radius = 0;
         bool enabled = false;
         bool reassertQueued = false;

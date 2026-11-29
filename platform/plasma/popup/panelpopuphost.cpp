@@ -127,3 +127,9 @@ bool PanelPopupHost::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, Q
 {
     return m_popupEffects.setSplitPopupBlur(content, first, second, radius, enabled);
 }
+
+bool PanelPopupHost::setPopupCardsBlur(QQuickItem *content, const QVariantList &cards,
+                                       qreal radius, bool enabled)
+{
+    return m_popupEffects.setPopupCardsBlur(content, cards, radius, enabled);
+}

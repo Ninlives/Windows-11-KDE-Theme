@@ -104,8 +104,7 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
         KWindowEffects::enableBlurBehind(window, false);
         return false;
     }
-    QQuickItem *first = it->first.data();
-    QQuickItem *second = it->second.data();
+    const auto &cards = it->cards;
     const qreal radius = it->radius;
 
     // Honor both the Windows Modern transparency-off marker and the actual
@@ -116,16 +115,22 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
         && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     const QRect windowRect(QPoint(0, 0), window->size());
     const QRectF windowBounds(windowRect);
-    enabled = enabled && !windowRect.isEmpty() && std::isfinite(radius) && radius >= 0;
+    enabled = enabled && !windowRect.isEmpty() && !cards.isEmpty() && std::isfinite(radius) && radius >= 0;
     QRegion mask;
     if (enabled) {
         QPainterPath clip;
         clip.addRect(windowBounds);
-        for (auto *item : {first, second}) {
+        QSet<QQuickItem *> seen;
+        for (const auto &ptr : cards) {
+            QQuickItem *item = ptr.data();
             if (!item || item->window() != window || !item->isVisible()) {
                 enabled = false;
                 break;
             }
+            if (seen.contains(item)) {
+                continue;
+            }
+            seen.insert(item);
             const QRectF bounds = item->mapRectToScene(item->boundingRect());
             if (!bounds.isValid() || !std::isfinite(bounds.left()) || !std::isfinite(bounds.top())
                 || !std::isfinite(bounds.right()) || !std::isfinite(bounds.bottom())
@@ -153,9 +158,6 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
                 break;
             }
             mask |= card;
-            if (first == second) {
-                break;
-            }
         }
     }
     // An empty QRegion means whole-window blur in KWindowEffects.
@@ -225,11 +227,39 @@ bool PopupEffects::eventFilter(QObject *watched, QEvent *event)
 bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
                                      qreal radius, bool enabled)
 {
+    QVariantList cards;
+    if (first) {
+        cards.append(QVariant::fromValue(first));
+    }
+    if (second && second != first) {
+        cards.append(QVariant::fromValue(second));
+    } else if (!first && second) {
+        cards.append(QVariant::fromValue(second));
+    }
+    return setPopupCardsBlur(content, cards, radius, enabled && first != nullptr && second != nullptr);
+}
+
+bool PopupEffects::setPopupCardsBlur(QQuickItem *content, const QVariantList &rawCards,
+                                     qreal radius, bool enabled)
+{
     auto *window = content ? content->window() : nullptr;
     if (!window) {
         return false;
     }
-    if (!enabled) {
+    QList<QPointer<QQuickItem>> parsedCards;
+    parsedCards.reserve(rawCards.size());
+    for (const QVariant &v : rawCards) {
+        auto *item = v.value<QQuickItem *>();
+        if (!item) {
+            item = qobject_cast<QQuickItem *>(v.value<QObject *>());
+        }
+        if (!item) {
+            enabled = false;
+            break;
+        }
+        parsedCards.append(item);
+    }
+    if (!enabled || parsedCards.isEmpty()) {
         if (m_trackedWindows.remove(window) > 0) {
             window->removeEventFilter(this);
         }
@@ -241,8 +271,7 @@ bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQu
     const bool alreadyTracked = m_trackedWindows.contains(window);
     TrackedBlur &entry = m_trackedWindows[window];
     entry.content = content;
-    entry.first = first;
-    entry.second = second;
+    entry.cards = std::move(parsedCards);
     entry.radius = radius;
     entry.enabled = true;
     if (!alreadyTracked) {

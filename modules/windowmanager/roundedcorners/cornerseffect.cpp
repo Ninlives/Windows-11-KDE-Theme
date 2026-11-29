@@ -5,7 +5,8 @@
 
     Adapted from KDE-Rounded-Corners (https://github.com/matinlotfali/KDE-Rounded-Corners)
     for Windows 11 26H2 Build 26300.9974 compositor window rounded corners, 1px surface/accent
-    border strokes, and non-duplicating elevation shadows on KWin 6.8+.
+    border strokes, DirectComposition Mica / AcrylicLuminosity / Smoke materials, and zero-seam
+    elevation shadows on KWin 6.8+.
 */
 #include "cornerseffect.h"
 
@@ -15,17 +16,28 @@
 #include <core/renderviewport.h>
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
+#include <opengl/glframebuffer.h>
+#include <opengl/gltexture.h>
+#include <wayland/surface.h>
 #include <window.h>
 
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <QDir>
+#include <QFileInfo>
+#include <QImage>
+#include <QImageReader>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QStandardPaths>
+#include <QUrl>
 
 #include <epoxy/gl.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 using namespace Qt::StringLiterals;
 
@@ -35,17 +47,25 @@ namespace WindowsModern
 namespace
 {
 
-// Windows 11 26H2 Build 26300.9974 CommonStyles.xbf & DWM geometry constants:
-// OverlayCornerRadius = 8 DIP (normal/dialog/CSD/frameless), ControlCornerRadius = 4 DIP (utility).
+// Windows 11 26H2 Build 26300.9974 CommonStyles.xbf, 21h1_themeresources.xbf & DWM constants:
+// OverlayCornerRadius = 8 DIP (normal/dialog/CSD/frameless/menus/flyouts), ControlCornerRadius = 4 DIP (utility).
 constexpr float kNormalCornerRadiusDip = 8.0f;
 constexpr float kUtilityCornerRadiusDip = 4.0f;
+constexpr float kKvantumTooltipRadiusDip = 6.0f;
+constexpr float kPlasmaTooltipRadiusDip = 4.0f;
 constexpr float kBorderThicknessDip = 1.0f;
 constexpr float kShadowSpreadDip = 12.0f;
 constexpr float kFramelessShadowOffsetYDip = 2.0f;
 constexpr float kActiveShadowPeakAlpha = 0.28f;
 constexpr float kInactiveShadowPeakAlpha = 0.16f;
+constexpr float kPopupShadowPeakAlpha = 0.22f;
+constexpr float kSmokeDimPeakAlpha = float(0x4D) / 255.0f; // 26H2 SmokeFillColorDefault #4D000000
+constexpr float kAcrylicNoiseStrength = 0.02f;             // 26H2 NoiseAsset_256X256_PNG Opacity = 0.02
 constexpr double kTransitionDurationMs = 120.0;
 constexpr double kSnapEdgeToleranceDip = 2.0;
+constexpr int kMicaTextureWidth = 256;
+constexpr int kMicaTextureHeight = 160;
+constexpr int kMicaBlurRadius = 28;
 
 bool radiiAllZero(const QVector4D &r)
 {
@@ -106,6 +126,205 @@ QColor parseConfigColor(const QString &raw)
     return {};
 }
 
+bool transparencyMarkerDisabled()
+{
+    const QString dataHome = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    if (!dataHome.isEmpty() && QFileInfo::exists(dataHome + u"/windows-modern/transparency-off"_s)) {
+        return true;
+    }
+    const QString home = QDir::homePath();
+    return !home.isEmpty() && QFileInfo::exists(home + u"/.local/share/windows-modern/transparency-off"_s);
+}
+
+bool isSupportedImageFile(const QString &path)
+{
+    const QFileInfo info(path);
+    if (!info.isFile()) {
+        return false;
+    }
+    const QString ext = info.suffix().toLower();
+    return ext == u"jpg"_s || ext == u"jpeg"_s || ext == u"png"_s
+        || ext == u"webp"_s || ext == u"bmp"_s;
+}
+
+QString resolveWallpaperFromCandidate(const QString &raw, bool darkMode)
+{
+    QString cleaned = raw.trimmed();
+    if (cleaned.isEmpty()) {
+        return {};
+    }
+    if (cleaned.startsWith(u"file:"_s)) {
+        const QUrl url(cleaned);
+        if (!url.isLocalFile()) {
+            return {};
+        }
+        cleaned = url.toLocalFile();
+    }
+    const QFileInfo info(cleaned);
+    if (!info.exists()) {
+        return {};
+    }
+    if (info.isFile()) {
+        return isSupportedImageFile(cleaned) ? info.absoluteFilePath() : QString();
+    }
+    if (info.isDir()) {
+        const QStringList subdirs = darkMode
+            ? QStringList{u"contents/images_dark"_s, u"contents/images"_s}
+            : QStringList{u"contents/images"_s};
+        for (const QString &sub : subdirs) {
+            const QDir dir(info.filePath() + u'/' + sub);
+            if (!dir.exists()) {
+                continue;
+            }
+            const QFileInfoList entries = dir.entryInfoList(
+                QStringList{u"*.jpg"_s, u"*.jpeg"_s, u"*.png"_s, u"*.webp"_s, u"*.bmp"_s},
+                QDir::Files,
+                QDir::Name);
+            if (!entries.isEmpty()) {
+                return entries.constLast().absoluteFilePath();
+            }
+        }
+    }
+    return {};
+}
+
+QString discoverDesktopWallpaperPath(bool darkMode)
+{
+    auto globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::CascadeConfig);
+    for (const QString &groupName : {QStringLiteral("WindowsModernMaterial"), QStringLiteral("WindowsModernAccent")}) {
+        const KConfigGroup grp(globals, groupName);
+        const QString key = (groupName == u"WindowsModernMaterial"_s) ? QStringLiteral("Sample")
+                                                                       : QStringLiteral("Palette");
+        const QJsonObject obj = QJsonDocument::fromJson(grp.readEntry(key, QString()).toUtf8()).object();
+        const QJsonArray walls = obj.value(u"wallpapers"_s).toArray();
+        if (!walls.isEmpty()) {
+            const QString candidate = walls.first().toObject().value(u"path"_s).toString();
+            const QString resolved = resolveWallpaperFromCandidate(candidate, darkMode);
+            if (!resolved.isEmpty()) {
+                return resolved;
+            }
+        }
+    }
+
+    auto applets = KSharedConfig::openConfig(
+        QStringLiteral("plasma-org.kde.plasma.desktop-appletsrc"), KConfig::NoGlobals);
+    const KConfigGroup containments(applets, QStringLiteral("Containments"));
+    QString fallbackPath;
+    const QStringList ids = containments.groupList();
+    for (const QString &id : ids) {
+        const KConfigGroup c(&containments, id);
+        const QString plugin = c.readEntry(QStringLiteral("plugin"), QString());
+        if (plugin != u"org.kde.plasma.desktop"_s && plugin != u"org.kde.plasma.folder"_s) {
+            continue;
+        }
+        if (c.readEntry(QStringLiteral("wallpaperplugin"), QString()) != u"org.kde.image"_s) {
+            continue;
+        }
+        const KConfigGroup wpGen = c.group(QStringLiteral("Wallpaper"))
+                                     .group(QStringLiteral("org.kde.image"))
+                                     .group(QStringLiteral("General"));
+        const QString resolved = resolveWallpaperFromCandidate(
+            wpGen.readEntry(QStringLiteral("Image"), QString()), darkMode);
+        if (resolved.isEmpty()) {
+            continue;
+        }
+        if (c.readEntry(QStringLiteral("lastScreen"), -1) == 0) {
+            return resolved;
+        }
+        if (fallbackPath.isEmpty()) {
+            fallbackPath = resolved;
+        }
+    }
+    if (!fallbackPath.isEmpty()) {
+        return fallbackPath;
+    }
+
+    const QStringList pkgDirs = QStandardPaths::locateAll(
+        QStandardPaths::GenericDataLocation,
+        QStringLiteral("wallpapers/Windows-modern"),
+        QStandardPaths::LocateDirectory);
+    for (const QString &pkg : pkgDirs) {
+        const QString resolved = resolveWallpaperFromCandidate(pkg, darkMode);
+        if (!resolved.isEmpty()) {
+            return resolved;
+        }
+    }
+    return {};
+}
+
+// Fast O(W*H) 3-pass separable sliding-window box blur approximating DWM's large-sigma
+// Gaussian desktop blur on the 256x160 Mica texture (< 0.3ms total on wallpaper change).
+void blurMicaImageInPlace(QImage &img, int radius)
+{
+    const int w = img.width();
+    const int h = img.height();
+    if (w <= 2 || h <= 2 || radius <= 0) {
+        return;
+    }
+    const int r = std::min(radius, std::min(w - 1, h - 1));
+    const int kernel = 2 * r + 1;
+    std::vector<uint8_t> scratch(size_t(w) * size_t(h) * 4u);
+    uint8_t *src = img.bits();
+    const int stride = int(img.bytesPerLine());
+
+    for (int pass = 0; pass < 3; ++pass) {
+        // Horizontal pass: src -> scratch
+        for (int y = 0; y < h; ++y) {
+            const uint8_t *rowIn = src + y * stride;
+            uint8_t *rowOut = scratch.data() + size_t(y) * size_t(w) * 4u;
+            int sumR = 0;
+            int sumG = 0;
+            int sumB = 0;
+            for (int k = -r; k <= r; ++k) {
+                const int cx = std::clamp(k, 0, w - 1) * 4;
+                sumR += rowIn[cx + 0];
+                sumG += rowIn[cx + 1];
+                sumB += rowIn[cx + 2];
+            }
+            for (int x = 0; x < w; ++x) {
+                rowOut[x * 4 + 0] = uint8_t((sumR + kernel / 2) / kernel);
+                rowOut[x * 4 + 1] = uint8_t((sumG + kernel / 2) / kernel);
+                rowOut[x * 4 + 2] = uint8_t((sumB + kernel / 2) / kernel);
+                rowOut[x * 4 + 3] = 255u;
+
+                const int outIdx = std::clamp(x - r, 0, w - 1) * 4;
+                const int inIdx = std::clamp(x + r + 1, 0, w - 1) * 4;
+                sumR += int(rowIn[inIdx + 0]) - int(rowIn[outIdx + 0]);
+                sumG += int(rowIn[inIdx + 1]) - int(rowIn[outIdx + 1]);
+                sumB += int(rowIn[inIdx + 2]) - int(rowIn[outIdx + 2]);
+            }
+        }
+        // Vertical pass: scratch -> src
+        for (int x = 0; x < w; ++x) {
+            int sumR = 0;
+            int sumG = 0;
+            int sumB = 0;
+            for (int k = -r; k <= r; ++k) {
+                const int cy = std::clamp(k, 0, h - 1);
+                const uint8_t *px = scratch.data() + (size_t(cy) * size_t(w) + size_t(x)) * 4u;
+                sumR += px[0];
+                sumG += px[1];
+                sumB += px[2];
+            }
+            for (int y = 0; y < h; ++y) {
+                uint8_t *dstPx = src + y * stride + x * 4;
+                dstPx[0] = uint8_t((sumR + kernel / 2) / kernel);
+                dstPx[1] = uint8_t((sumG + kernel / 2) / kernel);
+                dstPx[2] = uint8_t((sumB + kernel / 2) / kernel);
+                dstPx[3] = 255u;
+
+                const int outY = std::clamp(y - r, 0, h - 1);
+                const int inY = std::clamp(y + r + 1, 0, h - 1);
+                const uint8_t *pOut = scratch.data() + (size_t(outY) * size_t(w) + size_t(x)) * 4u;
+                const uint8_t *pIn = scratch.data() + (size_t(inY) * size_t(w) + size_t(x)) * 4u;
+                sumR += int(pIn[0]) - int(pOut[0]);
+                sumG += int(pIn[1]) - int(pOut[1]);
+                sumB += int(pIn[2]) - int(pOut[2]);
+            }
+        }
+    }
+}
+
 } // namespace
 
 bool WindowsModernCornersEffect::supported()
@@ -129,12 +348,42 @@ WindowsModernCornersEffect::WindowsModernCornersEffect()
                 const QString name = group.name();
                 if (name == u"General"_s
                     || name == u"WM"_s
+                    || name == u"KDE"_s
                     || name == u"WindowsModernAccent"_s
+                    || name == u"WindowsModernMaterial"_s
                     || name.startsWith(u"Colors:"_s)) {
+                    reloadAppearanceTokens();
+                    m_wallpaperDirty = true;
+                    if (KWin::effects) {
+                        KWin::effects->addRepaintFull();
+                    }
+                }
+            });
+
+    auto kwinCfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+    m_kwinWatcher = KConfigWatcher::create(kwinCfg);
+    connect(m_kwinWatcher.data(),
+            &KConfigWatcher::configChanged,
+            this,
+            [this](const KConfigGroup &group, const QByteArrayList &) {
+                if (group.name() == u"Plugins"_s) {
                     reloadAppearanceTokens();
                     if (KWin::effects) {
                         KWin::effects->addRepaintFull();
                     }
+                }
+            });
+
+    auto appletsCfg = KSharedConfig::openConfig(
+        QStringLiteral("plasma-org.kde.plasma.desktop-appletsrc"), KConfig::NoGlobals);
+    m_appletsWatcher = KConfigWatcher::create(appletsCfg);
+    connect(m_appletsWatcher.data(),
+            &KConfigWatcher::configChanged,
+            this,
+            [this](const KConfigGroup &, const QByteArrayList &) {
+                m_wallpaperDirty = true;
+                if (KWin::effects) {
+                    KWin::effects->addRepaintFull();
                 }
             });
 
@@ -155,25 +404,47 @@ WindowsModernCornersEffect::WindowsModernCornersEffect()
     for (KWin::EffectWindow *w : existing) {
         handleWindowAdded(w);
     }
+    refreshModalSmokeStates();
 }
 
 WindowsModernCornersEffect::~WindowsModernCornersEffect()
 {
-    const auto keys = m_windows.keys();
-    for (KWin::EffectWindow *w : keys) {
+    const auto winKeys = m_windows.keys();
+    for (KWin::EffectWindow *w : winKeys) {
         releaseWindowState(w);
     }
     m_windows.clear();
+
+    const auto popupKeys = m_popups.keys();
+    for (KWin::EffectWindow *w : popupKeys) {
+        releasePopupState(w);
+    }
+    m_popups.clear();
+
+    if (KWin::effects) {
+        KWin::effects->makeOpenGLContextCurrent();
+    }
+    m_backdropFbo.reset();
+    m_backdropTex.reset();
+    m_micaWallpaperTex.reset();
+    m_shaders.reset();
 }
 
 void WindowsModernCornersEffect::reconfigure(ReconfigureFlags flags)
 {
     KWin::OffscreenEffect::reconfigure(flags);
     reloadAppearanceTokens();
-    const auto keys = m_windows.keys();
-    for (KWin::EffectWindow *w : keys) {
+    m_wallpaperDirty = true;
+
+    const auto winKeys = m_windows.keys();
+    for (KWin::EffectWindow *w : winKeys) {
         syncWindowState(w, false);
     }
+    const auto popupKeys = m_popups.keys();
+    for (KWin::EffectWindow *w : popupKeys) {
+        syncPopupState(w);
+    }
+    refreshModalSmokeStates();
     if (KWin::effects) {
         KWin::effects->addRepaintFull();
     }
@@ -195,7 +466,8 @@ bool WindowsModernCornersEffect::blocksDirectScanout() const
 
 int WindowsModernCornersEffect::requestedEffectChainPosition() const
 {
-    // Run after Blur (20) & Contrast (25) and before screen-wide zoom/overview transforms.
+    // Run after Blur (20) so KWin's Kawase-blurred backdrop is already in renderTarget
+    // for our DirectComposition LuminosityBlend pass, and before screen-wide zoom/overview.
     return 75;
 }
 
@@ -215,31 +487,186 @@ void WindowsModernCornersEffect::reloadAppearanceTokens()
         m_darkMode = !bg.isValid() || bg.lightness() < 128;
     }
 
+    auto kwinCfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::CascadeConfig);
+    const KConfigGroup plugins(kwinCfg, QStringLiteral("Plugins"));
+    m_blurEnabled = plugins.readEntry(QStringLiteral("blurEnabled"), true);
+    m_transparencyEnabled = !transparencyMarkerDisabled();
+
     // Exact Windows 11 26H2 neutral window frame strokes (shared with core/materials/window-frames.py).
     const QColor neutralActive = m_darkMode ? QColor(0x3F, 0x3F, 0x3F, 0xFF)
                                             : QColor(0xE5, 0xE5, 0xE5, 0xFF);
     m_inactiveBorderColor = m_darkMode ? QColor(0x2A, 0x2A, 0x2A, 0xFF)
                                        : QColor(0xD5, 0xD5, 0xD5, 0xFF);
 
+    // Current static Aurorae active frame color (so GPU Mica replaces the exact titlebar base
+    // without touching white/dark caption glyphs or red close hover).
+    QColor baseFrame = m_darkMode ? QColor(0x20, 0x20, 0x20, 0xFF)
+                                  : QColor(0xF9, 0xF9, 0xF9, 0xFF);
+    const KConfigGroup wmMaterial(globals, QStringLiteral("WindowsModernMaterial"));
+    const QJsonObject matObj = QJsonDocument::fromJson(
+        wmMaterial.readEntry(QStringLiteral("Sample"), QString()).toUtf8()).object();
+    const QJsonObject matColors = matObj.value(u"colors"_s).toObject();
+    const QColor sampledFrame = parseConfigColor(
+        matColors.value(m_darkMode ? u"dark"_s : u"light"_s).toString());
+    if (sampledFrame.isValid()) {
+        baseFrame = sampledFrame;
+    }
+    m_activeFrameBaseColor = baseFrame;
+
     const KConfigGroup wmAccent(globals, QStringLiteral("WindowsModernAccent"));
     m_borderUsesAccent = wmAccent.readEntry(QStringLiteral("ShowAccentOnTitleBarsAndBorders"), false)
         || wmAccent.readEntry(QStringLiteral("BorderAccent"), false);
+    m_taskbarUsesAccent = wmAccent.readEntry(QStringLiteral("ShowAccentOnStartAndTaskbar"), false)
+        || wmAccent.readEntry(QStringLiteral("TaskbarAccent"), false);
 
-    QColor accentColor;
-    if (m_borderUsesAccent) {
-        const QJsonObject paletteObj = QJsonDocument::fromJson(
-            wmAccent.readEntry(QStringLiteral("Palette"), QString()).toUtf8()).object();
-        accentColor = parseConfigColor(paletteObj.value(u"accent"_s).toString());
-        if (!accentColor.isValid()) {
-            accentColor = parseConfigColor(general.readEntry(QStringLiteral("AccentColor"), QString()));
+    const QJsonObject accentRoot = QJsonDocument::fromJson(
+        wmAccent.readEntry(QStringLiteral("Palette"), QString()).toUtf8()).object();
+    const QJsonObject paletteShades = accentRoot.contains(u"palette"_s)
+        ? accentRoot.value(u"palette"_s).toObject()
+        : accentRoot;
+
+    QColor accentColor = parseConfigColor(paletteShades.value(u"Accent"_s).toString());
+    if (!accentColor.isValid()) {
+        accentColor = parseConfigColor(paletteShades.value(u"accent"_s).toString());
+    }
+    if (!accentColor.isValid()) {
+        accentColor = parseConfigColor(general.readEntry(QStringLiteral("AccentColor"), QString()));
+    }
+    if (!accentColor.isValid()) {
+        const KConfigGroup selColors(globals, QStringLiteral("Colors:Selection"));
+        accentColor = parseConfigColor(selColors.readEntry(QStringLiteral("BackgroundNormal"), QString()));
+    }
+    m_activeBorderColor = (m_borderUsesAccent && accentColor.isValid()) ? accentColor : neutralActive;
+
+    // 26H2 TaskbarResources.xbf AccentAcrylicInAppFillColorBaseBrush:
+    // Dark -> SystemAccentColorDark1, Light -> SystemAccentColorLight3 (TintOpacity=0.8, LumOpacity=0.8).
+    const QString taskbarRole = m_darkMode ? u"AccentDark1"_s : u"AccentLight3"_s;
+    QColor tbAccent = parseConfigColor(paletteShades.value(taskbarRole).toString());
+    if (!tbAccent.isValid()) {
+        tbAccent = accentColor;
+    }
+    m_taskbarAccentColor = tbAccent;
+}
+
+void WindowsModernCornersEffect::ensureWallpaperTexture()
+{
+    if (!m_wallpaperDirty) {
+        return;
+    }
+    m_wallpaperDirty = false;
+
+    if (!m_transparencyEnabled) {
+        return;
+    }
+
+    const QString path = discoverDesktopWallpaperPath(m_darkMode);
+    if (path.isEmpty()) {
+        m_micaWallpaperTex.reset();
+        m_cachedWallpaperKey.clear();
+        return;
+    }
+
+    const QFileInfo info(path);
+    const QString key = u"%1|%2|%3|%4"_s
+                            .arg(info.absoluteFilePath())
+                            .arg(info.size())
+                            .arg(info.lastModified().toMSecsSinceEpoch())
+                            .arg(m_darkMode ? 1 : 0);
+    if (key == m_cachedWallpaperKey && m_micaWallpaperTex && !m_micaWallpaperTex->isNull()) {
+        return;
+    }
+
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    reader.setScaledSize(QSize(kMicaTextureWidth, kMicaTextureHeight));
+    QImage decoded = reader.read();
+    if (decoded.isNull()) {
+        return;
+    }
+    QImage rgba = decoded.convertToFormat(QImage::Format_RGBA8888);
+    if (rgba.width() != kMicaTextureWidth || rgba.height() != kMicaTextureHeight) {
+        rgba = rgba.scaled(kMicaTextureWidth, kMicaTextureHeight, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
+                   .convertToFormat(QImage::Format_RGBA8888);
+    }
+    blurMicaImageInPlace(rgba, kMicaBlurRadius);
+
+    auto uploaded = KWin::GLTexture::upload(rgba);
+    if (uploaded && !uploaded->isNull()) {
+        uploaded->setFilter(GL_LINEAR);
+        uploaded->setWrapMode(GL_CLAMP_TO_EDGE);
+        m_micaWallpaperTex = std::move(uploaded);
+        m_cachedWallpaperKey = key;
+    }
+}
+
+bool WindowsModernCornersEffect::ensureBackdropScratch(int widthPx, int heightPx)
+{
+    const int reqW = std::clamp(widthPx, 1, 8192);
+    const int reqH = std::clamp(heightPx, 1, 8192);
+
+    if (m_backdropTex && !m_backdropTex->isNull() && m_backdropFbo && m_backdropFbo->valid()
+        && m_backdropTex->width() >= reqW && m_backdropTex->height() >= reqH) {
+        return true;
+    }
+
+    // Grow in 128px quanta so popup animations never reallocate GPU storage frame-to-frame.
+    const int curW = (m_backdropTex && !m_backdropTex->isNull()) ? m_backdropTex->width() : 0;
+    const int curH = (m_backdropTex && !m_backdropTex->isNull()) ? m_backdropTex->height() : 0;
+    const int allocW = std::min(8192, std::max(curW, ((reqW + 127) / 128) * 128));
+    const int allocH = std::min(8192, std::max(curH, ((reqH + 127) / 128) * 128));
+
+    m_backdropFbo.reset();
+    m_backdropTex.reset();
+
+    auto tex = KWin::GLTexture::allocate(GL_RGBA8, QSize(allocW, allocH), 1);
+    if (!tex || tex->isNull()) {
+        return false;
+    }
+    tex->setFilter(GL_LINEAR);
+    tex->setWrapMode(GL_CLAMP_TO_EDGE);
+
+    auto fbo = std::make_unique<KWin::GLFramebuffer>(tex.get());
+    if (!fbo->valid()) {
+        return false;
+    }
+
+    m_backdropTex = std::move(tex);
+    m_backdropFbo = std::move(fbo);
+    return true;
+}
+
+void WindowsModernCornersEffect::refreshModalSmokeStates()
+{
+    if (!KWin::effects) {
+        return;
+    }
+
+    QSet<KWin::EffectWindow *> dimmedParents;
+    const auto all = KWin::effects->stackingOrder();
+    for (KWin::EffectWindow *w : all) {
+        if (!w || w->isDeleted() || w->isMinimized() || !w->isVisible() || !w->isModal()) {
+            continue;
         }
-        if (!accentColor.isValid()) {
-            const KConfigGroup selColors(globals, QStringLiteral("Colors:Selection"));
-            accentColor = parseConfigColor(selColors.readEntry(QStringLiteral("BackgroundNormal"), QString()));
+        const auto parents = w->mainWindows();
+        for (KWin::EffectWindow *parent : parents) {
+            if (parent && !parent->isDeleted() && parent != w) {
+                dimmedParents.insert(parent);
+            }
         }
     }
 
-    m_activeBorderColor = (m_borderUsesAccent && accentColor.isValid()) ? accentColor : neutralActive;
+    for (auto it = m_windows.begin(); it != m_windows.end(); ++it) {
+        KWin::EffectWindow *w = it.key();
+        if (!w || w->isDeleted()) {
+            continue;
+        }
+        const float wanted = dimmedParents.contains(w) ? 1.0f : 0.0f;
+        if (std::abs(it->targetSmokeWeight - wanted) > 0.01f) {
+            it->targetSmokeWeight = wanted;
+            syncWindowState(w, false);
+            w->addRepaintFull();
+        }
+    }
 }
 
 bool WindowsModernCornersEffect::shouldManageWindow(const KWin::EffectWindow *w) const
@@ -248,9 +675,9 @@ bool WindowsModernCornersEffect::shouldManageWindow(const KWin::EffectWindow *w)
         return false;
     }
 
-    // Requirement 7: Strictly exclude taskbar/docks, desktop, lock screen, splash,
-    // OSD, notifications, applet popups (Start, Search, Quick Settings, Notification Center),
-    // context/dropdown/popup menus, tooltips, comboboxes, DND icons, input methods, and outlines.
+    // Strictly exclude taskbar/docks, desktop, lock screen, splash, OSD, notifications,
+    // applet popups (Start, Search, Quick Settings, Notification Center), context/dropdown/popup
+    // menus, tooltips, comboboxes, DND icons, input methods, and outlines from OffscreenEffect.
     if (w->isDesktop()
         || w->isDock()
         || w->isSplash()
@@ -296,6 +723,54 @@ bool WindowsModernCornersEffect::shouldManageWindow(const KWin::EffectWindow *w)
     return true;
 }
 
+bool WindowsModernCornersEffect::shouldManageShadowlessPopup(const KWin::EffectWindow *w) const
+{
+    if (!w || w->isDeleted() || w->hasDecoration() || w->isFullScreen()) {
+        return false;
+    }
+    if (w->isDesktop() || w->isDock() || w->isAppletPopup()
+        || w->isNotification() || w->isCriticalNotification() || w->isOnScreenDisplay()) {
+        return false;
+    }
+    if (!w->isPopupMenu() && !w->isDropdownMenu() && !w->isMenu()
+        && !w->isComboBox() && !w->isTooltip()) {
+        return false;
+    }
+    const KWin::RectF fg = w->frameGeometry();
+    if (fg.width() < 16.0 || fg.height() < 16.0) {
+        return false;
+    }
+    return needsFramelessAnalyticalShadow(w);
+}
+
+bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow *w) const
+{
+    if (!w || w->isDeleted() || !m_transparencyEnabled || !m_blurEnabled) {
+        return false;
+    }
+    if (m_windows.contains(const_cast<KWin::EffectWindow *>(w))) {
+        return false;
+    }
+    if (w->isDesktop() || w->isSplash() || w->isLockScreen()
+        || w->isOutline() || w->isDNDIcon() || w->isOnScreenDisplay()) {
+        return false;
+    }
+    if (w->isDock()
+        || w->isAppletPopup()
+        || w->isNotification()
+        || w->isCriticalNotification()
+        || w->isPopupWindow()
+        || w->isPopupMenu()
+        || w->isDropdownMenu()
+        || w->isMenu()
+        || w->isComboBox()
+        || w->isTooltip()) {
+        return true;
+    }
+    const QString cls = w->windowClass().toLower();
+    return cls.contains(u"plasmashell"_s) && !w->hasDecoration();
+}
+
 QVector4D WindowsModernCornersEffect::computeTargetRadiiDip(const KWin::EffectWindow *w) const
 {
     if (!w || w->isFullScreen()) {
@@ -318,26 +793,16 @@ QVector4D WindowsModernCornersEffect::computeTargetRadiiDip(const KWin::EffectWi
         ? kUtilityCornerRadiusDip
         : kNormalCornerRadiusDip;
 
-    float tl = baseRadius;
-    float tr = baseRadius;
-    float bl = baseRadius;
-    float br = baseRadius;
-
     if (kw) {
-        if (kw->maximizeMode() & KWin::MaximizeVertical) {
-            tl = tr = bl = br = 0.0f;
-            return QVector4D(0.0f, 0.0f, 0.0f, 0.0f);
-        }
-        if (kw->maximizeMode() & KWin::MaximizeHorizontal) {
-            tl = tr = bl = br = 0.0f;
+        if ((kw->maximizeMode() & KWin::MaximizeVertical)
+            || (kw->maximizeMode() & KWin::MaximizeHorizontal)) {
             return QVector4D(0.0f, 0.0f, 0.0f, 0.0f);
         }
     }
 
     // Snap Layouts places tiled zones via explicit frameGeometry without a KWin::Tile.
     // When not actively being dragged by the user, if a window's frame sits flush against
-    // at least two edges of its screen work-area (e.g. 2-col, 3-col middle zone, or quadrant),
-    // treat it as snapped and flatten its corners just like Windows 11 26H2 Snap Groups.
+    // at least two edges of its screen work-area, flatten corners like 26H2 Snap Groups.
     if (!w->isUserMove() && KWin::effects) {
         const KWin::RectF fg = w->frameGeometry();
         const KWin::RectF work = KWin::effects->clientArea(KWin::MaximizeArea, w);
@@ -353,7 +818,7 @@ QVector4D WindowsModernCornersEffect::computeTargetRadiiDip(const KWin::EffectWi
         }
     }
 
-    return QVector4D(tl, tr, bl, br);
+    return QVector4D(baseRadius, baseRadius, baseRadius, baseRadius);
 }
 
 bool WindowsModernCornersEffect::needsFramelessAnalyticalShadow(const KWin::EffectWindow *w) const
@@ -409,11 +874,13 @@ void WindowsModernCornersEffect::syncWindowState(KWin::EffectWindow *w, bool imm
     if (!state.initialized || immediate || animDisabled) {
         state.currentRadiiDip = desiredRadii;
         state.currentActiveWeight = desiredActive;
+        state.currentSmokeWeight = state.targetSmokeWeight;
         state.initialized = true;
     }
 
-    const bool wantRedirect = !w->isFullScreen()
-        && (!radiiAllZero(state.targetRadiiDip) || !radiiAllZero(state.currentRadiiDip));
+    const bool hasCorners = !radiiAllZero(state.targetRadiiDip) || !radiiAllZero(state.currentRadiiDip);
+    const bool hasSmoke = state.targetSmokeWeight > 0.01f || state.currentSmokeWeight > 0.01f;
+    const bool wantRedirect = !w->isFullScreen() && (hasCorners || hasSmoke);
 
     KWin::Window *kw = w->window();
     if (wantRedirect) {
@@ -427,8 +894,6 @@ void WindowsModernCornersEffect::syncWindowState(KWin::EffectWindow *w, bool imm
                 state.savedBorderRadius = kw->borderRadius();
                 state.radiusOverridden = true;
             }
-            // Note KWin::BorderRadius parameter order is clockwise (TL, TR, BR, BL),
-            // whereas currentRadiiDip stores sdfRoundedBox order (TL, TR, BL, BR).
             const KWin::BorderRadius br(state.currentRadiiDip.x(),
                                         state.currentRadiiDip.y(),
                                         state.currentRadiiDip.w(),
@@ -447,7 +912,7 @@ void WindowsModernCornersEffect::syncWindowState(KWin::EffectWindow *w, bool imm
         }
     }
 
-    const bool wantFramelessShadow = wantRedirect && needsFramelessAnalyticalShadow(w);
+    const bool wantFramelessShadow = wantRedirect && hasCorners && needsFramelessAnalyticalShadow(w);
     if (state.hasFramelessShadow && !wantFramelessShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
         KWin::effects->addRepaint(state.lastShadowRepaintRect);
         state.lastShadowRepaintRect = KWin::RectF();
@@ -476,6 +941,52 @@ void WindowsModernCornersEffect::releaseWindowState(KWin::EffectWindow *w)
     }
 }
 
+void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
+{
+    if (!w || w->isDeleted()) {
+        return;
+    }
+    if (!shouldManageShadowlessPopup(w)) {
+        if (m_popups.contains(w)) {
+            releasePopupState(w);
+            m_popups.remove(w);
+        }
+        return;
+    }
+
+    TrackedPopupState &state = m_popups[w];
+    state.radiusDip = w->isTooltip() ? kKvantumTooltipRadiusDip : kNormalCornerRadiusDip;
+    state.hasAnalyticalShadow = true;
+
+    if (KWin::Window *kw = w->window()) {
+        if (!state.radiusOverridden) {
+            state.savedBorderRadius = kw->borderRadius();
+            state.radiusOverridden = true;
+        }
+        const KWin::BorderRadius br(state.radiusDip, state.radiusDip, state.radiusDip, state.radiusDip);
+        if (kw->borderRadius() != br) {
+            kw->setBorderRadius(br);
+        }
+    }
+}
+
+void WindowsModernCornersEffect::releasePopupState(KWin::EffectWindow *w)
+{
+    auto it = m_popups.find(w);
+    if (it == m_popups.end()) {
+        return;
+    }
+    if (it->radiusOverridden && w && !w->isDeleted()) {
+        if (KWin::Window *kw = w->window()) {
+            kw->setBorderRadius(it->savedBorderRadius);
+        }
+        it->radiusOverridden = false;
+    }
+    if (it->hasAnalyticalShadow && KWin::effects && !it->lastShadowRepaintRect.isEmpty()) {
+        KWin::effects->addRepaint(it->lastShadowRepaintRect);
+    }
+}
+
 void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
 {
     if (!w) {
@@ -497,14 +1008,24 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
                 this, &WindowsModernCornersEffect::handleWindowGeometryChanged, Qt::UniqueConnection);
         connect(w, &KWin::EffectWindow::windowStartUserMovedResized,
                 this, &WindowsModernCornersEffect::handleWindowGeometryChanged, Qt::UniqueConnection);
+        connect(w, &KWin::EffectWindow::windowModalityChanged,
+                this, [this](KWin::EffectWindow *) { refreshModalSmokeStates(); });
+        connect(w, &KWin::EffectWindow::minimizedChanged,
+                this, [this](KWin::EffectWindow *) { refreshModalSmokeStates(); });
 
         if (KWin::Window *kw = w->window()) {
             connect(kw, &KWin::Window::quickTileModeChanged,
+                    this, [this, w]() { handleWindowGeometryChanged(w); });
+            connect(kw, &KWin::Window::shadowChanged,
                     this, [this, w]() { handleWindowGeometryChanged(w); });
         }
     }
 
     syncWindowState(w, true);
+    syncPopupState(w);
+    if (w->isModal()) {
+        refreshModalSmokeStates();
+    }
 }
 
 void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
@@ -516,6 +1037,11 @@ void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
     if (it != m_windows.end() && it->hasFramelessShadow && KWin::effects && !it->lastShadowRepaintRect.isEmpty()) {
         KWin::effects->addRepaint(it->lastShadowRepaintRect);
     }
+    auto pit = m_popups.find(w);
+    if (pit != m_popups.end() && pit->hasAnalyticalShadow && KWin::effects && !pit->lastShadowRepaintRect.isEmpty()) {
+        KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+    }
+    refreshModalSmokeStates();
 }
 
 void WindowsModernCornersEffect::handleWindowDeleted(KWin::EffectWindow *w)
@@ -528,6 +1054,14 @@ void WindowsModernCornersEffect::handleWindowDeleted(KWin::EffectWindow *w)
         }
         m_windows.erase(it);
     }
+    auto pit = m_popups.find(w);
+    if (pit != m_popups.end()) {
+        if (pit->hasAnalyticalShadow && KWin::effects && !pit->lastShadowRepaintRect.isEmpty()) {
+            KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+        }
+        m_popups.erase(pit);
+    }
+    refreshModalSmokeStates();
 }
 
 void WindowsModernCornersEffect::handleWindowActivated(KWin::EffectWindow *active)
@@ -555,17 +1089,23 @@ void WindowsModernCornersEffect::handleWindowGeometryChanged(KWin::EffectWindow 
         return;
     }
     const auto prevIt = m_windows.constFind(w);
-    const KWin::RectF prevShadowRect = (prevIt != m_windows.constEnd() && prevIt->hasFramelessShadow)
-        ? prevIt->lastShadowRepaintRect
-        : KWin::RectF();
+    const auto prevPop = m_popups.constFind(w);
+    KWin::RectF prevShadowRect;
+    if (prevIt != m_windows.constEnd() && prevIt->hasFramelessShadow) {
+        prevShadowRect = prevIt->lastShadowRepaintRect;
+    } else if (prevPop != m_popups.constEnd() && prevPop->hasAnalyticalShadow) {
+        prevShadowRect = prevPop->lastShadowRepaintRect;
+    }
     const QVector4D prevTarget = (prevIt != m_windows.constEnd()) ? prevIt->targetRadiiDip : QVector4D();
 
     syncWindowState(w, false);
+    syncPopupState(w);
 
-    const auto nextIt = m_windows.constFind(w);
     if (!prevShadowRect.isEmpty() && KWin::effects) {
         KWin::effects->addRepaint(prevShadowRect);
     }
+
+    const auto nextIt = m_windows.constFind(w);
     if (nextIt != m_windows.constEnd()) {
         if (nextIt->hasFramelessShadow && KWin::effects) {
             const KWin::RectF curShadow = framelessShadowLogicalRect(w);
@@ -577,10 +1117,19 @@ void WindowsModernCornersEffect::handleWindowGeometryChanged(KWin::EffectWindow 
             w->addRepaintFull();
         }
     }
+    const auto nextPop = m_popups.constFind(w);
+    if (nextPop != m_popups.constEnd() && nextPop->hasAnalyticalShadow && KWin::effects) {
+        const KWin::RectF curShadow = framelessShadowLogicalRect(w);
+        if (curShadow != prevShadowRect) {
+            KWin::effects->addRepaint(curShadow);
+        }
+    }
 }
 
 void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 {
+    ensureWallpaperTexture();
+
     const auto now = std::chrono::steady_clock::now();
     double dtMs = 16.0;
     if (m_hasTick) {
@@ -593,6 +1142,22 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
     const double durationMs = kTransitionDurationMs * std::max(0.0, factor);
     bool anyAnimating = false;
 
+    auto expandShadowRingDamage = [&data](const KWin::RectF &fg, const KWin::RectF &shadowRect, double maxR) {
+        const KWin::Rect aligned = shadowRect.toAlignedRect();
+        if (!data.paint.isEmpty() && data.paint.intersects(aligned)) {
+            const double inset = maxR + 2.0;
+            const KWin::Rect interiorSafe = (fg.width() > 2.0 * inset && fg.height() > 2.0 * inset)
+                ? fg.adjusted(inset, inset, -inset, -inset).toRect()
+                : KWin::Rect();
+            const KWin::Region ringRegion = interiorSafe.isEmpty()
+                ? KWin::Region(aligned)
+                : (KWin::Region(aligned) - interiorSafe);
+            if (data.paint.intersects(ringRegion)) {
+                data.paint += ringRegion;
+            }
+        }
+    };
+
     for (auto it = m_windows.begin(); it != m_windows.end(); ++it) {
         KWin::EffectWindow *w = it.key();
         if (!w || w->isDeleted() || !w->isVisible()) {
@@ -601,26 +1166,33 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 
         const bool radiiDiff = !radiiNearlyEqual(it->currentRadiiDip, it->targetRadiiDip);
         const bool activeDiff = std::abs(it->currentActiveWeight - it->targetActiveWeight) > 0.01f;
-        if (radiiDiff || activeDiff) {
+        const bool smokeDiff = std::abs(it->currentSmokeWeight - it->targetSmokeWeight) > 0.01f;
+        if (radiiDiff || activeDiff || smokeDiff) {
             if (durationMs <= 1.0) {
                 it->currentRadiiDip = it->targetRadiiDip;
                 it->currentActiveWeight = it->targetActiveWeight;
+                it->currentSmokeWeight = it->targetSmokeWeight;
             } else {
                 const float step = float(std::min(1.0, dtMs / durationMs));
                 it->currentRadiiDip += (it->targetRadiiDip - it->currentRadiiDip) * step;
                 it->currentActiveWeight += (it->targetActiveWeight - it->currentActiveWeight) * step;
+                it->currentSmokeWeight += (it->targetSmokeWeight - it->currentSmokeWeight) * step;
                 if (radiiNearlyEqual(it->currentRadiiDip, it->targetRadiiDip)) {
                     it->currentRadiiDip = it->targetRadiiDip;
                 }
                 if (std::abs(it->currentActiveWeight - it->targetActiveWeight) <= 0.01f) {
                     it->currentActiveWeight = it->targetActiveWeight;
                 }
+                if (std::abs(it->currentSmokeWeight - it->targetSmokeWeight) <= 0.01f) {
+                    it->currentSmokeWeight = it->targetSmokeWeight;
+                }
             }
 
             syncWindowState(w, false);
 
             const bool stillAnimating = !radiiNearlyEqual(it->currentRadiiDip, it->targetRadiiDip)
-                || std::abs(it->currentActiveWeight - it->targetActiveWeight) > 0.01f;
+                || std::abs(it->currentActiveWeight - it->targetActiveWeight) > 0.01f
+                || std::abs(it->currentSmokeWeight - it->targetSmokeWeight) > 0.01f;
             if (stillAnimating) {
                 anyAnimating = true;
                 if (it->hasFramelessShadow && KWin::effects) {
@@ -631,31 +1203,25 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
             }
         }
 
-        // Expand damaged screen region to cover exterior shadow of shadowless frameless windows
-        // ONLY when the current frame damages the window's border/corner/exterior ring (never on
-        // interior-only cursor blinks or text updates, and zero idle repaints).
         if (it->redirected && it->hasFramelessShadow && !radiiAllZero(it->currentRadiiDip)) {
             const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
             it->lastShadowRepaintRect = shadowRect;
-            const KWin::Rect aligned = shadowRect.toAlignedRect();
-            if (!data.paint.isEmpty() && data.paint.intersects(aligned)) {
-                const double maxR = double(std::max({it->currentRadiiDip.x(),
-                                                     it->currentRadiiDip.y(),
-                                                     it->currentRadiiDip.z(),
-                                                     it->currentRadiiDip.w()}));
-                const double inset = maxR + 2.0;
-                const KWin::RectF fg = w->frameGeometry();
-                const KWin::Rect interiorSafe = (fg.width() > 2.0 * inset && fg.height() > 2.0 * inset)
-                    ? fg.adjusted(inset, inset, -inset, -inset).toRect()
-                    : KWin::Rect();
-                const KWin::Region ringRegion = interiorSafe.isEmpty()
-                    ? KWin::Region(aligned)
-                    : (KWin::Region(aligned) - interiorSafe);
-                if (data.paint.intersects(ringRegion)) {
-                    data.paint += ringRegion;
-                }
-            }
+            const double maxR = double(std::max({it->currentRadiiDip.x(),
+                                                 it->currentRadiiDip.y(),
+                                                 it->currentRadiiDip.z(),
+                                                 it->currentRadiiDip.w()}));
+            expandShadowRingDamage(w->frameGeometry(), shadowRect, maxR);
         }
+    }
+
+    for (auto pit = m_popups.begin(); pit != m_popups.end(); ++pit) {
+        KWin::EffectWindow *w = pit.key();
+        if (!w || w->isDeleted() || !w->isVisible() || !pit->hasAnalyticalShadow) {
+            continue;
+        }
+        const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
+        pit->lastShadowRepaintRect = shadowRect;
+        expandShadowRingDamage(w->frameGeometry(), shadowRect, double(pit->radiusDip));
     }
 
     m_hasTick = anyAnimating;
@@ -675,12 +1241,266 @@ void WindowsModernCornersEffect::prePaintWindow(KWin::RenderView *view,
 {
     auto it = m_windows.constFind(w);
     if (it != m_windows.constEnd() && it->redirected && !radiiAllZero(it->currentRadiiDip)) {
-        // Ensure KWin enables premultiplied alpha blending and paints background behind the
-        // rounded corners. Maximized and fullscreen windows are unredirected above, keeping
-        // full-screen opaque occlusion culling and direct scanout intact.
+        data.setTranslucent();
+    } else if (m_popups.contains(w)) {
         data.setTranslucent();
     }
     KWin::effects->prePaintWindow(view, w, data);
+}
+
+std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
+    const KWin::EffectWindow *w,
+    int mask) const
+{
+    std::vector<KWin::RectF> cards;
+    if (!w) {
+        return cards;
+    }
+
+    const KWin::RectF fg = w->frameGeometry();
+    const KWin::RectF localBounds(0.0, 0.0, fg.width(), fg.height());
+    if (localBounds.isEmpty()) {
+        return cards;
+    }
+
+    if (const KWin::SurfaceInterface *surf = w->surface()) {
+        const KWin::RegionF blurReg = surf->blurRegion();
+        if (!blurReg.isEmpty()) {
+            const QPointF surfOffset = w->bufferGeometry().topLeft() - fg.topLeft();
+            const auto bands = blurReg.rects();
+
+            // Connected-component merge over scanline bands (tolerating <= 1.5 DIP raster steps
+            // while keeping >= 8 DIP gaps between Quick Settings / Notification / Toast cards separate).
+            for (const KWin::RectF &rawBand : bands) {
+                if (rawBand.isEmpty()) {
+                    continue;
+                }
+                KWin::RectF rect = rawBand.translated(surfOffset);
+                bool merged = false;
+                for (KWin::RectF &cluster : cards) {
+                    if (cluster.adjusted(-1.5, -1.5, 1.5, 1.5).intersects(rect)) {
+                        cluster |= rect;
+                        merged = true;
+                        break;
+                    }
+                }
+                if (!merged) {
+                    cards.push_back(rect);
+                }
+            }
+            // Second pass in case an intermediate band bridged two earlier clusters.
+            for (size_t i = 0; i < cards.size(); ++i) {
+                for (size_t j = i + 1; j < cards.size();) {
+                    if (cards[i].adjusted(-1.5, -1.5, 1.5, 1.5).intersects(cards[j])) {
+                        cards[i] |= cards[j];
+                        cards.erase(cards.begin() + ptrdiff_t(j));
+                    } else {
+                        ++j;
+                    }
+                }
+            }
+
+            if (!w->isDock()) {
+                for (KWin::RectF &card : cards) {
+                    // Restore the 1.0 DIP polygon inset used by PopupEffects / NativeDesktopMenu
+                    // so our SDF rounded AcrylicLuminosity box meets the 1px outer border cleanly.
+                    card = card.adjusted(-1.0, -1.0, 1.0, 1.0).intersected(localBounds);
+                }
+            } else {
+                for (KWin::RectF &card : cards) {
+                    card = card.intersected(localBounds);
+                }
+            }
+            return cards;
+        }
+    }
+
+    // XWayland fallback for translucent menus/tooltips whose blur hint lives on X11 atoms.
+    if (w->isX11Client() && (mask & PAINT_WINDOW_TRANSLUCENT)
+        && (w->isPopupMenu() || w->isDropdownMenu() || w->isMenu()
+            || w->isComboBox() || w->isTooltip())) {
+        cards.push_back(localBounds);
+    }
+
+    return cards;
+}
+
+void WindowsModernCornersEffect::renderAcrylicBackdrop(
+    const KWin::RenderTarget &renderTarget,
+    const KWin::RenderViewport &viewport,
+    KWin::EffectWindow *w,
+    int mask,
+    const KWin::Region &deviceRegion,
+    const KWin::WindowPaintData &data)
+{
+    if (!shouldApplyAcrylicPass(w)) {
+        return;
+    }
+
+    const float winOpacity = float(w->opacity() * data.opacity());
+    if (winOpacity <= 0.02f) {
+        return;
+    }
+
+    const std::vector<KWin::RectF> cardsLocal = extractAcrylicCardsLocal(w, mask);
+    if (cardsLocal.empty()) {
+        return;
+    }
+
+    const double scale = viewport.scale();
+    const KWin::RectF fg = w->frameGeometry();
+    const QPointF animOffset(data.xTranslation(), data.yTranslation());
+
+    KWin::RectF unionGlobal;
+    for (const KWin::RectF &c : cardsLocal) {
+        const KWin::RectF cg = c.translated(fg.topLeft() + animOffset);
+        unionGlobal = unionGlobal.isEmpty() ? cg : (unionGlobal | cg);
+    }
+
+    const KWin::Rect blitLogical = unionGlobal.toAlignedRect().intersected(viewport.renderRect().toAlignedRect());
+    if (blitLogical.isEmpty()) {
+        return;
+    }
+
+    const bool clip = (deviceRegion != KWin::Region::infinite()) && !m_currentScreenPaint.isEmpty();
+    if (clip && !m_currentScreenPaint.intersects(blitLogical)) {
+        return;
+    }
+    const KWin::Region scissorRegion = clip
+        ? viewport.transform().map(viewport.mapToDeviceCoordinatesAligned(m_currentScreenPaint),
+                                   renderTarget.transformedSize())
+        : KWin::Region();
+    if (clip && scissorRegion.isEmpty()) {
+        return;
+    }
+
+    // During Win+Tab (Overview) or desktop-switching transforms, KWin's BlurEffect suspends
+    // Kawase blur; bind our pre-blurred wallpaper texture on the Dock taskbar so the bottom
+    // bar maintains consistent 26H2 Acrylic material without flashing transparent.
+    const bool screenTransformed = (mask & (PAINT_SCREEN_TRANSFORMED | PAINT_SCREEN_WITH_TRANSFORMED_WINDOWS)) != 0;
+    const bool useWallpaperFallback = w->isDock() && screenTransformed
+        && m_micaWallpaperTex && !m_micaWallpaperTex->isNull();
+
+    KWin::GLTexture *sourceTex = nullptr;
+    std::shared_ptr<KWin::ColorDescription> sourceCS = renderTarget.colorDescription();
+    int dstW = 1;
+    int dstH = 1;
+
+    if (useWallpaperFallback) {
+        sourceTex = m_micaWallpaperTex.get();
+        sourceCS = KWin::ColorDescription::sRGB;
+    } else {
+        dstW = std::max(1, int(std::ceil(double(blitLogical.width()) * scale)));
+        dstH = std::max(1, int(std::ceil(double(blitLogical.height()) * scale)));
+        if (!ensureBackdropScratch(dstW, dstH)) {
+            return;
+        }
+        if (!m_backdropFbo->blitFromRenderTarget(
+                renderTarget, viewport, blitLogical, KWin::Rect(0, 0, dstW, dstH))) {
+            return;
+        }
+        sourceTex = m_backdropTex.get();
+    }
+
+    // Exact Windows 11 26H2 Build 26300.9974 brush parameters:
+    // - Taskbar: TaskbarResources.xbf AcrylicBackgroundFillColorBaseBrush / AccentAcrylicInAppFillColorBaseBrush
+    // - Flyouts / Menus / Toast: 21h1_themeresources.xbf AcrylicInAppFillColorDefaultBrush
+    AcrylicPassUniforms au;
+    au.backdropTexture = sourceTex;
+    au.textureMatrix = sourceTex->matrix(KWin::NormalizedCoordinates);
+    au.noiseStrength = kAcrylicNoiseStrength;
+    au.opacity = winOpacity;
+
+    QMatrix4x4 mvp = viewport.projectionMatrix();
+    mvp.translate(float(std::round(w->x() * scale)), float(std::round(w->y() * scale)));
+    mvp *= data.toMatrix(scale);
+    au.mvp = mvp;
+
+    float radiusDip = kNormalCornerRadiusDip;
+    if (w->isDock()) {
+        const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
+        const bool floatingDock = (fg.width() < double(screenGeo.width()) - 4.0)
+            && (fg.height() < double(screenGeo.height()) - 4.0);
+        radiusDip = floatingDock ? kNormalCornerRadiusDip : 0.0f;
+
+        if (m_taskbarUsesAccent && m_taskbarAccentColor.isValid()) {
+            au.tintColor = m_taskbarAccentColor;
+            au.tintOpacity = 0.80f;
+            au.luminosityOpacity = 0.80f;
+        } else if (m_darkMode) {
+            au.tintColor = QColor(0x20, 0x20, 0x20);
+            au.tintOpacity = 0.50f;
+            au.luminosityOpacity = 0.96f;
+        } else {
+            au.tintColor = QColor(0xF3, 0xF3, 0xF3);
+            au.tintOpacity = 0.00f;
+            au.luminosityOpacity = 0.90f;
+        }
+        au.veilColor = m_darkMode ? QColor(0x1C, 0x1C, 0x1C) : QColor(0xF3, 0xF3, 0xF3);
+        au.veilAlpha = m_darkMode ? 0.50f : 0.55f;
+    } else {
+        if (w->isTooltip()) {
+            radiusDip = m_popups.contains(w) ? kKvantumTooltipRadiusDip : kPlasmaTooltipRadiusDip;
+        } else {
+            radiusDip = kNormalCornerRadiusDip;
+        }
+        if (m_darkMode) {
+            au.tintColor = QColor(0x2C, 0x2C, 0x2C);
+            au.tintOpacity = 0.15f;
+            au.luminosityOpacity = 0.96f;
+            au.veilColor = QColor(0x26, 0x26, 0x26);
+            au.veilAlpha = 0.78f;
+        } else {
+            au.tintColor = QColor(0xFC, 0xFC, 0xFC);
+            au.tintOpacity = 0.00f;
+            au.luminosityOpacity = 0.85f;
+            au.veilColor = QColor(0xF6, 0xF6, 0xF6);
+            au.veilAlpha = 0.82f;
+        }
+    }
+
+    const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
+    const double texW = std::max(1, sourceTex->width());
+    const double texH = std::max(1, sourceTex->height());
+
+    for (const KWin::RectF &cardLocal : cardsLocal) {
+        const QRectF quadScaled(cardLocal.left() * scale,
+                                cardLocal.top() * scale,
+                                cardLocal.width() * scale,
+                                cardLocal.height() * scale);
+        if (quadScaled.width() < 2.0 || quadScaled.height() < 2.0) {
+            continue;
+        }
+
+        const float halfW = float(0.5 * quadScaled.width());
+        const float halfH = float(0.5 * quadScaled.height());
+        const float rPx = std::min(float(radiusDip * scale), std::min(halfW, halfH));
+        au.boxCenterAndHalfExtentsPx = QVector4D(
+            float(quadScaled.left()) + halfW,
+            float(quadScaled.top()) + halfH,
+            halfW,
+            halfH);
+        au.cornerRadiusPx = QVector4D(rPx, rPx, rPx, rPx);
+
+        QRectF uvRect(0.0, 0.0, 1.0, 1.0);
+        const KWin::RectF cardGlobal = cardLocal.translated(fg.topLeft() + animOffset);
+        if (useWallpaperFallback && screenGeo.width() > 0 && screenGeo.height() > 0) {
+            uvRect = QRectF(
+                (cardGlobal.left() - double(screenGeo.left())) / double(screenGeo.width()),
+                (cardGlobal.top() - double(screenGeo.top())) / double(screenGeo.height()),
+                cardGlobal.width() / double(screenGeo.width()),
+                cardGlobal.height() / double(screenGeo.height()));
+        } else {
+            const double u0 = ((cardGlobal.left() - double(blitLogical.left())) * scale) / texW;
+            const double v0 = ((cardGlobal.top() - double(blitLogical.top())) * scale) / texH;
+            const double du = (cardGlobal.width() * scale) / texW;
+            const double dv = (cardGlobal.height() * scale) / texH;
+            uvRect = QRectF(u0, v0, du, dv);
+        }
+
+        m_shaders->drawAcrylicRect(
+            quadScaled, uvRect, au, sourceCS, renderTarget.colorDescription(), scissorRegion, clip);
+    }
 }
 
 bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarget,
@@ -690,14 +1510,57 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
                                             const KWin::Region &deviceRegion,
                                             KWin::WindowPaintData &data)
 {
-    auto it = m_windows.find(w);
-    if (it == m_windows.end() || !it->redirected || !m_shaders || !m_shaders->isValid()) {
+    if (!m_shaders || !m_shaders->isValid() || !w) {
         return KWin::OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     }
 
     const double scale = viewport.scale();
+    const bool clip = (deviceRegion != KWin::Region::infinite()) && !m_currentScreenPaint.isEmpty();
+    const KWin::Region scissorRegion = clip
+        ? viewport.transform().map(viewport.mapToDeviceCoordinatesAligned(m_currentScreenPaint),
+                                   renderTarget.transformedSize())
+        : KWin::Region();
+
+    // Path A: Transient popups, menus, tooltips, notifications, and Dock taskbar (not redirected):
+    // 1. Render analytical SDF ThemeShadow behind shadowless QMenu / DesktopMenu / QToolTip.
+    // 2. Render DirectComposition AcrylicLuminosity + 0.02 Grain behind blurred surfaces/cards.
+    auto it = m_windows.find(w);
+    if (it == m_windows.end() || !it->redirected) {
+        auto pit = m_popups.constFind(w);
+        if (pit != m_popups.constEnd() && pit->hasAnalyticalShadow) {
+            const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);
+            const float frameW = float(std::max(1.0, snappedFrame.width() * scale));
+            const float frameH = float(std::max(1.0, snappedFrame.height() * scale));
+            const float rPx = std::min(float(pit->radiusDip * scale), 0.5f * std::min(frameW, frameH));
+            const double padPx = (double(kShadowSpreadDip) + 2.0) * scale;
+            const double offYPx = double(kFramelessShadowOffsetYDip) * scale;
+            const QRectF quadLocalScaled(-padPx,
+                                         -(padPx - offYPx),
+                                         double(frameW) + 2.0 * padPx,
+                                         double(frameH) + 2.0 * padPx);
+
+            QMatrix4x4 mvp = viewport.projectionMatrix();
+            mvp.translate(float(std::round(w->x() * scale)), float(std::round(w->y() * scale)));
+            mvp *= data.toMatrix(scale);
+
+            FramelessShadowUniforms su;
+            su.mvp = mvp;
+            su.frameCenterAndHalfExtentsPx = QVector4D(0.5f * frameW, 0.5f * frameH, 0.5f * frameW, 0.5f * frameH);
+            su.cornerRadiusPx = QVector4D(rPx, rPx, rPx, rPx);
+            su.shadowParams = QVector3D(float(kShadowSpreadDip * scale), kPopupShadowPeakAlpha, float(offYPx));
+            su.windowOpacity = float(w->opacity() * data.opacity());
+
+            m_shaders->drawFramelessShadow(quadLocalScaled, su, renderTarget.colorDescription(), scissorRegion, clip);
+        }
+
+        renderAcrylicBackdrop(renderTarget, viewport, w, mask, deviceRegion, data);
+        return KWin::OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+    }
+
+    // Path B: Managed normal/dialog/CSD/frameless windows (OffscreenEffect):
     const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);
     const KWin::RectF snappedExpanded = KWin::snapToPixels(w->expandedGeometry(), scale);
+    const KWin::RectF snappedClient = KWin::snapToPixels(w->clientGeometry(), scale);
 
     const float frameW = float(std::max(1.0, snappedFrame.width() * scale));
     const float frameH = float(std::max(1.0, snappedFrame.height() * scale));
@@ -705,6 +1568,11 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     const float expH = float(std::max(1.0, snappedExpanded.height() * scale));
     const float offsetX = float((snappedFrame.x() - snappedExpanded.x()) * scale);
     const float offsetY = float((snappedFrame.y() - snappedExpanded.y()) * scale);
+
+    const float clientOffX = float((snappedClient.x() - snappedExpanded.x()) * scale);
+    const float clientOffY = float((snappedClient.y() - snappedExpanded.y()) * scale);
+    const float clientW = float(std::max(0.0, snappedClient.width() * scale));
+    const float clientH = float(std::max(0.0, snappedClient.height() * scale));
 
     const float maxRadiusPx = 0.5f * std::min(frameW, frameH);
     const QVector4D radiusPx(
@@ -714,14 +1582,11 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
         std::min(float(it->currentRadiiDip.w() * scale), maxRadiusPx));
 
     const float activeT = std::clamp(it->currentActiveWeight, 0.0f, 1.0f);
+    const float smokeT = std::clamp(it->currentSmokeWeight, 0.0f, 1.0f);
     const float shadowPeak = kInactiveShadowPeakAlpha
         + (kActiveShadowPeakAlpha - kInactiveShadowPeakAlpha) * activeT;
     const float shadowSpreadPx = float(kShadowSpreadDip * scale);
 
-    // 1. For completely shadowless frameless windows, render the analytical Windows 11 26H2
-    //    rounded elevation shadow behind the window before OffscreenEffect draws the window texture.
-    //    Uses the exact same window-local MVP transform and hardware scissor clipping as KWin's
-    //    OffscreenData::paint so partial screen repaints and window animations stay 1:1 aligned.
     if (it->hasFramelessShadow && !radiiAllZero(radiusPx)) {
         const double padPx = (double(kShadowSpreadDip) + 2.0) * scale;
         const double offYPx = double(kFramelessShadowOffsetYDip) * scale;
@@ -745,19 +1610,13 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
         su.shadowParams = QVector3D(shadowSpreadPx, shadowPeak, float(offYPx));
         su.windowOpacity = float(w->opacity() * data.opacity());
 
-        const bool clip = (deviceRegion != KWin::Region::infinite()) && !m_currentScreenPaint.isEmpty();
-        const KWin::Region scissorRegion = clip
-            ? viewport.transform().map(viewport.mapToDeviceCoordinatesAligned(m_currentScreenPaint),
-                                       renderTarget.transformedSize())
-            : KWin::Region();
-
         m_shaders->drawFramelessShadow(quadLocalScaled, su, renderTarget.colorDescription(), scissorRegion, clip);
     }
 
-    // 2. Configure per-window uniforms for OffscreenEffect's textured rounded-corner + 1px border pass.
     WindowCornerUniforms wu;
     wu.expandedSizePx = QVector2D(expW, expH);
     wu.frameRectPx = QVector4D(offsetX, offsetY, frameW, frameH);
+    wu.contentsRectPx = QVector4D(clientOffX, clientOffY, clientW, clientH);
     wu.cornerRadiusPx = radiusPx;
     wu.borderColor = lerpColor(m_inactiveBorderColor, m_activeBorderColor, activeT);
     wu.borderThicknessPx = radiiAllZero(radiusPx) ? 0.0f : float(std::max(1.0, std::round(kBorderThicknessDip * scale)));
@@ -770,8 +1629,35 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     } else {
         wu.shadowMode = 0.0f;
     }
+    wu.smokeAlpha = smokeT * kSmokeDimPeakAlpha;
+
+    // Spatially-sampled GPU Mica on active window titlebar/chrome:
+    const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
+    const bool canMica = m_transparencyEnabled
+        && m_micaWallpaperTex && !m_micaWallpaperTex->isNull()
+        && activeT > 0.01f
+        && screenGeo.width() > 0 && screenGeo.height() > 0;
+    wu.micaEnabled = canMica;
+    wu.micaTexture = canMica ? m_micaWallpaperTex.get() : nullptr;
+    wu.micaTintColor = m_darkMode ? QColor(0x20, 0x20, 0x20) : QColor(0xF3, 0xF3, 0xF3);
+    wu.micaTintOpacity = m_darkMode ? 0.80f : 0.50f;
+    wu.micaActiveWeight = activeT;
+    wu.baseFrameColor = m_activeFrameBaseColor;
+    if (canMica) {
+        wu.screenUvRect = QVector4D(
+            float((snappedExpanded.left() - double(screenGeo.left())) / double(screenGeo.width())),
+            float((snappedExpanded.top() - double(screenGeo.top())) / double(screenGeo.height())),
+            float(snappedExpanded.width() / double(screenGeo.width())),
+            float(snappedExpanded.height() / double(screenGeo.height())));
+    }
 
     m_shaders->applyWindowUniforms(wu);
+
+    if (canMica) {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, m_micaWallpaperTex->texture());
+        glActiveTexture(GL_TEXTURE0);
+    }
 
     const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND);
     if (!blendWasEnabled) {
@@ -780,6 +1666,12 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     }
 
     const bool ok = KWin::OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+
+    if (canMica) {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glActiveTexture(GL_TEXTURE0);
+    }
 
     if (!blendWasEnabled) {
         glDisable(GL_BLEND);

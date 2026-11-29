@@ -373,13 +373,9 @@ def plan_transparency(kvantum_dir, plasma_dir, popup_source, enabled, owned_file
     """Stage only the owned transparency keys and native frame selectors."""
     check_owned = _theme_files.owned_file if owned_file is None else owned_file
     pending = {}
-    # Kvantum's popup BlurHelper submits an unrounded rectangle that leaks
-    # outside 8px rounded QMenu corners; keep popup_blurring=false and use
-    # 26H2 MenuFlyout 96%-opacity surface tint instead.
     opaque = ("translucent_windows", "transparent_dolphin_view",
-              "transparent_pcmanfm_sidepane", "transparent_pcmanfm_view",
-              "popup_blurring")
-    blur = ("blurring", "blur_translucent")
+              "transparent_pcmanfm_sidepane", "transparent_pcmanfm_view")
+    blur = ("blurring", "popup_blurring", "blur_translucent")
     if kvantum_dir is not None and (kvantum_dir.is_symlink() or kvantum_dir.parent.is_symlink()):
         raise ValueError(f"Refusing externally managed Kvantum directory: {kvantum_dir}")
     include_kvantum = kvantum_dir is not None and kvantum_dir.exists()

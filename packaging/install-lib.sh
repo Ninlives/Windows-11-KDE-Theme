@@ -145,7 +145,7 @@ wm_end_progress() {
     local ok="${1:-1}"
     [ "$WM_PROGRESS_ACTIVE" -eq 1 ] || return 0
     if [ "$ok" -eq 1 ]; then
-        wm_progress 100 "$(wm_msg done)"
+        wm_progress 100 "$(wm_msg "done")"
         printf '\n  \033[32m✓\033[0m %s%s\n' "$(wm_msg log_at)" "$WM_INSTALL_LOG" >&3
     else
         printf '\n  \033[31m✗\033[0m %s%s\n' "$(wm_msg log_at)" "$WM_INSTALL_LOG" >&4
@@ -609,8 +609,8 @@ kvantum_transparency() (
     for f in "$KVANTUM_DIR"/Windows-modern/*.kvconfig; do
         [ -f "$f" ] || continue
         sed -i -E \
-            -e 's/^(translucent_windows|transparent_dolphin_view|transparent_pcmanfm_sidepane|transparent_pcmanfm_view|popup_blurring)=.*/\1=false/' \
-            -e "s/^(blurring|blur_translucent)=.*/\1=${value}/" "$f"
+            -e 's/^(translucent_windows|transparent_dolphin_view|transparent_pcmanfm_sidepane|transparent_pcmanfm_view)=.*/\1=false/' \
+            -e "s/^(blurring|popup_blurring|blur_translucent)=.*/\1=${value}/" "$f"
     done
 )
 

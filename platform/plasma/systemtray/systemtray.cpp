@@ -179,6 +179,21 @@ bool SystemTray::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuic
     return applied;
 }
 
+bool SystemTray::setPopupCardsBlur(QQuickItem *content, const QVariantList &cards,
+                                   qreal radius, bool enabled)
+{
+    bool applied = false;
+    if (auto *host = ensurePopupHost()) {
+        QMetaObject::invokeMethod(host, "setPopupCardsBlur", Qt::DirectConnection,
+                                  Q_RETURN_ARG(bool, applied),
+                                  Q_ARG(QQuickItem *, content),
+                                  Q_ARG(QVariantList, cards),
+                                  Q_ARG(qreal, radius),
+                                  Q_ARG(bool, enabled));
+    }
+    return applied;
+}
+
 SystemTray::~SystemTray()
 {
     ShellShortcutRouter::detach(corona(), this);

@@ -61,6 +61,8 @@ public:
     Q_INVOKABLE void restoreShellPopupFocus();
     Q_INVOKABLE bool setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
                                       qreal radius, bool enabled);
+    Q_INVOKABLE bool setPopupCardsBlur(QQuickItem *content, const QVariantList &cards,
+                                      qreal radius, bool enabled);
 
     void restoreContents(KConfigGroup &group) override;
 

@@ -401,8 +401,8 @@ def desktoptheme(root, destination, mode):
         metadata.write_bytes(data.replace(b"Windows-modern-dark", b"Windows-modern-light")
                              .replace(b"Windows Modern Dark desktop theme",
                                       b"Windows Modern Light desktop theme")
-                             .replace(b"intensity=0.75\nsaturation=1.35",
-                                      b"intensity=1.04\nsaturation=1.20"))
+                             .replace(b"intensity=1.0\nsaturation=1.05",
+                                      b"intensity=1.0\nsaturation=1.02"))
         generators = root / "scripts/theme"
         # Use the existing material generators, including their validation
         # of the frame IDs and masks. Do not duplicate their geometry.
