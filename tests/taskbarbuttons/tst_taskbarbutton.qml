@@ -100,22 +100,42 @@ Item {
             compare(button.Accessible.description, "Open Start and search");
         }
 
-        // Match the 30px task icon canvas; only shrink when the cell is
-        // narrower than the canvas plus the frame's borders.
+        // Match the 28px padded icon canvas (~24.5px visible ink); full-bleed
+        // shell assets (Search, Task View) use the 24px optical glyph canvas.
         function test_glyphSize_data() {
             return [
                 { tag: "zero-sized cell", cell: 0, expected: 0 },
                 { tag: "cell smaller than inset", cell: 3, expected: 0 },
                 { tag: "24px panel", cell: 24, expected: 20 },
                 { tag: "30px panel", cell: 30, expected: 26 },
-                { tag: "36px panel", cell: 36, expected: 30 },
-                { tag: "48px panel", cell: 48, expected: 30 },
-                { tag: "64px panel", cell: 64, expected: 30 },
+                { tag: "36px panel", cell: 36, expected: 28 },
+                { tag: "48px panel", cell: 48, expected: 28 },
+                { tag: "64px panel", cell: 64, expected: 28 },
             ];
         }
         function test_glyphSize(data) {
             const button = makeButton({ width: data.cell, height: data.cell });
             compare(button.glyphSize, data.expected);
+        }
+
+        function test_fullBleedShellGlyphAnd44x48Cell() {
+            const button = makeButton({
+                width: 44, height: 48, fullBleedGlyph: true,
+                iconName: "dark-off.png", iconIsMask: false,
+                hoverIconName: "dark-on.png", hoverIconIsMask: false,
+                selectedIconName: "dark-on.png", selectedIconIsMask: false
+            });
+            compare(button.glyphSize, 24);
+            compare(button.tileSize, 40);
+            const baseIcon = findChild(button, "taskbarButtonIcon");
+            const colorOverlay = findChild(button, "taskbarButtonColorOverlay");
+            verify(baseIcon && colorOverlay);
+            verify(button.useSmoothColorOverlay);
+            compare(colorOverlay.opacity, 0);
+            button.forcePressed = true;
+            tryCompare(colorOverlay, "opacity", 1);
+            button.forcePressed = false;
+            tryCompare(colorOverlay, "opacity", 0);
         }
 
         // The hover tile is tasks.svg's hover frame: inset by its 2 px

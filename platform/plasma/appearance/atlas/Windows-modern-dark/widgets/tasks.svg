@@ -48,73 +48,73 @@
   <g id="group-expander-left" transform="translate(20,32)" />
   <g id="group-expander-top" transform="translate(39,32)" />
   <g id="group-expander-right" transform="translate(58,32)" />
-  <rect id="focus-topleft" width="2" height="2" x="-60" y="124" rx="0" ry="0" style="fill:none" />
-  <rect id="focus-top" width="26" height="2" x="-57" y="124" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="focus-topleft" width="2" height="4" x="-60" y="122" rx="0" ry="0" style="fill:none" />
+  <rect id="focus-top" width="26" height="4" x="-57" y="122" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="focus-left" width="2" height="26" x="-60" y="127" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="focus-right" width="2" height="26" x="-30" y="127" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="focus-topright" width="2" height="2" x="-30" y="124" rx="0" ry="0" style="fill:none" />
-  <rect id="focus-bottomleft" width="2" height="2" x="-60" y="154" rx="0" ry="0" style="fill:none" />
-  <rect id="focus-bottom" width="26" height="2" x="-57" y="154" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="focus-bottomright" width="2" height="2" x="-30" y="154" rx="0" ry="0" style="fill:none" />
+  <rect id="focus-topright" width="2" height="4" x="-30" y="122" rx="0" ry="0" style="fill:none" />
+  <rect id="focus-bottomleft" width="2" height="4" x="-60" y="154" rx="0" ry="0" style="fill:none" />
+  <rect id="focus-bottom" width="26" height="4" x="-57" y="154" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="focus-bottomright" width="2" height="4" x="-30" y="154" rx="0" ry="0" style="fill:none" />
   <g id="focus-center" transform="translate(-157,28)">
     <rect id="rect1929" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1" />
-    <rect id="rect2616" width="10" height="2" x="108" y="121.5" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
+    <rect id="rect2616" width="11" height="2" x="107.5" y="122.4" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
   </g>
-  <rect id="minimized-topleft" width="2" height="2" x="-58" y="-12.000009" rx="0" ry="0" style="fill:none" />
-  <rect id="minimized-top" width="26" height="2" x="-55" y="-12.000009" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="minimized-topleft" width="2" height="4" x="-58" y="-14" rx="0" ry="0" style="fill:none" />
+  <rect id="minimized-top" width="26" height="4" x="-55" y="-14" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="minimized-left" width="2" height="26" x="-58" y="-9.0000067" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="minimized-right" width="2" height="26" x="-28" y="-9.0000067" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="minimized-topright" width="2" height="2" x="-28" y="-12.000009" rx="0" ry="0" style="fill:none" />
-  <rect id="minimized-bottomleft" width="2" height="2" x="-58" y="17.999994" rx="0" ry="0" style="fill:none" />
-  <rect id="minimized-bottom" width="26" height="2" x="-55" y="17.999994" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="minimized-bottomright" width="2" height="2" x="-28" y="17.999994" rx="0" ry="0" style="fill:none" />
+  <rect id="minimized-topright" width="2" height="4" x="-28" y="-14" rx="0" ry="0" style="fill:none" />
+  <rect id="minimized-bottomleft" width="2" height="4" x="-58" y="17.999994" rx="0" ry="0" style="fill:none" />
+  <rect id="minimized-bottom" width="26" height="4" x="-55" y="17.999994" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="minimized-bottomright" width="2" height="4" x="-28" y="17.999994" rx="0" ry="0" style="fill:none" />
   <g id="minimized-center" transform="translate(-155,-108)">
     <rect id="rect1929-3" width="26" height="26" x="100" y="99" rx="3" ry="3" style="fill:none" />
-    <rect id="rect2616-1" width="4" height="2" x="111" y="121.5" rx="1" ry="1" class="ColorScheme-Text" fill="#858585" style="opacity:1" />
+    <rect id="rect2616-1" width="4" height="2" x="111" y="122.4" rx="1" ry="1" class="ColorScheme-Text" fill="#858585" style="opacity:1" />
   </g>
-  <rect id="hover-topleft" width="2" height="2" x="-60" y="80" rx="0" ry="0" style="fill:none" />
-  <rect id="hover-top" width="26" height="2" x="-57" y="80" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="hover-topleft" width="2" height="4" x="-60" y="78" rx="0" ry="0" style="fill:none" />
+  <rect id="hover-top" width="26" height="4" x="-57" y="78" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="hover-left" width="2" height="26" x="-60" y="83" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="hover-right" width="2" height="26" x="-30" y="83" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="hover-topright" width="2" height="2" x="-30" y="80" rx="0" ry="0" style="fill:none" />
-  <rect id="hover-bottomleft" width="2" height="2" x="-60" y="110" rx="0" ry="0" style="fill:none" />
-  <rect id="hover-bottom" width="26" height="2" x="-57" y="110" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="hover-bottomright" width="2" height="2" x="-30" y="110" rx="0" ry="0" style="fill:none" />
+  <rect id="hover-topright" width="2" height="4" x="-30" y="78" rx="0" ry="0" style="fill:none" />
+  <rect id="hover-bottomleft" width="2" height="4" x="-60" y="110" rx="0" ry="0" style="fill:none" />
+  <rect id="hover-bottom" width="26" height="4" x="-57" y="110" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="hover-bottomright" width="2" height="4" x="-30" y="110" rx="0" ry="0" style="fill:none" />
   <g id="hover-center" transform="translate(-157,-16)">
     <rect id="rect1929-2" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1" />
-    <rect id="rect2616-3" width="10" height="2" x="108" y="121.5" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
+    <rect id="rect2616-3" width="11" height="2" x="107.5" y="122.4" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
   </g>
-  <rect id="normal-topleft" width="2" height="2" x="-58.999996" y="31.999998" rx="0" ry="0" style="fill:none" />
-  <rect id="normal-top" width="26" height="2" x="-55.999996" y="31.999998" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="normal-topleft" width="2" height="4" x="-58.999996" y="30" rx="0" ry="0" style="fill:none" />
+  <rect id="normal-top" width="26" height="4" x="-55.999996" y="30" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="normal-left" width="2" height="26" x="-58.999996" y="34.999996" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="normal-right" width="2" height="26" x="-28.999996" y="34.999996" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="normal-topright" width="2" height="2" x="-28.999996" y="31.999998" rx="0" ry="0" style="fill:none" />
-  <rect id="normal-bottomleft" width="2" height="2" x="-58.999996" y="62" rx="0" ry="0" style="fill:none" />
-  <rect id="normal-bottom" width="26" height="2" x="-55.999996" y="62" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="normal-bottomright" width="2" height="2" x="-28.999996" y="62" rx="0" ry="0" style="fill:none" />
+  <rect id="normal-topright" width="2" height="4" x="-28.999996" y="30" rx="0" ry="0" style="fill:none" />
+  <rect id="normal-bottomleft" width="2" height="4" x="-58.999996" y="62" rx="0" ry="0" style="fill:none" />
+  <rect id="normal-bottom" width="26" height="4" x="-55.999996" y="62" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="normal-bottomright" width="2" height="4" x="-28.999996" y="62" rx="0" ry="0" style="fill:none" />
   <g id="normal-center" transform="translate(-156,-64)">
     <rect id="rect1929-1" width="26" height="26" x="100" y="99" rx="3" ry="3" style="fill:none" />
-    <rect id="rect2616-7" width="4" height="2" x="111" y="121.5" rx="1" ry="1" class="ColorScheme-Text" fill="#858585" style="opacity:1" />
+    <rect id="rect2616-7" width="4" height="2" x="111" y="122.4" rx="1" ry="1" class="ColorScheme-Text" fill="#858585" style="opacity:1" />
   </g>
-  <rect id="progress-topleft" width="2" height="2" x="-61.000011" y="176" rx="0" ry="0" style="fill:none" />
-  <rect id="progress-top" width="26" height="2" x="-58.000011" y="176" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="progress-topleft" width="2" height="4" x="-61.000011" y="174" rx="0" ry="0" style="fill:none" />
+  <rect id="progress-top" width="26" height="4" x="-58.000011" y="174" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="progress-left" width="2" height="26" x="-61.000011" y="179" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="progress-right" width="2" height="26" x="-31.000011" y="179" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="progress-topright" width="2" height="2" x="-31.000011" y="176" rx="0" ry="0" style="fill:none" />
-  <rect id="progress-bottomleft" width="2" height="2" x="-61.000011" y="206" rx="0" ry="0" style="fill:none" />
-  <rect id="progress-bottom" width="26" height="2" x="-58.000011" y="206" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="progress-bottomright" width="2" height="2" x="-31.000011" y="206" rx="0" ry="0" style="fill:none" />
-  <rect id="attention-topleft" width="2" height="2" x="-61" y="238" rx="0" ry="0" style="fill:none" />
-  <rect id="attention-top" width="26" height="2" x="-58" y="238" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="progress-topright" width="2" height="4" x="-31.000011" y="174" rx="0" ry="0" style="fill:none" />
+  <rect id="progress-bottomleft" width="2" height="4" x="-61.000011" y="206" rx="0" ry="0" style="fill:none" />
+  <rect id="progress-bottom" width="26" height="4" x="-58.000011" y="206" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="progress-bottomright" width="2" height="4" x="-31.000011" y="206" rx="0" ry="0" style="fill:none" />
+  <rect id="attention-topleft" width="2" height="4" x="-61" y="236" rx="0" ry="0" style="fill:none" />
+  <rect id="attention-top" width="26" height="4" x="-58" y="236" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="attention-left" width="2" height="26" x="-61" y="241" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="attention-right" width="2" height="26" x="-31" y="241" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="attention-topright" width="2" height="2" x="-31" y="238" rx="0" ry="0" style="fill:none" />
-  <rect id="attention-bottomleft" width="2" height="2" x="-61" y="268" rx="0" ry="0" style="fill:none" />
-  <rect id="attention-bottom" width="26" height="2" x="-58" y="268" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
-  <rect id="attention-bottomright" width="2" height="2" x="-31" y="268" rx="0" ry="0" style="fill:none" />
+  <rect id="attention-topright" width="2" height="4" x="-31" y="236" rx="0" ry="0" style="fill:none" />
+  <rect id="attention-bottomleft" width="2" height="4" x="-61" y="268" rx="0" ry="0" style="fill:none" />
+  <rect id="attention-bottom" width="26" height="4" x="-58" y="268" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
+  <rect id="attention-bottomright" width="2" height="4" x="-31" y="268" rx="0" ry="0" style="fill:none" />
   <g id="attention-center" transform="translate(-158,142)">
     <rect id="rect1929-2-5" width="26" height="26" x="100" y="99" rx="3" ry="3" style="fill:none" />
-    <rect id="rect2616-3-0" width="10" height="2" x="108" y="121.5" rx="1" ry="1" class="ColorScheme-NeutralText" fill="currentColor" />
+    <rect id="rect2616-3-0" width="11" height="2" x="107.5" y="122.4" rx="1" ry="1" class="ColorScheme-NeutralText" fill="currentColor" />
   </g>
   <g id="progress-center" transform="translate(-158,80)">
     <rect id="rect1201" width="26" height="26" x="100" y="99" rx="3" ry="3" style="fill:none" />

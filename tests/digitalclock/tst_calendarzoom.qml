@@ -284,6 +284,27 @@ Item {
             compare(view.displayedMonth, 10);
         }
 
+        function test_waylandDiscreteMouseWheelAndDirectionReversal() {
+            // Wayland physical mouse wheel emits both ±120 angleDelta and ±15 pixelDelta:
+            // each notch must page immediately without touchpad inertia lockout.
+            view.handleWheel(0, -120, 0, -15, true);
+            compare(view.displayedMonth, 11);
+            view.handleWheel(0, -120, 0, -15, true);
+            compare(view.displayedMonth, 0);
+            compare(view.displayedYear, 2027);
+            view.handleWheel(0, 120, 0, 15, true);
+            compare(view.displayedMonth, 11);
+            compare(view.displayedYear, 2026);
+            view.handleWheel(0, 120, 0, 15, true);
+            compare(view.displayedMonth, 10);
+
+            // Reversing touchpad swipe direction unlocks immediately without waiting for timeout.
+            view.handleWheel(0, -120, 0, -64, false);
+            compare(view.displayedMonth, 11);
+            view.handleWheel(0, 120, 0, 64, false);
+            compare(view.displayedMonth, 10);
+        }
+
         function test_wheelRemainderResetOnZoom() {
             view.handleWheel(0, -90, 0, 0);
             clickHeader();

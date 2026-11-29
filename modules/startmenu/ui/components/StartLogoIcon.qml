@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Vector Windows 11 26H2 4-pane Start emblem matching Taskbar.View.dll AnimatedVisuals::StartDark
-// and live 26H2 frame-by-frame press (deep royal-blue inward shrink) & rebound (sky-cyan gleam overshoot).
+// Vector Windows 11 26H2 4-pane Start emblem implementing both genuine taskbar animations:
+// 1. Elastic press-and-spring bounce (1.0 -> 0.78 -> 1.065 -> 1.0): mouse pointer clicks ONLY.
+// 2. 360-degree clockwise deep-blue gradient orbit around all 4 panes: BOTH mouse click and Win key.
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -13,6 +14,8 @@ Item {
     property real animScale: 1.0
     property real pressTint: 0.0
     property real reboundGleam: 0.0
+    property real orbitAngle: Math.PI * 0.25
+    property real orbitMix: 0.0
     property real activeMix: menuOpen ? 1.0 : 0.0
     property bool pendingRelease: false
     property bool pendingCancel: false
@@ -38,23 +41,35 @@ Item {
         );
     }
 
-    function paneColor(restHex, pressedHex, gleamHex) {
-        const activeRest = logo.mixColor(restHex, gleamHex, logo.activeMix * 0.18 + (logo.hovered ? 0.12 : 0.0));
-        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam);
-        return logo.mixColor(withGleam, pressedHex, logo.pressTint);
+    function orbitWaveColor(px, py) {
+        const proj = Math.max(-1.0, Math.min(1.0,
+            (px * Math.cos(logo.orbitAngle) + py * Math.sin(logo.orbitAngle)) / 1.18));
+        if (proj >= 0.0) {
+            return logo.mixColor("#2AA4EE", "#034EA6", proj);
+        }
+        return logo.mixColor("#2AA4EE", "#84EEFF", -proj);
     }
 
-    function stopAll() {
+    function paneStopColor(px, py, restHex, pressedHex, gleamHex) {
+        const activeRest = logo.mixColor(restHex, gleamHex,
+            logo.activeMix * 0.16 + (logo.hovered ? 0.10 : 0.0));
+        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.55);
+        const withPress = logo.mixColor(withGleam, pressedHex, logo.pressTint);
+        if (logo.orbitMix <= 0.001)
+            return withPress;
+        return logo.mixColor(withPress, logo.orbitWaveColor(px, py), logo.orbitMix);
+    }
+
+    function stopElastic() {
         pendingRelease = false;
         pendingCancel = false;
         pressAnim.stop();
         releaseAnim.stop();
         cancelAnim.stop();
-        keyPulseAnim.stop();
     }
 
     function beginPress() {
-        stopAll();
+        stopElastic();
         reboundGleam = 0.0;
         if (!animationsEnabled) {
             animScale = 0.78;
@@ -66,7 +81,7 @@ Item {
 
     function releaseWithSpring() {
         if (!animationsEnabled) {
-            stopAll();
+            stopElastic();
             animScale = 1.0;
             pressTint = 0.0;
             reboundGleam = 0.0;
@@ -77,13 +92,13 @@ Item {
             pendingRelease = true;
             return;
         }
-        stopAll();
+        stopElastic();
         releaseAnim.restart();
     }
 
     function cancelPress() {
         if (!animationsEnabled) {
-            stopAll();
+            stopElastic();
             animScale = 1.0;
             pressTint = 0.0;
             reboundGleam = 0.0;
@@ -94,22 +109,20 @@ Item {
             pendingCancel = true;
             return;
         }
-        stopAll();
+        stopElastic();
         cancelAnim.restart();
     }
 
-    function triggerKeyPulse() {
-        stopAll();
+    function triggerOrbit() {
+        orbitAnim.stop();
         if (!animationsEnabled) {
-            animScale = 1.0;
-            pressTint = 0.0;
-            reboundGleam = 0.0;
+            orbitAngle = Math.PI * 0.25;
+            orbitMix = 0.0;
             return;
         }
-        animScale = 1.0;
-        pressTint = 0.0;
-        reboundGleam = 0.0;
-        keyPulseAnim.restart();
+        orbitAngle = Math.PI * 0.25;
+        orbitMix = 0.0;
+        orbitAnim.restart();
     }
 
     ParallelAnimation {
@@ -210,71 +223,33 @@ Item {
         }
     }
 
-    SequentialAnimation {
-        id: keyPulseAnim
-        ParallelAnimation {
-            NumberAnimation {
-                target: logo
-                property: "animScale"
-                from: 1.0
-                to: 0.78
-                duration: 85
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
-            }
-            NumberAnimation {
-                target: logo
-                property: "pressTint"
-                from: 0.0
-                to: 1.0
-                duration: 75
-                easing.type: Easing.OutCubic
-            }
+    ParallelAnimation {
+        id: orbitAnim
+        NumberAnimation {
+            target: logo
+            property: "orbitAngle"
+            from: Math.PI * 0.25
+            to: Math.PI * 2.25
+            duration: 440
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.22, 0.38, 0.34, 1.0, 1.0, 1.0]
         }
-        ParallelAnimation {
+        SequentialAnimation {
             NumberAnimation {
                 target: logo
-                property: "animScale"
-                from: 0.78
-                to: 1.065
-                duration: 150
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
-            }
-            NumberAnimation {
-                target: logo
-                property: "pressTint"
-                from: 1.0
-                to: 0.0
-                duration: 95
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: logo
-                property: "reboundGleam"
+                property: "orbitMix"
                 from: 0.0
-                to: 1.0
-                duration: 115
+                to: 0.96
+                duration: 55
                 easing.type: Easing.OutQuad
             }
-        }
-        ParallelAnimation {
+            PauseAnimation { duration: 265 }
             NumberAnimation {
                 target: logo
-                property: "animScale"
-                from: 1.065
-                to: 1.0
-                duration: 155
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
-            }
-            NumberAnimation {
-                target: logo
-                property: "reboundGleam"
-                from: 1.0
+                property: "orbitMix"
                 to: 0.0
-                duration: 185
-                easing.type: Easing.OutQuad
+                duration: 120
+                easing.type: Easing.InOutQuad
             }
         }
     }
@@ -298,7 +273,7 @@ Item {
             yScale: logo.animScale
         }
 
-        // Top-left pane: cyan rest -> deep royal blue on press -> bright sky gleam on rebound
+        // Top-left pane
         Rectangle {
             x: logo.baseInset
             y: logo.baseInset
@@ -310,8 +285,8 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: logo.paneColor("#67CEFC", "#2694EC", "#9CEBFF") }
-                GradientStop { position: 1.0; color: logo.paneColor("#3BAAEB", "#1580DC", "#6ED6FF") }
+                GradientStop { position: 0.0; color: logo.paneStopColor(-0.65, -1.0, "#67CEFC", "#2694EC", "#9CEBFF") }
+                GradientStop { position: 1.0; color: logo.paneStopColor(-0.65, -0.15, "#3BAAEB", "#1580DC", "#6ED6FF") }
             }
         }
 
@@ -327,8 +302,8 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: logo.paneColor("#36A5EC", "#1B86E2", "#7EE0FF") }
-                GradientStop { position: 1.0; color: logo.paneColor("#2496E0", "#1076D2", "#58C6FA") }
+                GradientStop { position: 0.0; color: logo.paneStopColor(0.65, -1.0, "#36A5EC", "#1B86E2", "#7EE0FF") }
+                GradientStop { position: 1.0; color: logo.paneStopColor(0.65, -0.15, "#2496E0", "#1076D2", "#58C6FA") }
             }
         }
 
@@ -344,8 +319,8 @@ Item {
             bottomRightRadius: 0
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: logo.paneColor("#1E91E0", "#1177D2", "#62CBF8") }
-                GradientStop { position: 1.0; color: logo.paneColor("#1588D9", "#0A69C4", "#44B4F0") }
+                GradientStop { position: 0.0; color: logo.paneStopColor(-0.65, 0.15, "#1E91E0", "#1177D2", "#62CBF8") }
+                GradientStop { position: 1.0; color: logo.paneStopColor(-0.65, 1.0, "#1588D9", "#0A69C4", "#44B4F0") }
             }
         }
 
@@ -361,8 +336,8 @@ Item {
             bottomRightRadius: logo.outerRadius
             antialiasing: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: logo.paneColor("#0D83DA", "#0869C4", "#4EBDF5") }
-                GradientStop { position: 1.0; color: logo.paneColor("#057BD3", "#035CB6", "#32A2EA") }
+                GradientStop { position: 0.0; color: logo.paneStopColor(0.65, 0.15, "#0D83DA", "#0869C4", "#4EBDF5") }
+                GradientStop { position: 1.0; color: logo.paneStopColor(0.65, 1.0, "#057BD3", "#035CB6", "#32A2EA") }
             }
         }
     }

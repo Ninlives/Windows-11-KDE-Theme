@@ -50,9 +50,38 @@ COLOR = _algorithms.COLOR
 rgb = _algorithms.rgb
 contrast_ink = _algorithms.contrast_ink
 
-ROLES = ("accent", "accent_link", "highlight_text", "selected_item_text",
-         "checked_backing", "button_accent_text")
+ROLES = ("accent", "accent_link", "selection_background", "highlight_text",
+         "selected_item_text", "checked_backing", "button_accent_text")
 ROLE = re.compile(r"\$\{(" + "|".join(ROLES) + r")\}")
+
+
+def _srgb_luminance(channels):
+    linear = [
+        (c / 255.0) / 12.92 if (c / 255.0) <= 0.04045 else ((c / 255.0 + 0.055) / 1.055) ** 2.4
+        for c in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def selection_fill_color(mode, color):
+    """Ensure dark-mode selection rows achieve >= 4.5:1 WCAG AA contrast under #FFFFFF ink."""
+    normalized = rgb(color)
+    if mode != "dark":
+        return normalized
+    channels = tuple(int(normalized[i:i + 2], 16) for i in (1, 3, 5))
+    max_luminance = 1.05 / 4.5 - 0.05
+    if _srgb_luminance(channels) <= max_luminance:
+        return normalized
+    low, high = 0.0, 1.0
+    for _ in range(18):
+        mid = (low + high) / 2.0
+        scaled = tuple(int(round(c * mid)) for c in channels)
+        if _srgb_luminance(scaled) <= max_luminance:
+            low = mid
+        else:
+            high = mid
+    clamped = tuple(max(0, min(255, int(round(c * low)))) for c in channels)
+    return "#{:02X}{:02X}{:02X}".format(*clamped)
 
 
 def make_bindings(template, rendered, values):
@@ -79,24 +108,30 @@ def make_bindings(template, rendered, values):
     return {"lines": len(lines), "bindings": bindings}
 
 
-def accent_values(mode, defaults, selection, link=None):
-    # Native mode retains the previous single-accent policy. Windows
-    # mode supplies an independent primary accent text shade.
+def accent_values(mode, defaults, selection, link=None, selection_bg=None):
+    # Native mode retains the single-accent policy while clamping dark selection
+    # rows to WCAG AA contrast. Windows mode supplies AccentDark1 for selection.
     color = rgb(selection)
     link_color = rgb(link) if link is not None else color
+    default_sel = defaults.get("selection_background", selection_fill_color(mode, defaults["accent"]))
     if color == defaults["accent"].upper():
-        return {**defaults, "accent_link": link_color}
+        sel_bg = (selection_fill_color(mode, selection_bg)
+                  if selection_bg is not None else default_sel)
+        return {**defaults, "accent_link": link_color, "selection_background": sel_bg}
+    sel_bg = selection_fill_color(mode, selection_bg if selection_bg is not None else color)
     ink = contrast_ink(color)
+    sel_ink = contrast_ink(sel_bg) if mode == "light" else defaults["highlight_text"]
     return {**defaults, "accent": color, "accent_link": link_color,
-            "highlight_text": ink if mode == "light" else defaults["highlight_text"],
+            "selection_background": sel_bg,
+            "highlight_text": sel_ink,
             "button_accent_text": ink, "checked_backing": ink,
-            "selected_item_text": ink if mode == "light" else defaults["selected_item_text"]}
+            "selected_item_text": sel_ink}
 
 
-def render_scheme(template, defaults, mode, selection=None, link=None):
-    """Render KDE roles with optional independent fill and link shades."""
+def render_scheme(template, defaults, mode, selection=None, link=None, selection_bg=None):
+    """Render KDE roles with optional independent fill, link and selection shades."""
     values = (defaults.copy() if selection is None
-              else accent_values(mode, defaults, selection, link))
+              else accent_values(mode, defaults, selection, link, selection_bg))
     if defaults["button_active_text"].upper() == defaults["accent"].upper():
         values["button_active_text"] = values["accent"]
     channels = {}
@@ -119,10 +154,14 @@ def patch(text, spec, values):
         if index in seen or not 0 <= index < len(lines) or role not in ROLES:
             raise ValueError("Invalid Kvantum accent binding")
         seen.add(index)
-        # Old manifests bound the exact GeneralColors link line to accent.
-        # Interpret that binding without changing offsets or the manifest.
+        # Old manifests bound GeneralColors link/highlight lines to accent.
+        # Interpret those bindings without changing offsets or the manifest.
         if role == "accent" and prefix == "link.color=" and "accent_link" in values:
             role = "accent_link"
+        elif (role == "accent"
+              and prefix in ("highlight.color=", "inactive.highlight.color=")
+              and "selection_background" in values):
+            role = "selection_background"
         allowed = r"(?:#[0-9a-fA-F]{6}|none)" if role == "checked_backing" else r"#[0-9a-fA-F]{6}"
         if not re.fullmatch(re.escape(prefix) + allowed + re.escape(suffix), lines[index]):
             raise ValueError(f"Unrecognized Kvantum accent field at line {index + 1}")
@@ -132,7 +171,7 @@ def patch(text, spec, values):
     return "".join(lines)
 
 
-def plan_kvantum(directory, mode, selection, link=None):
+def plan_kvantum(directory, mode, selection, link=None, selection_bg=None):
     if any(p.is_symlink() for p in (directory, directory.parent)):
         raise ValueError("Refusing externally managed Kvantum directory")
     if not directory.exists():
@@ -141,7 +180,8 @@ def plan_kvantum(directory, mode, selection, link=None):
         raise ValueError(f"Not a user-owned Kvantum directory: {directory}")
     manifest = owned_file(directory / "accent-bindings.json")
     entry = json.loads(manifest.read_text(encoding="utf-8"))[mode]
-    values = accent_values(mode, entry["defaults"], selection, link)
+    defaults = {"selection_background": "#0067C0", **entry["defaults"]}
+    values = accent_values(mode, defaults, selection, link, selection_bg)
     name = "Windows-modernDark" if mode == "dark" else "Windows-modern"
     expected = {name + ".kvconfig", name + ".svg"}
     if set(entry["files"]) != expected:

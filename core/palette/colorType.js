@@ -54,6 +54,9 @@ function cardFill(dark, acrylic) {
     if (dark) return acrylic ? "#C8202020" : "#242424";
     return acrylic ? "#D6F3F3F3" : "#F2F2F2";
 }
+// WinUI elevated in-window flyout/folder surface (SolidBackgroundFillColorQuarternary /
+// AcrylicBackgroundFillColorDefault opaque base) for overlays without an independent KWin blur pass.
+function popupSurface(dark) { return dark ? "#2C2C2C" : "#F9F9F9"; }
 function cardBorder(dark) { return dark ? "#383838" : "#DCDCDC"; }
 function divider(dark) { return dark ? "#18FFFFFF" : "#12000000"; }
 function footerTint(dark) { return dark ? "#39000000" : "#05000000"; }

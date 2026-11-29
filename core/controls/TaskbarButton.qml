@@ -2,16 +2,10 @@
     SPDX-FileCopyrightText: 2026 Jeysef <jeysef@users.noreply.github.com>
     SPDX-License-Identifier: GPL-3.0-or-later
 
-    A Windows 11 taskbar button: a square cell with a centred monochrome
-    theme icon as large as the app icons, and the Icon Tasks
-    buttons' hover tile. Pressed shows the same
-    tile with WinUI's pressed fill and shrinks the glyph, as the Windows
-    taskbar does.
-
-    The tile can't be drawn with the theme's own widgets/tasks frame: its
-    hover-center carries the running-app indicator bar, and these buttons
-    are not apps. So it is painted from tasks.svg's geometry instead (see
-    the tile below).
+    A Windows 11 taskbar button: a 44x48 DIP cell (40x40 DIP hover/active tile)
+    with a centred glyph optical-matched to Start and Icon Tasks, smooth color
+    crossfade between idle white and active/hovered colored artwork, and
+    Windows 11 elastic press-and-spring-rebound motion.
 
     Shared by the Search and Task View applets. Each package carries an
     identical copy (verify-all.sh checks that they don't drift); the file
@@ -34,16 +28,30 @@ MouseArea {
     property string selectedIconName: ""
     property bool selectedIconIsMask: iconIsMask
     property bool selected: false
+    property bool fullBleedGlyph: false
     // Only a reviewed absolute native resource path is passed by our applets.
     property string fallbackIconName: ""
     // Accessible name ("Search"); also what screen readers announce.
     property string text
     property string description
 
+    readonly property bool useHoverOrPressedIcon: !selected && (showHovered || showPressed) && hoverIconName.length > 0
     readonly property string effectiveIconName: selected && selectedIconName.length > 0
-        ? selectedIconName : !selected && showHovered && hoverIconName.length > 0 ? hoverIconName : iconName
+        ? selectedIconName : useHoverOrPressedIcon ? hoverIconName : iconName
     readonly property bool effectiveIconIsMask: selected && selectedIconName.length > 0
-        ? selectedIconIsMask : !selected && showHovered && hoverIconName.length > 0 ? hoverIconIsMask : iconIsMask
+        ? selectedIconIsMask : useHoverOrPressedIcon ? hoverIconIsMask : iconIsMask
+
+    // Smooth crossfade layer when transitioning between idle monochrome white
+    // and colored Search artwork on hover, press, or open state.
+    readonly property string activeColorOverlaySource: selected && selectedIconName.length > 0
+        ? selectedIconName : hoverIconName
+    readonly property bool activeColorOverlayIsMask: selected && selectedIconName.length > 0
+        ? selectedIconIsMask : hoverIconIsMask
+    readonly property bool useSmoothColorOverlay: iconName.length > 0
+        && activeColorOverlaySource.length > 0
+        && activeColorOverlaySource !== iconName
+        && !iconIsMask && !activeColorOverlayIsMask
+    readonly property bool showColoredState: selected || showHovered || showPressed
 
     // Preview/test hooks: draw a state without a pointer.
     property bool forceHovered: false
@@ -53,14 +61,105 @@ MouseArea {
 
     readonly property bool showPressed: forcePressed || containsPress
     readonly property bool showHovered: forceHovered || containsMouse || activeFocus
+    readonly property bool animationsEnabled: Kirigami.Units.shortDuration > 0
 
     // The colour scheme decides: light text means a dark taskbar.
     readonly property bool darkTheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
                                       === Kirigami.ColorUtils.Light
 
-    // Match the fixed logical canvas of Start and icon-only tasks. Do not
-    // snap 30 to a different icon size at fractional output scaling.
-    readonly property int glyphSize: TaskbarGeometry.iconCanvasSize(width, height)
+    // Full-bleed shell assets (Search, Task View) use the 24 DIP optical canvas;
+    // padded theme/app icons use the 28 DIP canvas (~24.5 DIP visible ink).
+    readonly property int glyphSize: fullBleedGlyph
+        ? TaskbarGeometry.shellGlyphSize(width, height)
+        : TaskbarGeometry.iconCanvasSize(width, height)
+
+    property real iconScale: 1.0
+    property bool pendingSpring: false
+
+    onShowPressedChanged: {
+        if (!animationsEnabled) {
+            pressAnim.stop();
+            springAnim.stop();
+            cancelScaleAnim.stop();
+            pendingSpring = false;
+            iconScale = showPressed ? 0.85 : 1.0;
+            return;
+        }
+        if (showPressed) {
+            pendingSpring = false;
+            springAnim.stop();
+            cancelScaleAnim.stop();
+            pressAnim.restart();
+        } else if (showHovered || selected) {
+            if (pressAnim.running && iconScale > 0.90) {
+                pendingSpring = true;
+            } else {
+                pressAnim.stop();
+                cancelScaleAnim.stop();
+                springAnim.restart();
+            }
+        } else {
+            pendingSpring = false;
+            pressAnim.stop();
+            springAnim.stop();
+            cancelScaleAnim.restart();
+        }
+    }
+
+    NumberAnimation {
+        id: pressAnim
+        target: button
+        property: "iconScale"
+        to: 0.85
+        duration: 80
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
+        onFinished: {
+            if (button.pendingSpring) {
+                button.pendingSpring = false;
+                springAnim.restart();
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: springAnim
+        NumberAnimation {
+            target: button
+            property: "iconScale"
+            to: 1.055
+            duration: 140
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
+        }
+        NumberAnimation {
+            target: button
+            property: "iconScale"
+            to: 1.0
+            duration: 145
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
+        }
+    }
+
+    NumberAnimation {
+        id: cancelScaleAnim
+        target: button
+        property: "iconScale"
+        to: 1.0
+        duration: 120
+        easing.type: Easing.OutCubic
+    }
+
+    function pulseKeyboardTrigger() {
+        if (!animationsEnabled)
+            return;
+        pendingSpring = false;
+        pressAnim.stop();
+        cancelScaleAnim.stop();
+        iconScale = 0.90;
+        springAnim.restart();
+    }
 
     hoverEnabled: true
     activeFocusOnTab: true
@@ -73,7 +172,10 @@ MouseArea {
         case Qt.Key_Enter:
         case Qt.Key_Return:
         case Qt.Key_Select:
-            if (!event.isAutoRepeat) button.triggered();
+            if (!event.isAutoRepeat) {
+                button.pulseKeyboardTrigger();
+                button.triggered();
+            }
             event.accepted = true;
             break;
         }
@@ -84,13 +186,9 @@ MouseArea {
     Accessible.description: description
     Accessible.onPressAction: button.triggered()
 
-    // The hover tile, drawn the way Plasma draws tasks.svg's "hover" frame
-    // for the task buttons: 2 px transparent borders (hover-top/-left/...
-    // are 2 px, fill:none) around hover-center, whose 26 x 26 tile (rx 4,
-    // 1 px stroke) KSvg renders with QSvgRenderer into the rest of the
-    // cell, stroke included (its 27 x 27 bounds). In a 48 px cell: a
-    // 44 x 44 tile inset 2 px with ~6.5 px corners. This renders the same
-    // rect the same way, minus hover-center's running-app bar.
+    // In a 44x48 DIP panel cell, Math.min(width, height) - 2*tileInset gives a
+    // centred 40x40 DIP square hover tile ([2, 4, 2, 4] margins, matching
+    // TaskbarConstants.xbf TaskbarButtonHitTestableMargin).
     readonly property real tileInset: TaskbarGeometry.panelTileInset()
     readonly property real tileSize: Math.max(0, Math.min(width, height) - 2 * tileInset)
 
@@ -98,9 +196,8 @@ MouseArea {
         id: tile
 
         // tasks.svg's colours: white on dark, black on light. Hover fill is
-        // tasks.svg's 0.06 / 0.035 (WinUI SubtleFillColorSecondary,
-        // #0FFFFFFF / #09000000); pressed is SubtleFillColorTertiary,
-        // #0AFFFFFF / #06000000. The stroke is 0.03 in both.
+        // WinUI SubtleFillColorSecondary (#0FFFFFFF / #09000000); pressed is
+        // SubtleFillColorTertiary (#0AFFFFFF / #06000000).
         readonly property string ink: button.darkTheme ? "#ffffff" : "#000000"
         readonly property real fillOpacity: button.showPressed ? (button.darkTheme ? 10 / 255 : 6 / 255)
                                                                : (button.darkTheme ? 0.06 : 0.035)
@@ -108,7 +205,6 @@ MouseArea {
         anchors.centerIn: parent
         width: button.tileSize
         height: button.tileSize
-        // Rasterise at device pixels, as KSvg does, not scaled up.
         sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)),
                             Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
         opacity: button.selected || button.showHovered || button.showPressed ? 1 : 0
@@ -122,21 +218,45 @@ MouseArea {
         }
     }
 
-    Kirigami.Icon {
-        objectName: "taskbarButtonIcon"
+    Item {
         anchors.centerIn: parent
         width: button.glyphSize
         height: button.glyphSize
-        roundToIconSize: false
-        source: button.effectiveIconName
-        fallback: ""
-        visible: button.glyphSize > 0 && button.effectiveIconName.length > 0
-        isMask: button.effectiveIconIsMask
-        color: Kirigami.Theme.textColor
-        scale: button.showPressed ? 0.9 : 1
+        scale: button.iconScale
 
-        Behavior on scale {
-            NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+        Kirigami.Icon {
+            objectName: "taskbarButtonIcon"
+            anchors.fill: parent
+            roundToIconSize: false
+            source: button.useSmoothColorOverlay ? button.iconName : button.effectiveIconName
+            fallback: ""
+            visible: button.glyphSize > 0 && (button.useSmoothColorOverlay
+                ? button.iconName.length > 0 : button.effectiveIconName.length > 0)
+            opacity: button.useSmoothColorOverlay ? (button.showColoredState ? 0.0 : 1.0) : 1.0
+            isMask: button.useSmoothColorOverlay ? button.iconIsMask : button.effectiveIconIsMask
+            color: Kirigami.Theme.textColor
+
+            Behavior on opacity {
+                enabled: button.animationsEnabled
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+        }
+
+        Kirigami.Icon {
+            objectName: "taskbarButtonColorOverlay"
+            anchors.fill: parent
+            roundToIconSize: false
+            source: button.useSmoothColorOverlay ? button.activeColorOverlaySource : ""
+            fallback: ""
+            visible: button.glyphSize > 0 && button.useSmoothColorOverlay
+            opacity: button.useSmoothColorOverlay && button.showColoredState ? 1.0 : 0.0
+            isMask: false
+            color: Kirigami.Theme.textColor
+
+            Behavior on opacity {
+                enabled: button.animationsEnabled
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
         }
     }
 }

@@ -41,7 +41,7 @@ start.currentConfigGroup = new Array("Shortcuts");
 start.writeConfig("global", "Alt+F1");
 
 // 2. Taskbar Search (icon mode), matching the default pinned sequence:
-//    Start, Search, File Explorer, Store, Terminal.
+//    Start, Search, Task View, File Explorer, Store, Terminal.
 if (knownWidgetTypes.indexOf("org.kde.windowsmodern.search") >= 0) {
     var search = panel.addWidget("org.kde.windowsmodern.search");
     search.currentConfigGroup = new Array("General");
@@ -49,7 +49,12 @@ if (knownWidgetTypes.indexOf("org.kde.windowsmodern.search") >= 0) {
     search.writeConfig("searchModesMigrated", "true");
 }
 
-// 3. Icon-only task manager. The Windows Modern fork deliberately reuses
+// 3. Task View (KWin Overview / Win+Tab), placed immediately to the right of Search.
+if (knownWidgetTypes.indexOf("org.kde.windowsmodern.taskview") >= 0) {
+    var taskview = panel.addWidget("org.kde.windowsmodern.taskview");
+}
+
+// 4. Icon-only task manager. The Windows Modern fork deliberately reuses
 //    the stock plugin ID, so this loads the fork when it is installed and
 //    the stock icons-only task manager otherwise — no separate fallback.
 var tasks = panel.addWidget(pick("org.kde.windowsmodern.icontasks", "org.kde.plasma.icontasks"));

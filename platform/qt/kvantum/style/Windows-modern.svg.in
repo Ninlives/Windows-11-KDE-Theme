@@ -364,27 +364,43 @@
  </g>
  <g id="tooltip-shadow-top" transform="translate(276 562)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v5H0z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-bottom" transform="translate(276 638) scale(1 -1)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v5H0z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-left" transform="translate(264 622) rotate(-90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v5H0z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-right" transform="translate(336 574) rotate(90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v5H0z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-topleft" transform="translate(264 562)">
   <path d="M0 12V0H12V6A6 6 0 0 0 6 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
+  <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M12 7A5 5 0 0 0 7 12H12Z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-topright" transform="translate(336 562) scale(-1 1)">
   <path d="M0 12V0H12V6A6 6 0 0 0 6 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
+  <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M12 7A5 5 0 0 0 7 12H12Z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-bottomleft" transform="translate(264 638) scale(1 -1)">
   <path d="M0 12V0H12V6A6 6 0 0 0 6 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
+  <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M12 7A5 5 0 0 0 7 12H12Z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <g id="tooltip-shadow-bottomright" transform="translate(336 638) scale(-1 -1)">
   <path d="M0 12V0H12V6A6 6 0 0 0 6 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
+  <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M12 7A5 5 0 0 0 7 12H12Z" fill="${popup_surface}" opacity=".86"/>
  </g>
  <rect id="tooltip-shadow-hint-top" x="299" y="562" width="2" height="6" fill="#b74aff"/>
  <rect id="tooltip-shadow-hint-right" x="330" y="599" width="6" height="2" fill="#b74aff"/>
@@ -1834,27 +1850,43 @@
  </g>
  <g id="menu-shadow-top" transform="translate(29 459)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v7H0z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-bottom" transform="translate(29 535) scale(1 -1)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v7H0z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-left" transform="translate(15 521) rotate(-90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v7H0z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-right" transform="translate(91 473) rotate(90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
+  <path d="M0 6h48v1H0z" fill="${popup_border}" opacity=".9"/>
+  <path d="M0 7h48v7H0z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-topleft" transform="translate(15 459)">
   <path d="M0 14V0H14V6A8 8 0 0 0 6 14Z" fill="url(#wm-menu-shadow-corner)"/>
+  <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M14 7A7 7 0 0 0 7 14H14Z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-topright" transform="translate(91 459) scale(-1 1)">
   <path d="M0 14V0H14V6A8 8 0 0 0 6 14Z" fill="url(#wm-menu-shadow-corner)"/>
+  <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M14 7A7 7 0 0 0 7 14H14Z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-bottomleft" transform="translate(15 535) scale(1 -1)">
   <path d="M0 14V0H14V6A8 8 0 0 0 6 14Z" fill="url(#wm-menu-shadow-corner)"/>
+  <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M14 7A7 7 0 0 0 7 14H14Z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <g id="menu-shadow-bottomright" transform="translate(91 535) scale(-1 -1)">
   <path d="M0 14V0H14V6A8 8 0 0 0 6 14Z" fill="url(#wm-menu-shadow-corner)"/>
+  <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity=".9"/>
+  <path d="M14 7A7 7 0 0 0 7 14H14Z" fill="${popup_surface}" opacity=".78"/>
  </g>
  <rect id="menu-shadow-hint-top" x="52" y="459" width="2" height="6" fill="#b74aff"/>
  <rect id="menu-shadow-hint-right" x="85" y="496" width="6" height="2" fill="#b74aff"/>

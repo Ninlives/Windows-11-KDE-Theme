@@ -87,6 +87,7 @@ contrast_ink = _algorithms.contrast_ink
 # Renderer binding and reload receipt interfaces (core/palette/accent-renderers.py)
 ROLES = _renderers.ROLES
 ROLE = _renderers.ROLE
+selection_fill_color = _renderers.selection_fill_color
 make_bindings = _renderers.make_bindings
 accent_values = _renderers.accent_values
 render_scheme = _renderers.render_scheme

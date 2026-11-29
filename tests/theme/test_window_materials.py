@@ -515,7 +515,10 @@ class WindowMaterialTests(unittest.TestCase):
             scheme = configparser.ConfigParser(interpolation=None)
             scheme.read_string(rendered.decode("utf-8"))
             rgb = lambda value: ",".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
-            self.assertEqual(scheme["Colors:Selection"]["BackgroundNormal"], rgb(shade))
+            selection_shade = sync["selection_fill_color"](
+                mode, palette[control["SELECTION_ROLES"][mode]])
+            self.assertEqual(scheme["Colors:Selection"]["BackgroundNormal"], rgb(selection_shade))
+            self.assertEqual(scheme["Colors:Selection"]["DecorationFocus"], rgb(shade))
             link = "#FFD155" if mode == "dark" else "#A14600"
             for group in ("Button", "Complementary", "Tooltip", "View", "Window"):
                 self.assertEqual(scheme["Colors:" + group]["ForegroundLink"], rgb(link))
@@ -528,7 +531,7 @@ class WindowMaterialTests(unittest.TestCase):
                 ("ForegroundLink=" + rgb(shade) + "\n").encode()))
             self.assertEqual(scheme["Colors:Window"]["DecorationFocus"], rgb(shade))
             self.assertEqual(scheme["Colors:Selection"]["ForegroundNormal"],
-                             rgb(sync["contrast_ink"](shade) if mode == "light" else fixed[mode]["highlight_text"]))
+                             rgb(sync["contrast_ink"](selection_shade) if mode == "light" else fixed[mode]["highlight_text"]))
             self.assertEqual(scheme["Colors:Window"]["BackgroundNormal"], rgb(fixed[mode]["window"]))
             self.assertEqual(scheme["Colors:Button"]["ForegroundActive"],
                              rgb(shade if mode == "light" else fixed[mode]["button_active_text"]))
@@ -2024,13 +2027,19 @@ class WindowMaterialTests(unittest.TestCase):
                 config = configparser.ConfigParser(interpolation=None)
                 config.read_string(render_kvantum_config(ROOT, mode))
                 colors = config['GeneralColors']
-                # The default blue fill uses WinUI's theme-specific shade role.
+                # Focus & link use WinUI's theme-specific shade role; full-row
+                # selection uses AccentDark1 so dark-mode white text stays crisp.
                 observed = captured["manual_blue_" + mode]["appearance"]["colors_argb"][
                     roles[mode]["primary_fill"]]
+                observed_sel = captured["manual_blue_" + mode]["appearance"]["colors_argb"][
+                    "AccentDark1"]
                 self.assertRegex(observed, r"^#FF[0-9A-F]{6}$")
+                self.assertRegex(observed_sel, r"^#FF[0-9A-F]{6}$")
                 observed_rgb = "#" + observed[3:]
-                self.assertEqual(colors['highlight.color'].upper(), observed_rgb)
-                self.assertEqual(scheme['Colors:Selection']['BackgroundNormal'], rgb(observed_rgb))
+                observed_sel_rgb = "#" + observed_sel[3:]
+                self.assertEqual(colors['highlight.color'].upper(), observed_sel_rgb)
+                self.assertEqual(scheme['Colors:Selection']['BackgroundNormal'], rgb(observed_sel_rgb))
+                self.assertEqual(scheme['Colors:Window']['DecorationFocus'], rgb(observed_rgb))
                 for section, key, role in (
                         ('Colors:Window', 'BackgroundNormal', 'window.color'),
                         ('Colors:View', 'BackgroundNormal', 'base.color'),
@@ -2043,8 +2052,7 @@ class WindowMaterialTests(unittest.TestCase):
                     self.assertEqual(scheme[section][key], rgb(colors[role]))
                 self.assertEqual(scheme['General']['ColorScheme'], 'WindowsModern' + mode.capitalize())
                 self.assertEqual(scheme['WM']['activeBackground'], rgb(frames.BASE_COLORS[mode]))
-                self.assertEqual(scheme['Colors:View']['ForegroundLink'],
-                                 scheme['Colors:Selection']['BackgroundNormal'])
+                self.assertEqual(scheme['Colors:View']['ForegroundLink'], rgb(observed_rgb))
                 schemes[mode] = [(section, tuple(scheme[section])) for section in scheme.sections()]
         self.assertEqual(schemes['dark'], schemes['light'])
 
@@ -2084,7 +2092,8 @@ class WindowMaterialTests(unittest.TestCase):
                 self.assertNotIn('var spacerLeft', script)
                 self.assertIn('start.writeConfig("global", "Alt+F1");', script)
                 self.assertLess(script.index('var start'), script.index('var search'))
-                self.assertLess(script.index('var search'), script.index('var tasks'))
+                self.assertLess(script.index('var search'), script.index('var taskview'))
+                self.assertLess(script.index('var taskview'), script.index('var tasks'))
                 self.assertLess(script.index('tasks.writeConfig("fill", "false");'),
                                 script.index('var spacerRight'))
 

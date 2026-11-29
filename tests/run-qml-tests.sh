@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
 #  run-qml-tests.sh — run every headless QML test suite in tests/
 #

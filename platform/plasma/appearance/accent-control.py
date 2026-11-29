@@ -70,6 +70,7 @@ SYNC = {
     "decode_wallpaper_bitmap": _algorithms.decode_wallpaper_bitmap,
     "contrast_ink": _algorithms.contrast_ink,
     "ROLES": _renderers.ROLES,
+    "selection_fill_color": _renderers.selection_fill_color,
     "accent_values": _renderers.accent_values,
     "render_scheme": _renderers.render_scheme,
     "make_bindings": _renderers.make_bindings,
@@ -86,6 +87,7 @@ MISSING = _host.MISSING
 MODES = _host.MODES
 MODE_ROLES = {"dark": "AccentLight2", "light": "AccentDark1"}
 LINK_ROLES = {"dark": "AccentLight3", "light": "AccentDark2"}
+SELECTION_ROLES = {"dark": "AccentDark1", "light": "AccentDark1"}
 THEME_ID = _host.THEME_ID
 MAX_SCREENS = _host.MAX_SCREENS
 
@@ -208,11 +210,20 @@ def scheme_inputs():
             json.loads((HERE / "palette.json").read_text(encoding="utf-8")))
 
 
-def render(template, fixed, mode, palette, *, legacy=False):
+def render(template, fixed, mode, palette, *, legacy=False, coupled_selection=False):
     selection = palette[MODE_ROLES[mode]] if palette is not None else None
     link = (palette[LINK_ROLES[mode]] if palette is not None and not legacy
             else selection)
-    return SYNC["render_scheme"](template, fixed[mode], mode, selection, link).encode("utf-8")
+    if coupled_selection:
+        coupled_fixed = {**fixed[mode], "selection_background": fixed[mode]["accent"]}
+        coupled_template = (template
+                            .replace("BackgroundAlternate=${selection_background}",
+                                     "BackgroundAlternate=${accent}")
+                            .replace("BackgroundNormal=${selection_background}",
+                                     "BackgroundNormal=${accent}"))
+        return SYNC["render_scheme"](coupled_template, coupled_fixed, mode, selection, link).encode("utf-8")
+    selection_bg = palette[SELECTION_ROLES[mode]] if palette is not None else None
+    return SYNC["render_scheme"](template, fixed[mode], mode, selection, link, selection_bg).encode("utf-8")
 
 
 def plan_schemes(directory, template, fixed, previous, desired):
@@ -227,8 +238,15 @@ def plan_schemes(directory, template, fixed, previous, desired):
         # user's independently edited scheme or an externally managed file.
         # Accept the exact previous renderer output during migration.
         # Independently edited schemes are still rejected.
-        if old not in (base, render(template, fixed, mode, previous),
-                       render(template, fixed, mode, previous, legacy=True)):
+        allowed = {
+            base,
+            render(template, fixed, mode, None, coupled_selection=True),
+            render(template, fixed, mode, previous),
+            render(template, fixed, mode, previous, legacy=True),
+            render(template, fixed, mode, previous, coupled_selection=True),
+            render(template, fixed, mode, previous, legacy=True, coupled_selection=True),
+        }
+        if old not in allowed:
             raise ValueError(f"Color scheme differs from the installed Windows Modern palette: {path}")
         new = render(template, fixed, mode, desired)
         if old != new:
@@ -392,7 +410,9 @@ def synchronize(mode, action, inputs):
     for name in MODES:
         color = desired[MODE_ROLES[name]] if desired is not None else fixed[name]["accent"]
         link = desired[LINK_ROLES[name]] if desired is not None else color
-        prepared = SYNC["plan_kvantum"](kvdir, name, color, link)
+        selection_bg = (desired[SELECTION_ROLES[name]]
+                        if desired is not None else fixed[name]["selection_background"])
+        prepared = SYNC["plan_kvantum"](kvdir, name, color, link, selection_bg)
         # In native mode the active shade is only known after KDE applies
         # the base scheme. Validate the active atlas now but update it later.
         if desired is not None or name != mode:
@@ -425,7 +445,7 @@ def synchronize(mode, action, inputs):
             if not live_matches(scheme, template, fixed, mode, desired):
                 raise ValueError("KDE did not publish the requested Windows accent roles")
         else:
-            selection = read("Colors:Selection", "BackgroundNormal")
+            selection = native[1] or read("Colors:Window", "DecorationFocus") or read("Colors:Selection", "BackgroundNormal")
             if selection is None:
                 raise ValueError("Missing effective KDE selection color")
             native_pending = SYNC["plan_kvantum"](kvdir, mode, selection)

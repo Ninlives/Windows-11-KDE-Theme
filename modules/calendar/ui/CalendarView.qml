@@ -53,13 +53,14 @@ ColumnLayout {
     // deliver many fractional angle events or pixel events for one gesture.
     property real wheelAngleRemainder: 0
     property real wheelPixelRemainder: 0
+    property int wheelPixelLastSign: 0
     property bool wheelPixelGesture: false
     property bool wheelPixelPaged: false
     readonly property int wheelPixelThreshold: 64
 
     Timer {
         id: wheelIdle
-        interval: 300
+        interval: 160
         repeat: false
         onTriggered: calendarView.resetWheelInput()
     }
@@ -67,29 +68,35 @@ ColumnLayout {
     function resetWheelInput() {
         wheelAngleRemainder = 0;
         wheelPixelRemainder = 0;
+        wheelPixelLastSign = 0;
         wheelPixelGesture = false;
         wheelPixelPaged = false;
     }
 
-    function handleWheel(angleX, angleY, pixelX, pixelY) {
-        // Use pixels when present; never count both representations.
-        const hasPixels = pixelX !== 0 || pixelY !== 0;
+    function handleWheel(angleX, angleY, pixelX, pixelY, isDiscreteWheel = false) {
+        // On Wayland, physical discrete mouse wheels also populate pixelDelta
+        // (~15 px/notch). Honor PointerDevice.Mouse via angleDelta so every
+        // physical wheel notch flips one page without touchpad inertia lockout.
+        const hasPixels = !isDiscreteWheel && (pixelX !== 0 || pixelY !== 0);
         const dx = hasPixels ? pixelX : angleX;
         const dy = hasPixels ? pixelY : angleY;
         if (dy === 0 || Math.abs(dx) > Math.abs(dy))
             return;
 
         if (hasPixels) {
+            const sign = dy > 0 ? 1 : -1;
             if (!wheelPixelGesture) {
                 resetWheelInput();
                 wheelPixelGesture = true;
+            } else if (wheelPixelLastSign !== 0 && wheelPixelLastSign !== sign) {
+                wheelPixelRemainder = 0;
+                wheelPixelPaged = false;
             }
-            // Only one page per continuous swipe, including its inertia.
+            wheelPixelLastSign = sign;
+            // Only one page per continuous unidirectional touchpad swipe.
             wheelIdle.restart();
             if (wheelPixelPaged)
                 return;
-            if (wheelPixelRemainder * dy < 0)
-                wheelPixelRemainder = 0;
             wheelPixelRemainder += dy;
             if (Math.abs(wheelPixelRemainder) >= wheelPixelThreshold) {
                 wheelPixelPaged = true;
@@ -97,6 +104,9 @@ ColumnLayout {
             }
             return;
         }
+
+        if (isDiscreteWheel && wheelPixelGesture)
+            resetWheelInput();
 
         // Some touchpads send angle-only events at the end of a pixel swipe.
         if (wheelPixelGesture) {
@@ -324,6 +334,16 @@ ColumnLayout {
         id: monthNavigation
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing
+
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const isMouse = !!event.device && event.device.type === PointerDevice.Mouse;
+                calendarView.handleWheel(event.angleDelta.x, event.angleDelta.y,
+                                         event.pixelDelta.x, event.pixelDelta.y, isMouse);
+                event.accepted = true;
+            }
+        }
 
         PlasmaComponents.Label {
             id: headerTitle
@@ -559,8 +579,9 @@ ColumnLayout {
             anchors.fill: parent
             acceptedButtons: Qt.NoButton
             onWheel: wheel => {
+                const isMouse = !!wheel.device && wheel.device.type === PointerDevice.Mouse;
                 calendarView.handleWheel(wheel.angleDelta.x, wheel.angleDelta.y,
-                                         wheel.pixelDelta.x, wheel.pixelDelta.y);
+                                         wheel.pixelDelta.x, wheel.pixelDelta.y, isMouse);
                 // The calendar owns this surface; do not let a parent
                 // scroll handler process the same wheel event a second time.
                 wheel.accepted = true;

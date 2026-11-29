@@ -10,6 +10,7 @@ import "../code/controlMetrics.js" as ControlMetrics
 Item {
     id: placesRow
     property var executable: null
+    property bool suppressToolTips: false
     signal shortcutInvoked
 
     readonly property var selectedKeys: Locations.normalize(Plasmoid.configuration.rightColumnItems)
@@ -86,7 +87,10 @@ Item {
                                        Kirigami.Theme.textColor.b, shortcut.down ? 0.12
                                            : shortcut.hovered || shortcut.activeFocus ? 0.07 : 0)
                     }
-                    PlasmaComponents3.ToolTip { text: shortcut.text }
+                    PlasmaComponents3.ToolTip {
+                        text: shortcut.text
+                        visible: shortcut.hovered && !placesRow.suppressToolTips
+                    }
                     onClicked: {
                         if (placesRow.launch(modelData))
                             placesRow.shortcutInvoked();

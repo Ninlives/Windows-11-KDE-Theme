@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
 #  package.sh — build per-component ZIPs for KDE Store / GitHub release
 #

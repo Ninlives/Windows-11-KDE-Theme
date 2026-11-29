@@ -20,6 +20,7 @@ import QtQml.Models
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
+import "taskbarGeometry.js" as TaskbarGeometry
 
 PlasmoidItem {
     id: root
@@ -135,17 +136,16 @@ PlasmoidItem {
     Plasmoid.onActivated: openSearch()
 
     // The box is as wide as SearchBox asks for at the panel's thickness.
-    // The icon is a square cell, like the task buttons: as wide as a
-    // horizontal panel is thick, as tall as a vertical panel is wide. On
-    // the desktop both are 48 px tall.
+    // The icon cell matches Windows 11 26H2 MediumTaskbarButtonExtent (44 DIP on a 48 DIP panel).
+    readonly property int iconCellExtent: TaskbarGeometry.panelButtonExtent(vertical ? width : height)
     Layout.minimumWidth: showBox ? Math.min(searchBox.preferredWidth, Math.max(1, height))
-                                 : (horizontal ? height : (vertical ? 0 : Kirigami.Units.iconSizes.huge))
+                                 : (horizontal ? iconCellExtent : (vertical ? 0 : Kirigami.Units.iconSizes.huge))
     Layout.maximumWidth: showBox ? searchBox.preferredWidth
                                  : (horizontal ? Layout.minimumWidth : Number.POSITIVE_INFINITY)
     Layout.preferredWidth: showBox ? searchBox.preferredWidth : Layout.minimumWidth
     Layout.fillWidth: showBox && horizontal
-    Layout.minimumHeight: vertical ? width : (horizontal ? 0 : Kirigami.Units.iconSizes.huge)
-    Layout.maximumHeight: vertical ? width : Number.POSITIVE_INFINITY
+    Layout.minimumHeight: vertical ? iconCellExtent : (horizontal ? 0 : Kirigami.Units.iconSizes.huge)
+    Layout.maximumHeight: vertical ? iconCellExtent : Number.POSITIVE_INFINITY
     Layout.preferredHeight: Layout.minimumHeight
 
     // i18ndc("plasma_applet_org.kde.windowsmodern.search", ) is put into the applet's context by Plasma, where qmllint
@@ -176,6 +176,7 @@ PlasmoidItem {
     }
 
     TaskbarButton {
+        id: searchButton
         anchors.fill: parent
         visible: !root.showBox
         iconName: searchBox.iconSource
@@ -184,6 +185,7 @@ PlasmoidItem {
         selectedIconName: searchBox.hoverIconSource
         selectedIconIsMask: searchBox.hoverIconIsMask
         iconIsMask: searchBox.iconIsMask
+        fullBleedGlyph: !searchBox.iconIsMask
         selected: root.searchSelected
         text: i18ndc("plasma_applet_org.kde.windowsmodern.search", "@action:button taskbar button", "Search")
         description: i18ndc("plasma_applet_org.kde.windowsmodern.search", "@info:tooltip", "Open Start and search")
@@ -191,6 +193,7 @@ PlasmoidItem {
 
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
+            active: !root.searchSelected && !searchButton.showPressed
             mainText: i18ndc("plasma_applet_org.kde.windowsmodern.search", "@info:tooltip", "Search")
             textFormat: Text.PlainText
         }

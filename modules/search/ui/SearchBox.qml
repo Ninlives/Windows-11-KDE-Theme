@@ -137,7 +137,7 @@ MouseArea {
             height: width
             iconName: box.iconName
             darkSurface: box.darkTheme
-            accented: box.styleMode === 1 && box.selected || !(box.selected || box.showHovered)
+            accented: box.styleMode === 1 && box.selected || !(box.selected || box.showHovered || box.showPressed)
             forceMask: box.styleMode === 1 && box.selected
             foreground: box.selected && box.styleMode === 1 ? "#FFFFFF" : box.darkTheme ? "#D0D0D0" : "#5D5D5D"
         }

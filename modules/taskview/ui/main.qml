@@ -18,6 +18,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.workspace.dbus as DBus
 import org.kde.kirigami as Kirigami
+import "taskbarGeometry.js" as TaskbarGeometry
 
 PlasmoidItem {
     id: root
@@ -52,29 +53,31 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     Plasmoid.onActivated: openTaskView()
 
-    // A square cell, like the task buttons: as wide as a horizontal panel
-    // is thick, as tall as a vertical panel is wide. On the desktop it is
-    // a plain large-icon-sized button.
-    Layout.minimumWidth: horizontal ? height : (vertical ? 0 : Kirigami.Units.iconSizes.large)
-    Layout.maximumWidth: horizontal ? height : Number.POSITIVE_INFINITY
+    // Match Windows 11 26H2 MediumTaskbarButtonExtent (44 DIP on a 48 DIP panel).
+    readonly property int buttonExtent: TaskbarGeometry.panelButtonExtent(vertical ? width : height)
+    Layout.minimumWidth: horizontal ? buttonExtent : (vertical ? 0 : Kirigami.Units.iconSizes.large)
+    Layout.maximumWidth: horizontal ? buttonExtent : Number.POSITIVE_INFINITY
     Layout.preferredWidth: Layout.minimumWidth
-    Layout.minimumHeight: vertical ? width : (horizontal ? 0 : Kirigami.Units.iconSizes.large)
-    Layout.maximumHeight: vertical ? width : Number.POSITIVE_INFINITY
+    Layout.minimumHeight: vertical ? buttonExtent : (horizontal ? 0 : Kirigami.Units.iconSizes.large)
+    Layout.maximumHeight: vertical ? buttonExtent : Number.POSITIVE_INFINITY
     Layout.preferredHeight: Layout.minimumHeight
 
     // i18ndc("plasma_applet_org.kde.windowsmodern.taskview", ) is put into the applet's context by Plasma, where qmllint
     // cannot see it.
     // qmllint disable unqualified
     TaskbarButton {
+        id: taskViewButton
         anchors.fill: parent
         iconName: root.taskViewSource
         iconIsMask: root.shellTaskViewSource.length === 0
+        fullBleedGlyph: root.shellTaskViewSource.length > 0
         text: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@action:button taskbar button", "Task View")
         description: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@info:tooltip", "Show all windows and desktops")
         onTriggered: root.openTaskView()
 
         PlasmaCore.ToolTipArea {
             anchors.fill: parent
+            active: !taskViewButton.showPressed
             mainText: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@info:tooltip", "Task View")
             textFormat: Text.PlainText
         }

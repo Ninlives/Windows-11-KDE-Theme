@@ -5,18 +5,34 @@
  ***************************************************************************/
 
 import QtQuick
+import QtQuick.Layouts
 
 import org.kde.plasma.plasmoid
 
 import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
 
 import org.kde.plasma.private.kicker 0.1 as Kicker
+import "taskbarGeometry.js" as TaskbarGeometry
 
 PlasmoidItem {
 
     id: kicker
 
-    anchors.fill: parent
+    readonly property bool inPanel: (Plasmoid.location === PlasmaCore.Types.TopEdge
+                                     || Plasmoid.location === PlasmaCore.Types.RightEdge
+                                     || Plasmoid.location === PlasmaCore.Types.BottomEdge
+                                     || Plasmoid.location === PlasmaCore.Types.LeftEdge)
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool horizontal: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+    readonly property int buttonExtent: TaskbarGeometry.panelButtonExtent(vertical ? width : height)
+
+    Layout.minimumWidth: inPanel && horizontal ? buttonExtent : (vertical ? 0 : Kirigami.Units.iconSizes.large)
+    Layout.maximumWidth: inPanel && horizontal ? buttonExtent : Number.POSITIVE_INFINITY
+    Layout.preferredWidth: Layout.minimumWidth
+    Layout.minimumHeight: inPanel && vertical ? buttonExtent : (horizontal ? 0 : Kirigami.Units.iconSizes.large)
+    Layout.maximumHeight: inPanel && vertical ? buttonExtent : Number.POSITIVE_INFINITY
+    Layout.preferredHeight: Layout.minimumHeight
 
     preferredRepresentation: compactRep
     compactRepresentation: compactRep

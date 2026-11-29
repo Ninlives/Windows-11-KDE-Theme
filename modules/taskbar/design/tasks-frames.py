@@ -44,7 +44,7 @@ HOVER = {
     "launcher-hover": ("rect1929-2", None, None),
 }
 BARS = ("rect2616-7", "rect2616", "rect2616-3", "rect2616-1", "rect2616-3-0")
-BAR_Y = "121.5"
+BAR_Y = "122.4"
 FLIP, CW, CCW = "scale(1,-1)", "rotate(90)", "rotate(-90)"
 EDGES = {
     "north": (FLIP, {"top": "bottom", "bottom": "top", "topleft": "bottomleft", "topright": "bottomright",

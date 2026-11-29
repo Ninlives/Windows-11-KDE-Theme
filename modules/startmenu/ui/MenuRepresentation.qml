@@ -290,8 +290,6 @@ Item {
 
         onVisibleChanged: {
             if (!visible) {
-                if (main.startButton && typeof main.startButton.cancelMetaHold === "function")
-                    main.startButton.cancelMetaHold();
                 dialogBlurTimer.stop();
                 searching = false;
                 taskbarSearchAnchor = null;
@@ -891,7 +889,10 @@ Item {
                                 elide: Text.ElideRight
                             }
                         }
-                        PlasmaComponents3.ToolTip { text: i18n("Account") }
+                        PlasmaComponents3.ToolTip {
+                            text: i18n("Account")
+                            visible: accountButton.hovered && !powerMenu.opened && !sharedContextMenu.opened && !modeMenu.opened
+                        }
                     }
 
                     Item { Layout.fillWidth: true }
@@ -904,6 +905,7 @@ Item {
                         Layout.maximumWidth: implicitWidth
                         Layout.minimumWidth: 0
                         executable: commandSource
+                        suppressToolTips: powerMenu.opened || sharedContextMenu.opened || modeMenu.opened
                         onShortcutInvoked: root.closeMenu()
                     }
 
@@ -930,7 +932,10 @@ Item {
                             powerMenu.visualParent = powerButton;
                             powerMenu.open();
                         }
-                        PlasmaComponents3.ToolTip { text: parent.text }
+                        PlasmaComponents3.ToolTip {
+                            text: parent.text
+                            visible: powerButton.hovered && !powerMenu.opened && !sharedContextMenu.opened && !modeMenu.opened
+                        }
                     }
                 }
             }
@@ -1103,22 +1108,11 @@ Item {
                     }
                 }
 
-                // On physical Windows-key press while Start has focus, compress
-                // the taskbar Start logo immediately; cancel if used as a chord.
+                // Ignore pure modifier presses (Meta/Win key must never compress
+                // the taskbar Start logo; only mouse clicks trigger elastic bounce).
                 if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L
-                        || event.key === Qt.Key_Super_R) {
-                    if (!event.isAutoRepeat && main.startButton
-                            && typeof main.startButton.beginMetaHold === "function") {
-                        main.startButton.beginMetaHold();
-                    }
-                    return;
-                }
-                if (main.startButton && typeof main.startButton.cancelMetaHold === "function") {
-                    main.startButton.cancelMetaHold();
-                }
-
-                // Ignore pure modifier presses.
-                if (event.key === Qt.Key_Shift || event.key === Qt.Key_Control
+                        || event.key === Qt.Key_Super_R
+                        || event.key === Qt.Key_Shift || event.key === Qt.Key_Control
                         || event.key === Qt.Key_Alt || event.key === Qt.Key_AltGr) {
                     return;
                 }

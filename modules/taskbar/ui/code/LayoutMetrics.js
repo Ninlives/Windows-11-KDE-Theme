@@ -65,6 +65,10 @@ function preferredMinWidth(inputs) {
     return width;
 }
 
+function iconButtonExtent(thickness) {
+    return thickness >= 44 ? Math.round(thickness * 44 / 48) : thickness;
+}
+
 function preferredMaxWidth(inputs) {
     if (inputs.iconsOnly) {
         if (inputs.vertical) {
@@ -76,7 +80,7 @@ function preferredMaxWidth(inputs) {
             if (inputs.height === 0) {
                 return 0
             }
-            return inputs.height + horizontalMargins(inputs);
+            return iconButtonExtent(inputs.height) + horizontalMargins(inputs);
         }
     }
 
@@ -125,7 +129,7 @@ function preferredMaxHeight(inputs) {
     if (inputs.vertical) {
         let taskPreferredSize = 0;
         if (inputs.iconsOnly) {
-            taskPreferredSize = inputs.width / maxStripes(inputs);
+            taskPreferredSize = iconButtonExtent(inputs.width) / maxStripes(inputs);
         } else {
             taskPreferredSize = Math.max(Kirigami.Units.iconSizes.sizeForLabels,
                                          Kirigami.Units.iconSizes.medium);
@@ -157,7 +161,8 @@ function spaceRequiredToShowText() {
 }
 
 function preferredMinLauncherWidth(inputs) {
-    const baseWidth = inputs.vertical ? preferredMinHeight() : Math.min(inputs.height, Kirigami.Units.iconSizes.small * 3);
+    const horizontalExtent = inputs.iconsOnly ? iconButtonExtent(inputs.height) : inputs.height;
+    const baseWidth = inputs.vertical ? preferredMinHeight() : Math.min(horizontalExtent, Kirigami.Units.iconSizes.small * 3);
 
     return Math.max(1, baseWidth + horizontalMargins(inputs)
         - adjustMargin(inputs, baseWidth, inputs.frameTop) - adjustMargin(inputs, baseWidth, inputs.frameBottom));

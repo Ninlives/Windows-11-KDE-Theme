@@ -25,11 +25,11 @@
   <g id="mask-right" transform="translate(80 0) translate(@B@ @A@)"><rect width="@R@" height="48" fill="#000000"/></g>
   <g id="center" transform="translate(@A@ @A@)"><rect width="48" height="48" @FILL@/></g>
   <g id="mask-center" transform="translate(80 0) translate(@A@ @A@)"><rect width="48" height="48" fill="#000000"/></g>
-  <rect id="shadow-top" x="@SR@" y="84" width="48" height="12" fill="url(#shade-top)"/>
-  <rect id="shadow-bottom" x="@SR@" y="@SB@" width="48" height="12" fill="url(#shade-bottom)"/>
-  <rect id="shadow-left" x="0" y="@SA@" width="12" height="48" fill="url(#shade-left)"/>
+  <g id="shadow-top" transform="translate(@SR@ 84)"><rect width="48" height="12" fill="url(#shade-top)"/><rect y="12" width="48" height="@R@" fill="none"/></g>
+  <g id="shadow-bottom" transform="translate(@SR@ @SB@)"><rect width="48" height="@R@" fill="none"/><rect y="@R@" width="48" height="12" fill="url(#shade-bottom)"/></g>
+  <g id="shadow-left" transform="translate(0 @SA@)"><rect width="12" height="48" fill="url(#shade-left)"/><rect x="12" width="@R@" height="48" fill="none"/></g>
   <rect id="shadow-center" x="@SR@" y="@SA@" width="48" height="48" fill="none"/>
-  <rect id="shadow-right" x="@SX@" y="@SA@" width="12" height="48" fill="url(#shade-right)"/>
+  <g id="shadow-right" transform="translate(@SX@ @SA@)"><rect width="@R@" height="48" fill="none"/><rect x="@R@" width="12" height="48" fill="url(#shade-right)"/></g>
   <g id="shadow-topleft" transform="translate(0 84)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
   <g id="shadow-topright" transform="translate(@SEND@ 84) scale(-1 1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
   <g id="shadow-bottomleft" transform="translate(0 @SYEND@) scale(1 -1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>

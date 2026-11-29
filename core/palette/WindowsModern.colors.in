@@ -47,8 +47,8 @@ ForegroundPositive=${positive}
 ForegroundVisited=${visited_text}
 
 [Colors:Selection]
-BackgroundAlternate=${accent}
-BackgroundNormal=${accent}
+BackgroundAlternate=${selection_background}
+BackgroundNormal=${selection_background}
 DecorationFocus=${accent}
 DecorationHover=${light_surface}
 ForegroundActive=${highlight_text}

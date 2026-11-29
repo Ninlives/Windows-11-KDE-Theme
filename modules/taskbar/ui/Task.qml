@@ -472,6 +472,8 @@ FloatingToolTipArea {
             if (task.active) {
                 task.hideToolTip();
             }
+            const wasActiveWindow = Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive) && !Boolean(task.model?.IsMinimized);
+            task.triggerIconSettle(wasActiveWindow ? 1.5 : -1.5);
             TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task, Plasmoid, tasksRoot, tasksRoot.windowViewAvailable);
         }
     }
@@ -511,6 +513,112 @@ FloatingToolTipArea {
     }
 
     readonly property bool taskPressed: leftTapHandler.pressed || rightMenuTap.pressed || menuTapHandler.pressed
+    property real iconAnimScale: 1.0
+    property real iconOffsetY: 0.0
+    property bool pendingIconSpring: false
+
+    onTaskPressedChanged: {
+        if (Kirigami.Units.shortDuration <= 0) {
+            taskPressAnim.stop();
+            taskSpringAnim.stop();
+            taskCancelScaleAnim.stop();
+            pendingIconSpring = false;
+            iconAnimScale = taskPressed ? 0.84 : 1.0;
+            return;
+        }
+        if (taskPressed) {
+            pendingIconSpring = false;
+            taskSpringAnim.stop();
+            taskCancelScaleAnim.stop();
+            taskPressAnim.restart();
+        } else if (task.containsMouse || task.highlighted) {
+            if (taskPressAnim.running && iconAnimScale > 0.90) {
+                pendingIconSpring = true;
+            } else {
+                taskPressAnim.stop();
+                taskCancelScaleAnim.stop();
+                taskSpringAnim.restart();
+            }
+        } else {
+            pendingIconSpring = false;
+            taskPressAnim.stop();
+            taskSpringAnim.stop();
+            taskCancelScaleAnim.restart();
+        }
+    }
+
+    function triggerIconSettle(impulseY: real): void {
+        if (Kirigami.Units.shortDuration <= 0 || task.inPopup)
+            return;
+        taskSettleAnim.stop();
+        taskSettleImpulse.to = impulseY;
+        taskSettleAnim.restart();
+    }
+
+    NumberAnimation {
+        id: taskPressAnim
+        target: task
+        property: "iconAnimScale"
+        to: 0.84
+        duration: 80
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
+        onFinished: {
+            if (task.pendingIconSpring) {
+                task.pendingIconSpring = false;
+                taskSpringAnim.restart();
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: taskSpringAnim
+        NumberAnimation {
+            target: task
+            property: "iconAnimScale"
+            to: 1.055
+            duration: 145
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
+        }
+        NumberAnimation {
+            target: task
+            property: "iconAnimScale"
+            to: 1.0
+            duration: 145
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
+        }
+    }
+
+    NumberAnimation {
+        id: taskCancelScaleAnim
+        target: task
+        property: "iconAnimScale"
+        to: 1.0
+        duration: 120
+        easing.type: Easing.OutCubic
+    }
+
+    SequentialAnimation {
+        id: taskSettleAnim
+        NumberAnimation {
+            id: taskSettleImpulse
+            target: task
+            property: "iconOffsetY"
+            to: -1.5
+            duration: 95
+            easing.type: Easing.OutQuad
+        }
+        NumberAnimation {
+            target: task
+            property: "iconOffsetY"
+            to: 0.0
+            duration: 175
+            easing.type: Easing.OutBack
+        }
+    }
+
     readonly property bool darkTaskbar: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
         === Kirigami.ColorUtils.Light
     readonly property bool multiWindowStacked: !task.inPopup && task.tasksRoot.iconsOnly
@@ -524,11 +632,12 @@ FloatingToolTipArea {
         objectName: "wmTaskMultiWindowBackplate"
         visible: task.multiWindowStacked && width > 4 && height > 4
         readonly property real tileInset: TaskbarGeometry.panelTileInset()
+        readonly property real baseTile: Math.max(0, Math.min(frame.width, frame.height) - 2 * tileInset)
         readonly property bool mirroredRow: !task.tasksRoot.vertical && Boolean(task.hostTaskList?.LayoutMirroring.enabled)
-        x: frame.x + (task.tasksRoot.vertical ? tileInset + 2 : (mirroredRow ? Math.max(0, tileInset - 2) : tileInset + 2))
-        y: frame.y + tileInset + 2
-        width: Math.max(0, frame.width - 2 * tileInset - (task.tasksRoot.vertical ? 4 : 0))
-        height: Math.max(0, frame.height - 2 * tileInset - (task.tasksRoot.vertical ? 0 : 4))
+        x: frame.x + (frame.width - baseTile) / 2 + (task.tasksRoot.vertical ? 2 : (mirroredRow ? -2 : 2))
+        y: frame.y + (frame.height - baseTile) / 2 + 2
+        width: Math.max(0, baseTile - (task.tasksRoot.vertical ? 4 : 0))
+        height: Math.max(0, baseTile - (task.tasksRoot.vertical ? 0 : 4))
         radius: ControlMetrics.controlCornerRadius
         color: task.darkTaskbar ? "#0AFFFFFF" : "#4CFFFFFF"
         border.width: 1
@@ -673,16 +782,13 @@ FloatingToolTipArea {
             roundToIconSize: !iconBox.panelIconOnly
 
             // Windows 11 keeps a hovered app's icon as it is; the hover tile
-            // alone shows it. (Upstream lightens it: active: task.highlighted.)
+            // alone shows it. Press shrinks and springs back with settle motion.
             active: false
             enabled: true
-            scale: task.taskPressed ? 0.88 : 1
-
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Kirigami.Units.shortDuration > 0 ? ControlMetrics.controlFasterDuration : 0
-                    easing.type: Easing.OutCubic
-                }
+            scale: task.iconAnimScale
+            transform: Translate {
+                y: task.tasksRoot.vertical ? 0 : task.iconOffsetY
+                x: task.tasksRoot.vertical ? task.iconOffsetY : 0
             }
 
             source: iconBox.panelIconOnly
