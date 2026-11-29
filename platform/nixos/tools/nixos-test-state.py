@@ -56,7 +56,7 @@ def kwin_corners_target():
 def exists(path):
     return path.exists() or path.is_symlink()
 
-def validate(path):
+def validate(path, *, allow_corners_parent=False):
     path = Path(path).absolute()
     if ".." in path.parts:
         raise ValueError("Invalid backup path: " + str(path))
@@ -66,8 +66,13 @@ def validate(path):
             raise RuntimeError("Refusing to write through managed state directory: " + str(APP_STATE))
         return path
     corners_dst = kwin_corners_target()
-    if path == corners_dst:
-        local_root = DATA.parent
+    local_root = DATA.parent
+    if path == corners_dst or (
+        allow_corners_parent
+        and path.is_relative_to(local_root)
+        and path != local_root
+        and corners_dst.is_relative_to(path)
+    ):
         if local_root.is_symlink():
             raise RuntimeError("Refusing to write through managed directory: " + str(local_root))
         for parent in path.parents:
@@ -351,7 +356,7 @@ def snapshot(backup, targets):
         if key in entries:
             continue
         for parent in path.parents:
-            if parent in (CONFIG, DATA, APP_STATE, DATA.parent / "lib"):
+            if parent in (CONFIG, DATA, APP_STATE, DATA.parent):
                 break
             if not exists(parent) and str(parent) not in manifest["absent_parents"]:
                 manifest["absent_parents"].append(str(parent))
@@ -377,7 +382,7 @@ def restore(backup):
                                   or not label.isdigit() or not exists(backup / "files" / label)):
             raise ValueError("Missing or invalid backup for " + key)
         entries.append((path, backup / "files" / label if label is not None else None))
-    parents = sorted((validate(key) for key in manifest["absent_parents"]),
+    parents = sorted((validate(key, allow_corners_parent=True) for key in manifest["absent_parents"]),
                      key=lambda path: len(path.parts), reverse=True)
     for path, source in reversed(entries):
         if source is None:

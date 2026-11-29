@@ -54,6 +54,25 @@ class Permissions(unittest.TestCase):
         self.assertIn(wm.DATA / "kxmlgui5/konsole/sessionui.rc", wm.all_targets({}))
         self.assertIn(wm.DATA / "windows-modern/transparency-off", wm.all_targets({}))
 
+    def test_kwin_corners_plugin_snapshot_and_restore_cleans_absent_parents(self):
+        corners = wm.kwin_corners_target()
+        with self.assertRaises(ValueError):
+            wm.validate(corners.parent)
+        self.assertEqual(wm.validate(corners.parent, allow_corners_parent=True), corners.parent)
+        with self.assertRaises(ValueError):
+            wm.validate(wm.DATA.parent / "lib/other.so", allow_corners_parent=True)
+
+        plugin_src = self.root / "store/kwin_effect_windowsmodern_corners.so"
+        plugin_src.write_bytes(b"\x7fELF")
+        plugin_src.chmod(0o555)
+        backup = self.root / "corners-backup"
+        wm.snapshot(backup, [corners])
+        wm.replace(plugin_src, corners, writable=True)
+        self.assertTrue(corners.is_file())
+        wm.restore(backup)
+        self.assertFalse(corners.exists())
+        self.assertFalse((wm.DATA.parent / "lib").exists())
+
     def test_transparency_marker_original_backup_is_preserved(self):
         marker = wm.DATA / "windows-modern/transparency-off"
         marker.parent.mkdir()

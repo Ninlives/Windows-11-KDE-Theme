@@ -148,6 +148,61 @@ Item {
         menuRoot.toggleExpandRequested();
     }
 
+    component MenuRow: Rectangle {
+        id: rowItem
+        property string iconGlyph: ""
+        property string labelText: ""
+        signal triggered()
+
+        Layout.fillWidth: true
+        Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
+        Layout.preferredHeight: ControlMetrics.menuItemMinimumHeight
+        implicitWidth: rowLayout.implicitWidth + 22
+        implicitHeight: ControlMetrics.menuItemMinimumHeight
+        radius: ControlMetrics.controlCornerRadius
+        color: rowTap.pressed ? menuRoot.themePalette.pressed
+            : (rowHover.hovered || activeFocus ? menuRoot.themePalette.hover : "transparent")
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.MenuItem
+        Accessible.name: labelText
+        Accessible.onPressAction: rowItem.triggered()
+        Keys.onReturnPressed: event => { rowItem.triggered(); event.accepted = true; }
+        Keys.onEnterPressed: event => { rowItem.triggered(); event.accepted = true; }
+        Keys.onSpacePressed: event => { rowItem.triggered(); event.accepted = true; }
+
+        HoverHandler { id: rowHover }
+        TapHandler {
+            id: rowTap
+            acceptedButtons: Qt.LeftButton
+            onTapped: rowItem.triggered()
+        }
+
+        RowLayout {
+            id: rowLayout
+            anchors.fill: parent
+            anchors.leftMargin: 11
+            anchors.rightMargin: 11
+            spacing: 10
+
+            NotificationFluentIcon {
+                Layout.preferredWidth: 15
+                Layout.preferredHeight: 15
+                glyph: rowItem.iconGlyph
+                color: menuRoot.themePalette.text
+            }
+
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: rowItem.labelText
+                textFormat: Text.PlainText
+                font.pixelSize: 13
+                color: menuRoot.themePalette.text
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
+    }
+
     component MenuSurface: FocusScope {
         id: surfaceScope
         implicitWidth: Math.min(356, Math.max(244, Math.ceil(menuColumn.implicitWidth + 10)))
@@ -224,61 +279,6 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 5
                 spacing: 2
-
-                component MenuRow: Rectangle {
-                    id: rowItem
-                    property string iconGlyph: ""
-                    property string labelText: ""
-                    signal triggered()
-
-                    Layout.fillWidth: true
-                    Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
-                    Layout.preferredHeight: ControlMetrics.menuItemMinimumHeight
-                    implicitWidth: rowLayout.implicitWidth + 22
-                    implicitHeight: ControlMetrics.menuItemMinimumHeight
-                    radius: ControlMetrics.controlCornerRadius
-                    color: rowTap.pressed ? menuRoot.themePalette.pressed
-                        : (rowHover.hovered || activeFocus ? menuRoot.themePalette.hover : "transparent")
-                    activeFocusOnTab: visible
-                    Accessible.role: Accessible.MenuItem
-                    Accessible.name: labelText
-                    Accessible.onPressAction: rowItem.triggered()
-                    Keys.onReturnPressed: event => { rowItem.triggered(); event.accepted = true; }
-                    Keys.onEnterPressed: event => { rowItem.triggered(); event.accepted = true; }
-                    Keys.onSpacePressed: event => { rowItem.triggered(); event.accepted = true; }
-
-                    HoverHandler { id: rowHover }
-                    TapHandler {
-                        id: rowTap
-                        acceptedButtons: Qt.LeftButton
-                        onTapped: rowItem.triggered()
-                    }
-
-                    RowLayout {
-                        id: rowLayout
-                        anchors.fill: parent
-                        anchors.leftMargin: 11
-                        anchors.rightMargin: 11
-                        spacing: 10
-
-                        NotificationFluentIcon {
-                            Layout.preferredWidth: 15
-                            Layout.preferredHeight: 15
-                            glyph: rowItem.iconGlyph
-                            color: menuRoot.themePalette.text
-                        }
-
-                        PlasmaComponents.Label {
-                            Layout.fillWidth: true
-                            text: rowItem.labelText
-                            textFormat: Text.PlainText
-                            font.pixelSize: 13
-                            color: menuRoot.themePalette.text
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                    }
-                }
 
                 MenuRow {
                     id: toggleRow
