@@ -63,9 +63,11 @@ struct AcrylicPassUniforms {
     QVector4D cornerRadiusPx;              // (topLeft, topRight, bottomLeft, bottomRight)
     QVector4D uvClampBounds;               // (uMin, vMin, uMax, vMax) clamping GL_LINEAR inside blitted rect
     QColor tintColor;                      // 26H2 straight sRGB TintColor
-    float tintOpacity = 0.35f;             // Stage-1 pre-veil tint opacity (convex [0..1])
+    float tintOpacity = 0.35f;             // 26H2 linear-light TintOpacity [0..1]
     float luminosityOpacity = 0.96f;       // 26H2 TintLuminosityOpacity
-    float noiseStrength = 0.04f;           // 26H2 monochrome Acrylic noise grain (scaled for veil transmission)
+    float noiseStrength = 0.018f;          // 26H2 monochrome Acrylic noise grain
+    QColor baseVeilColor;                  // Optional SVG base layer color (Dock panel-background.svg)
+    float baseVeilOpacity = 0.0f;          // Optional SVG base layer alpha to algebraically un-blend
     bool backdropIsSrgb = false;           // true when sampling sRGB wallpaper fallback texture
     float opacity = 1.0f;
     KWin::GLTexture *backdropTexture = nullptr;
@@ -120,6 +122,7 @@ private:
     int m_acrylicLocUvClamp = -1;
     int m_acrylicLocTint = -1;
     int m_acrylicLocParams = -1;
+    int m_acrylicLocBaseVeil = -1;
 };
 
 } // namespace WindowsModern

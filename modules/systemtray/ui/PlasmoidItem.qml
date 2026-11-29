@@ -196,7 +196,7 @@ AbstractItem {
         anchors.centerIn: parent
         readonly property int visibleGlyphSize: Math.max(1, Math.min(
             Math.max(1, Math.floor(plasmoidContainer.height)),
-            Math.round(parent.height * 1.125)))
+            Math.round(parent.height)))
         width: plasmoidContainer.inVisibleLayout && plasmoidContainer.itemId !== "org.kde.plasma.battery"
             ? visibleGlyphSize : parent.width
         height: plasmoidContainer.inVisibleLayout ? visibleGlyphSize : parent.height

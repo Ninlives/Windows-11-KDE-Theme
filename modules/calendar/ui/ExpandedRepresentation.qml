@@ -1,5 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Jeysef
+    SPDX-FileCopyrightText: 2026 Windows Modern contributors
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -18,7 +19,9 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 
 import "code/dateformat.js" as DateFormat
+import "code/lunarCalendar.js" as LunarCalendar
 import "code/clockMetrics.js" as ClockMetrics
+import "code/controlMetrics.js" as ControlMetrics
 
 FocusScope {
     id: expandedRoot
@@ -35,6 +38,12 @@ FocusScope {
         i18nc("@info calendar display locale (translate to a Qt locale name)", "system"),
         Qt.locale().name))
 
+    readonly property bool showLunarHeader: LunarCalendar.isChineseLunarActive(
+        Plasmoid.configuration.alternateCalendar, calendarLocale.name)
+    readonly property string lunarDateSubtitle: showLunarHeader
+        ? LunarCalendar.headerSubtitle(clockApplet.currentTime, calendarLocale.name)
+        : ""
+
     Win11Palette { id: palette }
 
     property var splitBlurProvider: null
@@ -47,8 +56,6 @@ FocusScope {
             && expandedRoot.splitBlurProvider.setSplitPopupBlur(expandedRoot,
                 notificationPanel, calendarPanel, notificationPanel.radius,
                 expandedRoot.allowSplitAcrylic);
-        // Plasma can refresh its own edge hint during geometry/theme
-        // updates. Reassert only after the existing split-region work.
         if (expandedRoot.clockApplet.flyoutOpen && expandedRoot.splitBlurProvider
                 && typeof expandedRoot.splitBlurProvider.setNotificationPopupSlide === "function")
             expandedRoot.splitBlurProvider.setNotificationPopupSlide(expandedRoot);
@@ -68,7 +75,6 @@ FocusScope {
         }
     }
 
-    // Re-run after layout and Wayland popup mapping settle so both cards keep blur.
     Timer {
         id: blurUpdate
         interval: 16
@@ -111,58 +117,47 @@ FocusScope {
         function onFlyoutOpenChanged() { expandedRoot.scheduleSplitBlur(); }
     }
 
-    // Plasma owns the popup window and transfers these layout hints.
-    // Derive hints from the panel's screen, not this hidden view's geometry.
+    // Windows 11 26H2 ActionCenter & Calendar split-flyout work-area layout:
+    // - 12 DIP gap above taskbar + 12 DIP top screen margin = 24 DIP vertical inset
+    // - 12 DIP gap between Notification Center card and Calendar card
+    // - Calendar reserves its collapsed or expanded height; Notification Center
+    //   sizes tightly to its actual content up to the remaining screen work-area
+    //   height, scrolling ONLY once total height reaches the screen work area.
     readonly property int margin: 0
     readonly property int sectionGap: 12
     readonly property int sectionInset: 12
-    readonly property int calendarHeaderHeight: 44
+    readonly property int calendarHeaderHeight: lunarDateSubtitle.length > 0 ? 50 : 44
     readonly property int focusFooterHeight: 44
     readonly property int bodyInset: 10
-    readonly property bool showLargeClock: Plasmoid.configuration.showTimeInNotificationCenter
     readonly property var focusSession: clockApplet.focusSession
     readonly property var panelScreen: clockApplet.popupScreenGeometry
-    readonly property real screenWidth: Number(panelScreen?.width || 0)
-    readonly property real screenHeight: Number(panelScreen?.height || 0)
+    readonly property real rawScreenWidth: Number(panelScreen?.width || 0)
+    readonly property real rawScreenHeight: Number(panelScreen?.height || 0)
+    readonly property real effectiveScreenWidth: rawScreenWidth > 0 ? rawScreenWidth : (Screen.width > 0 ? Screen.width : 1280)
+    readonly property real effectiveScreenHeight: rawScreenHeight > 0 ? rawScreenHeight : (Screen.height > 0 ? Screen.height : 960)
     readonly property bool verticalPanel: clockApplet.popupVerticalPanel === true
     readonly property real panelExtent: Math.max(0, Number(clockApplet.popupPanelExtent) || 48)
-    readonly property int availableScreenHeight: PopupGeometry.availableExtent(screenHeight,
-        verticalPanel ? 0 : panelExtent, 32, 720)
+    readonly property int availableScreenHeight: PopupGeometry.availableExtent(effectiveScreenHeight,
+        verticalPanel ? 0 : panelExtent, 32, 900)
     readonly property int configuredWidth: Math.max(240, Number(Plasmoid.configuration.expandedWidth) || ClockMetrics.flyoutDefaultWidth)
-    readonly property int popupWidth: Math.min(configuredWidth, PopupGeometry.availableExtent(screenWidth,
+    readonly property int popupWidth: Math.min(configuredWidth, PopupGeometry.availableExtent(effectiveScreenWidth,
         verticalPanel ? panelExtent : 0, 24, configuredWidth))
     readonly property int notificationMinimum: history.minimumSectionHeight + 2 * sectionInset
-    // Reserve a usable calendar and then let notification history grow into
-    // the remaining space. Only the history list scrolls, never both cards.
     readonly property int collapsedCalendarHeight: calendarHeaderHeight + focusFooterHeight + 1
     readonly property real expandedBodyBudget: Math.max(0, availableScreenHeight
         - 2 * margin - sectionGap - notificationMinimum - collapsedCalendarHeight - 1 - 2 * bodyInset)
-    readonly property bool calendarCanExpand: expandedBodyBudget >= calendarView.chromeHeight + 6 * 12
+    readonly property bool calendarCanExpand: expandedBodyBudget >= calendarView.chromeHeight + 6 * 24
     readonly property bool calendarBodyShown: calendarExpanded && calendarCanExpand
     readonly property int calendarFixedHeight: collapsedCalendarHeight
         + (calendarBodyShown ? 1 + 2 * bodyInset : 0)
-    // Reserve calendar rows before optional sections. Do not use effective
-    // visibility (which is false while the popup is hidden) for size hints.
-    readonly property bool largeClockShown: calendarBodyShown && showLargeClock
-        && expandedBodyBudget >= calendarView.chromeHeight + 6 * 18 + 44 + calendarBody.spacing
-    readonly property int zoneHeight: Math.min(84, timeZoneView.implicitHeight)
-    readonly property bool zonesShown: calendarBodyShown
-        && (Plasmoid.configuration.selectedTimeZones.length > 1 || Plasmoid.configuration.showLocalTimezone)
-        && expandedBodyBudget >= calendarView.chromeHeight + 6 * 18
-            + (largeClockShown ? 44 + calendarBody.spacing : 0) + zoneHeight + calendarBody.spacing
-    readonly property bool agendaShown: calendarBodyShown && calendarView.selectedDayEvents.length > 0
-        && expandedBodyBudget >= 260
-        && expandedBodyBudget >= calendarView.chromeHeight + 6 * 18
-            + (largeClockShown ? 44 + calendarBody.spacing : 0)
-            + (zonesShown ? zoneHeight + calendarBody.spacing : 0) + agenda.implicitHeight + calendarBody.spacing
-    readonly property int optionalCalendarHeight: (largeClockShown ? 44 + calendarBody.spacing : 0)
-        + (zonesShown ? zoneHeight + calendarBody.spacing : 0)
-        + (agendaShown ? agenda.implicitHeight + calendarBody.spacing : 0)
+    readonly property int targetDayRowHeight: showLunarHeader ? 38 : 36
     readonly property int calendarPanelHeight: Math.max(calendarFixedHeight, Math.min(
         Math.max(calendarFixedHeight, availableScreenHeight - sectionGap - notificationMinimum),
-        Math.ceil(calendarFixedHeight + (calendarBodyShown ? calendarView.naturalHeight + optionalCalendarHeight : 0))))
-    readonly property int notificationPanelHeight: Math.max(1, Math.min(
-        Math.max(1, availableScreenHeight - sectionGap - calendarPanelHeight),
+        Math.ceil(calendarFixedHeight + (calendarBodyShown ? calendarView.naturalHeight : 0))))
+    readonly property int maxNotificationPanelHeight: Math.max(notificationMinimum,
+        availableScreenHeight - sectionGap - calendarPanelHeight)
+    readonly property int notificationPanelHeight: Math.max(notificationMinimum, Math.min(
+        maxNotificationPanelHeight,
         history.preferredSectionHeight + 2 * sectionInset))
     readonly property int popupHeight: Math.min(availableScreenHeight,
         notificationPanelHeight + sectionGap + calendarPanelHeight + 2 * margin)
@@ -195,7 +190,6 @@ FocusScope {
         }
     }
 
-    // Two independent surfaces on one transparent shell-role window.
     readonly property real calendarBodyBudget: expandedBodyBudget
 
     ColumnLayout {
@@ -234,6 +228,12 @@ FocusScope {
                 timeLocale: expandedRoot.clockTimeLocale
                 timeFormat: expandedRoot.clockApplet.timeFormat || "h:mm AP"
                 onCloseHostRequested: expandedRoot.clockApplet.closeFlyout()
+                onOpenExternalWindowRequested: {
+                    if (typeof expandedRoot.clockApplet.closeFlyoutForExternalWindow === "function")
+                        expandedRoot.clockApplet.closeFlyoutForExternalWindow();
+                    else
+                        expandedRoot.clockApplet.closeFlyout();
+                }
             }
         }
 
@@ -279,17 +279,68 @@ FocusScope {
                     Layout.maximumHeight: Layout.preferredHeight
                     spacing: 8
 
-                    PlasmaComponents.Label {
-                        id: dateHeader
-                        objectName: "wmCalendarDateHeading"
+                    MouseArea {
+                        id: todayHeaderButton
                         Layout.fillWidth: true
-                        verticalAlignment: Text.AlignVCenter
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        text: DateFormat.calendarLongDate(expandedRoot.calendarLocale,
-                            expandedRoot.clockApplet.currentTime, Locale.LongFormat)
-                        color: palette.text
-                        font.pixelSize: 14
+                        Layout.fillHeight: true
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button
+                        Accessible.name: dateHeader.text + (lunarHeaderLabel.visible ? " " + lunarHeaderLabel.text : "")
+                        Accessible.onPressAction: calendarView.resetToToday()
+                        Keys.onReturnPressed: calendarView.resetToToday()
+                        Keys.onEnterPressed: calendarView.resetToToday()
+                        Keys.onSpacePressed: calendarView.resetToToday()
+                        onClicked: {
+                            if (!expandedRoot.calendarExpanded && expandedRoot.calendarCanExpand)
+                                expandedRoot.calendarExpanded = true;
+                            calendarView.resetToToday();
+                        }
+
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: -6
+                            width: Math.min(parent.width + 8, dateHeaderColumn.implicitWidth + 12)
+                            height: parent.height - 10
+                            radius: ControlMetrics.controlCornerRadius
+                            color: todayHeaderButton.containsPress ? palette.pressed
+                                : (todayHeaderButton.containsMouse || todayHeaderButton.activeFocus ? palette.hover : "transparent")
+                        }
+
+                        ColumnLayout {
+                            id: dateHeaderColumn
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            PlasmaComponents.Label {
+                                id: dateHeader
+                                objectName: "wmCalendarDateHeading"
+                                Layout.fillWidth: true
+                                verticalAlignment: Text.AlignVCenter
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                text: DateFormat.calendarLongDate(expandedRoot.calendarLocale,
+                                    expandedRoot.clockApplet.currentTime, Locale.LongFormat)
+                                color: palette.text
+                                font.pixelSize: 14
+                            }
+
+                            PlasmaComponents.Label {
+                                id: lunarHeaderLabel
+                                objectName: "wmCalendarLunarHeading"
+                                visible: expandedRoot.lunarDateSubtitle.length > 0
+                                Layout.fillWidth: true
+                                verticalAlignment: Text.AlignVCenter
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                text: expandedRoot.lunarDateSubtitle
+                                color: palette.textSecondary
+                                font.pixelSize: 11
+                            }
+                        }
                     }
 
                     FlyoutButton {
@@ -322,56 +373,6 @@ FocusScope {
                     visible: expandedRoot.calendarBodyShown
                     spacing: 6
 
-                    RowLayout {
-                        id: timeRow
-                        Layout.preferredHeight: 44
-                        Layout.minimumHeight: Layout.preferredHeight
-                        Layout.maximumHeight: Layout.preferredHeight
-                        visible: expandedRoot.largeClockShown
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: Kirigami.Units.smallSpacing / 2
-
-                        PlasmaComponents.Label {
-                            id: timeHeader
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            textFormat: Text.PlainText
-                            text: {
-                                const fmt = expandedRoot.clockApplet.timeFormatWithSeconds;
-                                const full = DateFormat.formatClockTime(expandedRoot.clockTimeLocale, expandedRoot.clockApplet.currentTime, fmt);
-                                // Removing AP from the FORMAT changes 12-hour conversion.
-                                // Split only the actual formatted suffix; preserve prefixes.
-                                return amPmLabel.visible && full.endsWith(amPmLabel.text)
-                                    ? full.slice(0, -amPmLabel.text.length).trim() : full;
-                            }
-                            color: palette.text
-                            font {
-                                family: Kirigami.Theme.defaultFont.family
-                                weight: Font.DemiBold
-                                pixelSize: 32
-                                features: { "tnum": 1 }
-                            }
-                        }
-
-                        PlasmaComponents.Label {
-                            id: amPmLabel
-                            visible: /\s+AP$/i.test(expandedRoot.clockApplet.timeFormatWithSeconds)
-                                && text.length > 0
-                            horizontalAlignment: Text.AlignLeft
-                            verticalAlignment: Text.AlignTop
-                            textFormat: Text.PlainText
-                            text: DateFormat.formatClockTime(expandedRoot.clockTimeLocale, expandedRoot.clockApplet.currentTime, "AP")
-                            color: palette.text
-                            font {
-                                family: Kirigami.Theme.defaultFont.family
-                                weight: Font.DemiBold
-                                pixelSize: Math.round(timeHeader.font.pixelSize * 0.45)
-                            }
-                            Layout.alignment: Qt.AlignTop
-                            Layout.topMargin: timeHeader.font.pixelSize * 0.12
-                        }
-                    }
-
                     CalendarView {
                         id: calendarView
                         objectName: "wmCalendarSection"
@@ -379,38 +380,11 @@ FocusScope {
                         applet: expandedRoot.clockApplet
                         Layout.fillWidth: true
                         focus: expandedRoot.calendarBodyShown
-                        dayHeightLimit: Math.max(12, Math.min(36, Math.floor(
-                            (expandedRoot.calendarBodyBudget - chromeHeight
-                             - expandedRoot.optionalCalendarHeight) / 6)))
+                        dayHeightLimit: Math.max(24, Math.min(expandedRoot.targetDayRowHeight, Math.floor(
+                            (expandedRoot.calendarBodyBudget - chromeHeight) / 6)))
                         Layout.preferredHeight: naturalHeight
                         Layout.minimumHeight: Layout.preferredHeight
                         Layout.maximumHeight: Layout.preferredHeight
-                    }
-
-                    TimeZoneView {
-                        id: timeZoneView
-                        applet: expandedRoot.clockApplet
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: expandedRoot.zonesShown ? expandedRoot.zoneHeight : 0
-                        Layout.minimumHeight: 0
-                        Layout.maximumHeight: Layout.preferredHeight
-                        visible: expandedRoot.zonesShown
-                    }
-
-                    DayAgenda {
-                        id: agenda
-                        calendarLocale: expandedRoot.calendarLocale
-                        timeLocale: expandedRoot.clockTimeLocale
-                        timeFormat: expandedRoot.clockApplet.timeFormat || "h:mm AP"
-                        Layout.fillWidth: true
-                        visible: expandedRoot.agendaShown
-                        date: calendarView.selectedDate
-                        events: calendarView.selectedDayEvents
-                        maximumEvents: Math.max(1, Math.min(4, Math.floor(
-                            (expandedRoot.calendarBodyBudget - calendarView.chromeHeight - 6 * 24
-                             - (expandedRoot.largeClockShown ? 44 + calendarBody.spacing : 0)
-                             - (expandedRoot.zonesShown ? expandedRoot.zoneHeight + calendarBody.spacing : 0)
-                             - 36) / 36)))
                     }
                 }
 

@@ -96,9 +96,13 @@ Item {
         blacklistedDesktopEntries: toastHost.settings.popupBlacklistedApplications
         blacklistedNotifyRcNames: toastHost.settings.popupBlacklistedServices
         whitelistedDesktopEntries: toastHost.inhibited
-            ? toastHost.settings.doNotDisturbPopupWhitelistedApplications : []
+            ? (toastHost.settings.doNotDisturbPopupWhitelistedApplications || []).concat(
+                Plasmoid.configuration.highPriorityApplications || [])
+            : []
         whitelistedNotifyRcNames: toastHost.inhibited
-            ? toastHost.settings.doNotDisturbPopupWhitelistedServices : []
+            ? (toastHost.settings.doNotDisturbPopupWhitelistedServices || []).concat(
+                Plasmoid.configuration.highPriorityApplications || [])
+            : []
         urgencies: {
             if (toastHost.inhibited) {
                 return toastHost.settings.criticalPopupsInDoNotDisturbMode
@@ -193,15 +197,18 @@ Item {
         location: Plasmoid.location
         floating: PopupGeometry.popupGap()
         type: PlasmaCore.Dialog.Notification
-        flags: (toastHost.wantsKeyboardFocus || toastActionMenu.menuOpen)
-            ? (Qt.ToolTip | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
-            : (Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.NoDropShadowWindowHint)
+        // Keep window flags constant while mapped so Wayland never destroys and
+        // recreates the surface when opening/closing the inline ··· action menu.
+        flags: Qt.ToolTip | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
         backgroundHints: PlasmaCore.Types.NoBackground
         hideOnWindowDeactivate: false
         outputOnly: false
         onActiveChanged: {
-            if (!active && toastActionMenu.menuOpen)
-                toastActionMenu.close();
+            if (!active) {
+                toastHost.wantsKeyboardFocus = false;
+                if (toastActionMenu.menuOpen)
+                    toastActionMenu.close();
+            }
         }
 
         mainItem: FocusScope {
@@ -243,6 +250,9 @@ Item {
                 }
                 onSettingsOpened: {
                     toastHost.wantsKeyboardFocus = false;
+                    for (let r = popupModel.count - 1; r >= 0; --r) {
+                        popupModel.expire(popupModel.index(r, 0));
+                    }
                     toastDialog.visible = false;
                 }
             }
@@ -277,7 +287,7 @@ Item {
                         property var playedNotificationId: null
 
                         readonly property bool hasLeadingVisual: {
-                            if (model.image) return true;
+                            if (model.image) return toastLeadingIcon.valid;
                             const ic = String(model.iconName || "").trim();
                             const appIc = String(model.applicationIconName || "").trim();
                             return ic.length > 0 && ic !== appIc

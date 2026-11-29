@@ -68,7 +68,7 @@ constexpr int kMicaTextureHeight = 160;
 constexpr int kMicaBlurRadius = 28;
 constexpr int kTaskbarTextureWidth = 320;
 constexpr int kTaskbarTextureHeight = 200;
-constexpr int kTaskbarBlurRadius = 8;
+constexpr int kTaskbarBlurRadius = 20;
 
 bool radiiAllZero(const QVector4D &r)
 {
@@ -823,13 +823,15 @@ bool WindowsModernCornersEffect::shouldManageWindow(const KWin::EffectWindow *w)
     return true;
 }
 
-bool WindowsModernCornersEffect::shouldManageShadowlessPopup(const KWin::EffectWindow *w) const
+bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWindow *w) const
 {
     if (!w || w->isDeleted() || w->hasDecoration() || w->isFullScreen()) {
         return false;
     }
     if (w->isDesktop() || w->isDock() || w->isAppletPopup()
-        || w->isNotification() || w->isCriticalNotification() || w->isOnScreenDisplay()) {
+        || w->isNotification() || w->isCriticalNotification() || w->isOnScreenDisplay()
+        || w->isSplash() || w->isLockScreen() || w->isOutline()
+        || w->isDNDIcon() || w->isInputMethod()) {
         return false;
     }
     if (!w->isPopupMenu() && !w->isDropdownMenu() && !w->isMenu()
@@ -837,10 +839,7 @@ bool WindowsModernCornersEffect::shouldManageShadowlessPopup(const KWin::EffectW
         return false;
     }
     const KWin::RectF fg = w->frameGeometry();
-    if (fg.width() < 16.0 || fg.height() < 16.0) {
-        return false;
-    }
-    return needsFramelessAnalyticalShadow(w);
+    return fg.width() >= 16.0 && fg.height() >= 16.0;
 }
 
 bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow *w) const
@@ -869,37 +868,6 @@ bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow
     }
     const QString cls = w->windowClass().toLower();
     return cls.contains(u"plasmashell"_s) && !w->hasDecoration();
-}
-
-bool WindowsModernCornersEffect::hasVisibleWindowOverlappingDock(const KWin::EffectWindow *dock) const
-{
-    if (!dock || !KWin::effects) {
-        return false;
-    }
-    const KWin::RectF dockRect = dock->frameGeometry().adjusted(2.0, 2.0, -2.0, -2.0);
-    if (dockRect.isEmpty()) {
-        return false;
-    }
-    const auto stacking = KWin::effects->stackingOrder();
-    for (const KWin::EffectWindow *ow : stacking) {
-        if (!ow || ow == dock || ow->isDeleted() || ow->isMinimized() || !ow->isVisible()) {
-            continue;
-        }
-        if (ow->isDesktop() || ow->isDock() || ow->isSplash() || ow->isLockScreen()
-            || ow->isOutline() || ow->isOnScreenDisplay() || ow->isNotification()
-            || ow->isCriticalNotification() || ow->isAppletPopup() || ow->isPopupWindow()
-            || ow->isPopupMenu() || ow->isDropdownMenu() || ow->isMenu()
-            || ow->isTooltip() || ow->isComboBox() || ow->isDNDIcon() || ow->isInputMethod()) {
-            continue;
-        }
-        if (!ow->isOnCurrentDesktop() || !ow->isOnCurrentActivity()) {
-            continue;
-        }
-        if (ow->frameGeometry().intersects(dockRect)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 void WindowsModernCornersEffect::applyPopupForceBlurRole(KWin::EffectWindow *w) const
@@ -1096,7 +1064,7 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
     if (!w || w->isDeleted()) {
         return;
     }
-    if (!shouldManageShadowlessPopup(w)) {
+    if (!shouldManageFramelessPopup(w)) {
         if (m_popups.contains(w)) {
             releasePopupState(w);
             m_popups.remove(w);
@@ -1106,7 +1074,12 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
 
     TrackedPopupState &state = m_popups[w];
     state.radiusDip = w->isTooltip() ? kKvantumTooltipRadiusDip : kNormalCornerRadiusDip;
-    state.hasAnalyticalShadow = true;
+    const bool wantShadow = needsFramelessAnalyticalShadow(w);
+    if (state.hasAnalyticalShadow && !wantShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
+        KWin::effects->addRepaint(state.lastShadowRepaintRect);
+        state.lastShadowRepaintRect = KWin::RectF();
+    }
+    state.hasAnalyticalShadow = wantShadow;
 
     if (KWin::Window *kw = w->window()) {
         if (!state.radiusOverridden) {
@@ -1538,16 +1511,16 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
     }
 
     // On the Dock taskbar:
-    // 1. When no floating window extends behind the taskbar (normal desktop, maximized/tiled windows
-    //    ending at MaximizeArea.bottom, or during Win+Tab Overview when BlurEffect suspends), sample
-    //    m_taskbarWallpaperTex (sigma ~ 40 DIP Gaussian-equivalent blur of the desktop wallpaper) so
-    //    dark/white windows sitting above the taskbar never bleed into the bar and petal transitions
-    //    match Native Windows 11 26H2 1:1.
-    // 2. When a floating window extends behind the taskbar, seamlessly sample live blurred renderTarget.
+    // 1. Normal desktop compositing (!screenTransformed): sample the live KWin BlurEffect-blurred
+    //    renderTarget so windows above/behind the bar and desktop wallpaper diffuse smoothly across
+    //    the full width just like Windows 11 26H2 DWM DesktopAcrylicController (zero isolated center
+    //    island and zero dark/light double-tinting via u_acrylicBaseVeil compensation).
+    // 2. Screen-transformed states (Overview / WindowView / DesktopGrid when BlurEffect suspends):
+    //    seamlessly sample wide-blurred m_taskbarWallpaperTex (kTaskbarBlurRadius = 20).
     const bool screenTransformed = (mask & (PAINT_SCREEN_TRANSFORMED | PAINT_SCREEN_WITH_TRANSFORMED_WINDOWS)) != 0;
     const bool useTaskbarWallpaper = w->isDock()
         && m_taskbarWallpaperTex && !m_taskbarWallpaperTex->isNull()
-        && (screenTransformed || !hasVisibleWindowOverlappingDock(w));
+        && screenTransformed;
 
     KWin::GLTexture *sourceTex = nullptr;
     int dstW = 1;
@@ -1600,21 +1573,28 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
             && (fg.height() < double(screenGeo.height()) - 4.0);
         radiusDip = floatingDock ? kNormalCornerRadiusDip : 0.0f;
 
+        // Match panel-frames.py MATERIALS ("#1C1C1C" @ 0.72 dark, "#F3F3F3" @ 0.72 light) so
+        // kAcrylicLuminosityFragmentShader algebraically un-blends the Dock SVG base veil on the
+        // normal desktop (delivering 100% pure GPU AcrylicLuminosity + full WinUI grain), while
+        // keeping QuickSceneEffect WindowThumbnails (Win+Tab Overview) completely flash-free.
+        au.baseVeilColor = m_darkMode ? QColor(0x1C, 0x1C, 0x1C) : QColor(0xF3, 0xF3, 0xF3);
+        au.baseVeilOpacity = 0.72f;
+
         if (m_taskbarUsesAccent && m_taskbarAccentColor.isValid()) {
             au.tintColor = m_taskbarAccentColor;
             au.tintOpacity = 0.80f;
             au.luminosityOpacity = 0.80f;
-            au.noiseStrength = 0.012f;
+            au.noiseStrength = 0.018f;
         } else if (m_darkMode) {
-            au.tintColor = QColor(0x18, 0x18, 0x18);
-            au.tintOpacity = 0.70f;
+            au.tintColor = QColor(0x20, 0x20, 0x20);
+            au.tintOpacity = 0.74f;
             au.luminosityOpacity = 0.90f;
-            au.noiseStrength = 0.012f;
+            au.noiseStrength = 0.018f;
         } else {
             au.tintColor = QColor(0xF3, 0xF3, 0xF3);
-            au.tintOpacity = 0.35f;
+            au.tintOpacity = 0.72f;
             au.luminosityOpacity = 0.90f;
-            au.noiseStrength = 0.010f;
+            au.noiseStrength = 0.014f;
         }
     } else {
         const bool isMenuOrTip = w->isPopupMenu() || w->isDropdownMenu() || w->isMenu()
@@ -1668,7 +1648,11 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
 
         const float halfW = float(0.5 * quadScaled.width());
         const float halfH = float(0.5 * quadScaled.height());
-        const float rPx = std::min(float(radiusDip * scale), std::min(halfW, halfH));
+        // Non-dock cards are inset by 0.5 DIP to meet the midline of the 1px outer border;
+        // use concentric corner radius max(0, radiusDip - 0.5) so the 45-degree arc never
+        // protrudes outside the 1px border stroke.
+        const float effectiveRadiusDip = w->isDock() ? radiusDip : std::max(0.0f, radiusDip - 0.5f);
+        const float rPx = std::min(float(effectiveRadiusDip * scale), std::min(halfW, halfH));
         au.boxCenterAndHalfExtentsPx = QVector4D(
             float(quadScaled.left()) + halfW,
             float(quadScaled.top()) + halfH,

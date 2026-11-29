@@ -8,13 +8,15 @@ import "lockMetrics.js" as LockMetrics
 
 PlasmaComponents3.ToolButton {
     id: button
+    property bool popupOpen: false
+    property bool highContrast: false
     contentItem: Item {
         NativeGlyph {
             anchors.centerIn: parent
             width: Math.min(LockMetrics.statusGlyphExtent, parent.width, parent.height)
             height: width
             roleName: button.icon.name
-            foreground: "#FFFFFF"
+            foreground: button.highContrast && (button.popupOpen || button.hovered) ? "#000000" : "#FFFFFF"
         }
     }
     implicitWidth: LockMetrics.statusButtonExtent
@@ -29,14 +31,22 @@ PlasmaComponents3.ToolButton {
     focusPolicy: Qt.NoFocus
     background: Rectangle {
         radius: ControlMetrics.controlCornerRadius
-        color: parent.down ? "#33FFFFFF" : parent.hovered ? "#20FFFFFF" : "transparent"
-        border.width: parent.activeFocus ? 1 : 0
-        border.color: "#FFFFFF"
+        color: {
+            if (button.highContrast) {
+                return (button.popupOpen || button.hovered || button.down) ? "#1AEBFF" : "#000000";
+            }
+            if (button.down) return "#33FFFFFF";
+            if (button.popupOpen) return "#28FFFFFF";
+            if (button.hovered) return "#20FFFFFF";
+            return "transparent";
+        }
+        border.width: button.highContrast ? 1 : (button.activeFocus || button.popupOpen ? 1 : 0)
+        border.color: button.highContrast ? "#FFFFFF" : (button.activeFocus ? "#FFFFFF" : "#40FFFFFF")
     }
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
     Accessible.name: text
     PlasmaComponents3.ToolTip.text: text
-    PlasmaComponents3.ToolTip.visible: hovered && text.length > 0
+    PlasmaComponents3.ToolTip.visible: hovered && !popupOpen && text.length > 0
     PlasmaComponents3.ToolTip.delay: 500
 }

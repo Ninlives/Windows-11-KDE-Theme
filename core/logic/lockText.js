@@ -20,7 +20,19 @@ const catalogs = {
         "(or scan your fingerprint on the reader)": "（或扫描你的指纹）",
         "(or scan your smartcard)": "（或扫描你的智能卡）",
         "Accessibility": "辅助功能",
-        "Network": "网络"
+        "Network": "网络",
+        "Wi-Fi": "WLAN",
+        "Ethernet": "以太网",
+        "Airplane mode": "飞行模式",
+        "Connected": "已连接",
+        "Disconnected": "未连接",
+        "Turned off": "已关闭",
+        "On-screen keyboard": "屏幕键盘",
+        "Contrast themes": "对比度主题",
+        "Large text": "文本大小",
+        "On": "开",
+        "Off": "关",
+        "Unavailable": "不可用"
     },
     zh_tw: {
         "Unlocking failed": "密碼不正確，請再試一次。",
@@ -37,7 +49,19 @@ const catalogs = {
         "(or scan your fingerprint on the reader)": "（或掃描你的指紋）",
         "(or scan your smartcard)": "（或掃描你的智慧卡）",
         "Accessibility": "協助工具",
-        "Network": "網路"
+        "Network": "網路",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "乙太網路",
+        "Airplane mode": "飛航模式",
+        "Connected": "已連線",
+        "Disconnected": "未連線",
+        "Turned off": "已關閉",
+        "On-screen keyboard": "螢幕小鍵盤",
+        "Contrast themes": "對比佈景主題",
+        "Large text": "文字大小",
+        "On": "開",
+        "Off": "關",
+        "Unavailable": "無法使用"
     },
     ja: {
         "Unlocking failed": "パスワードが正しくありません。もう一度入力してください。",
@@ -54,7 +78,19 @@ const catalogs = {
         "(or scan your fingerprint on the reader)": "（または指紋リーダーをスキャンしてください）",
         "(or scan your smartcard)": "（またはスマート カードをスキャンしてください）",
         "Accessibility": "アクセシビリティ",
-        "Network": "ネットワーク"
+        "Network": "ネットワーク",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "イーサネット",
+        "Airplane mode": "機内モード",
+        "Connected": "接続済み",
+        "Disconnected": "未接続",
+        "Turned off": "オフ",
+        "On-screen keyboard": "スクリーン キーボード",
+        "Contrast themes": "コントラスト テーマ",
+        "Large text": "テキストのサイズ",
+        "On": "オン",
+        "Off": "オフ",
+        "Unavailable": "利用不可"
     },
     ko: {
         "Unlocking failed": "암호가 올바르지 않습니다. 다시 시도하세요.",
@@ -71,7 +107,19 @@ const catalogs = {
         "(or scan your fingerprint on the reader)": "(또는 지문 인식기에 지문을 스캔하세요)",
         "(or scan your smartcard)": "(또는 스마트 카드를 스캔하세요)",
         "Accessibility": "접근성",
-        "Network": "네트워크"
+        "Network": "네트워크",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "이더넷",
+        "Airplane mode": "비행기 모드",
+        "Connected": "연결됨",
+        "Disconnected": "연결 안 됨",
+        "Turned off": "꺼짐",
+        "On-screen keyboard": "화상 키보드",
+        "Contrast themes": "대비 테마",
+        "Large text": "텍스트 크기",
+        "On": "켬",
+        "Off": "끔",
+        "Unavailable": "사용할 수 없음"
     },
     de: {
         "Unlocking failed": "Das Kennwort ist falsch. Wiederholen Sie den Vorgang.",
@@ -86,7 +134,19 @@ const catalogs = {
         "Sign in": "Anmelden",
         "Welcome": "Willkommen",
         "Accessibility": "Barrierefreiheit",
-        "Network": "Netzwerk"
+        "Network": "Netzwerk",
+        "Wi-Fi": "WLAN",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Flugzeugmodus",
+        "Connected": "Verbunden",
+        "Disconnected": "Getrennt",
+        "Turned off": "Aus",
+        "On-screen keyboard": "Bildschirmtastatur",
+        "Contrast themes": "Kontrastdesigns",
+        "Large text": "Textgröße",
+        "On": "Ein",
+        "Off": "Aus",
+        "Unavailable": "Nicht verfügbar"
     },
     fr: {
         "Unlocking failed": "Le mot de passe est incorrect. Réessayez.",
@@ -101,7 +161,19 @@ const catalogs = {
         "Sign in": "Se connecter",
         "Welcome": "Bienvenue",
         "Accessibility": "Accessibilité",
-        "Network": "Réseau"
+        "Network": "Réseau",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Mode avion",
+        "Connected": "Connecté",
+        "Disconnected": "Déconnecté",
+        "Turned off": "Désactivé",
+        "On-screen keyboard": "Clavier visuel",
+        "Contrast themes": "Thèmes de contraste",
+        "Large text": "Taille du texte",
+        "On": "Activé",
+        "Off": "Désactivé",
+        "Unavailable": "Indisponible"
     },
     es: {
         "Unlocking failed": "La contraseña no es correcta. Inténtalo de nuevo.",
@@ -116,7 +188,19 @@ const catalogs = {
         "Sign in": "Iniciar sesión",
         "Welcome": "Te damos la bienvenida",
         "Accessibility": "Accesibilidad",
-        "Network": "Red"
+        "Network": "Red",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Modo avión",
+        "Connected": "Conectado",
+        "Disconnected": "Desconectado",
+        "Turned off": "Desactivado",
+        "On-screen keyboard": "Teclado en pantalla",
+        "Contrast themes": "Temas de contraste",
+        "Large text": "Tamaño del texto",
+        "On": "Activado",
+        "Off": "Desactivado",
+        "Unavailable": "No disponible"
     },
     ru: {
         "Unlocking failed": "Неправильный пароль. Повторите попытку.",
@@ -131,7 +215,19 @@ const catalogs = {
         "Sign in": "Войти",
         "Welcome": "Добро пожаловать",
         "Accessibility": "Специальные возможности",
-        "Network": "Сеть"
+        "Network": "Сеть",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Режим полета",
+        "Connected": "Подключено",
+        "Disconnected": "Отключено",
+        "Turned off": "Выкл.",
+        "On-screen keyboard": "Экранная клавиатура",
+        "Contrast themes": "Контрастные темы",
+        "Large text": "Размер текста",
+        "On": "Вкл.",
+        "Off": "Выкл.",
+        "Unavailable": "Недоступно"
     },
     pt: {
         "Unlocking failed": "A senha está incorreta. Tente novamente.",
@@ -146,7 +242,19 @@ const catalogs = {
         "Sign in": "Entrar",
         "Welcome": "Bem-vindo",
         "Accessibility": "Acessibilidade",
-        "Network": "Rede"
+        "Network": "Rede",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Modo avião",
+        "Connected": "Conectado",
+        "Disconnected": "Desconectado",
+        "Turned off": "Desativado",
+        "On-screen keyboard": "Teclado Virtual",
+        "Contrast themes": "Temas de contraste",
+        "Large text": "Tamanho do texto",
+        "On": "Ativado",
+        "Off": "Desativado",
+        "Unavailable": "Indisponível"
     },
     it: {
         "Unlocking failed": "La password non è corretta. Riprova.",
@@ -161,7 +269,19 @@ const catalogs = {
         "Sign in": "Accedi",
         "Welcome": "Ti diamo il benvenuto",
         "Accessibility": "Accessibilità",
-        "Network": "Rete"
+        "Network": "Rete",
+        "Wi-Fi": "Wi-Fi",
+        "Ethernet": "Ethernet",
+        "Airplane mode": "Modalità aereo",
+        "Connected": "Connesso",
+        "Disconnected": "Disconnesso",
+        "Turned off": "Disattivato",
+        "On-screen keyboard": "Tastiera su schermo",
+        "Contrast themes": "Temi a contrasto",
+        "Large text": "Dimensioni del testo",
+        "On": "Attivato",
+        "Off": "Disattivato",
+        "Unavailable": "Non disponibile"
     }
 };
 

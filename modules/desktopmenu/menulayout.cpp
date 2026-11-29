@@ -57,6 +57,22 @@ QPixmap dimmedMenuPixmap(const QImage &source, qreal dpr)
     pixmap.setDevicePixelRatio(dpr);
     return pixmap;
 }
+QColor shellTwoToneAccent(const QColor &accent, bool dark)
+{
+    if (!accent.isValid()) return {};
+    if (!dark) return accent;
+    // Windows 11 FileExplorerExtensions dark SVGs use SystemAccentColorLight2 (#4CC2FF)
+    // so secondary strokes stay crisp against dark Acrylic; lift dark QPalette::Highlight
+    // (#0078D4) into the Light2 lightness band while preserving the user's accent hue.
+    float h = 0.0f, s = 0.0f, l = 0.0f, a = 1.0f;
+    accent.getHslF(&h, &s, &l, &a);
+    if (h < 0.0f) {
+        return QColor(0xD6, 0xD6, 0xD6);
+    }
+    const float liftedS = qMax(s, 0.72f);
+    const float liftedL = qBound(0.64f, l + 0.24f, 0.76f);
+    return QColor::fromHslF(h, liftedS, liftedL, 1.0f);
+}
 QIcon renderShellMenuSvg(const QString &shellAsset, bool dark, const QColor &accent)
 {
     if (shellAsset.isEmpty() || shellAsset.contains(QLatin1Char('/')) || shellAsset.contains(QStringLiteral("..")))
@@ -67,7 +83,8 @@ QIcon renderShellMenuSvg(const QString &shellAsset, bool dark, const QColor &acc
     const QFileInfo info(path);
     if (!info.isFile() || info.isSymLink() || info.size() <= 0 || info.size() > maxMenuSvgBytes)
         return {};
-    const QByteArray accentHex = accent.isValid() ? accent.name(QColor::HexRgb).toLatin1() : QByteArray();
+    const QColor effectiveAccent = shellTwoToneAccent(accent, dark);
+    const QByteArray accentHex = effectiveAccent.isValid() ? effectiveAccent.name(QColor::HexRgb).toLatin1() : QByteArray();
     const auto key = path + QLatin1Char(':') + QString::fromLatin1(accentHex)
         + QLatin1Char(':') + QString::number(info.lastModified().toMSecsSinceEpoch());
     static QHash<QString, QIcon> cache;
@@ -80,6 +97,10 @@ QIcon renderShellMenuSvg(const QString &shellAsset, bool dark, const QColor &acc
         svg.replace(stockAccent, accentHex);
         svg.replace(stockAccent.toLower(), accentHex);
     }
+    // Pad full-bleed 16x16 shell SVGs by 0.5 user units on each edge so outer strokes
+    // touching x=0/16 or y=0/16 never lose subpixel antialiasing to viewport clipping.
+    svg.replace(QByteArrayLiteral("viewBox=\"0 0 16 16\""),
+                QByteArrayLiteral("viewBox=\"-0.5 -0.5 17 17\""));
     QIcon result;
     for (const qreal dpr : {1.0, 1.25, 1.5, 1.75, 2.0}) {
         const int size = qRound(16 * dpr);
@@ -124,11 +145,19 @@ QIcon nativeMenuIcon(const QString &role, const QString &fallbackRole,
     QIcon result;
     for (const qreal dpr : {1.0, 1.25, 1.5, 1.75, 2.0}) {
         const int size = qRound(16 * dpr);
+        // Imported Segoe Fluent 2048x2048 glyphs fill the entire em-box to 0..2048;
+        // inset by 1 device pixel inside the 16 DIP slot so outer curves/arrowheads
+        // match 15 DIP optical menu glyphs (View/Paste) with zero edge clipping.
+        const int inset = size >= 20 ? 1 : 0;
+        const int inner = qMax(1, size - 2 * inset);
         QImageReader reader(resolvedPath);
-        reader.setScaledSize(QSize(size, size));
-        auto image = reader.read().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-        if (image.isNull()) continue;
+        reader.setScaledSize(QSize(inner, inner));
+        auto glyphImg = reader.read().convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        if (glyphImg.isNull()) continue;
+        QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
         QPainter painter(&image);
+        painter.drawImage(inset, inset, glyphImg);
         painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
         painter.fillRect(image.rect(), QColor(dark ? "#FFFFFF" : "#1B1B1B"));
         painter.end();
@@ -538,8 +567,10 @@ QList<QAction *> DesktopMenuLayout::build(const QList<QAction *> &nativeActions,
         used.insert(view);
     }
     if (refresh) refresh->setText(i18nd(domain, "Refresh"));
-    useSymbolic(refresh, QStringLiteral("actions/view-refresh-symbolic"),
-                QStringLiteral("windows.refresh.svg"));
+    // Use Segoe Fluent Icons U+E72C (view-refresh-symbolic) so Desktop Refresh renders
+    // a complete continuous clockwise arc into the top-right arrowhead rather than the
+    // gapped/edge-clipped FileExplorerExtensions 16x16 variant.
+    useSymbolic(refresh, QStringLiteral("actions/view-refresh-symbolic"));
     add(refresh);
     auto *nextWallpaper = named(nativeActions, QStringLiteral("nextWallpaper"));
     if (usable(nextWallpaper)) {

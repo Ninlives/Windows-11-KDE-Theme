@@ -25,6 +25,8 @@ FocusScope {
 
     readonly property alias mainPasswordBox: passwordBox
     property bool lockScreenUiVisible: false
+    property bool highContrast: false
+    property real textScale: 1.0
     readonly property int avatarSize: LockMetrics.avatarSize(width, height)
     property alias showPassword: passwordBox.showPassword
 
@@ -87,7 +89,7 @@ FocusScope {
             return "";
         }
         font.family: Kirigami.Theme.defaultFont.family
-        font.pixelSize: 28
+        font.pixelSize: Math.round(28 * sessionManager.textScale)
         font.weight: Font.DemiBold
         color: "#FFFFFF"
         horizontalAlignment: Text.AlignHCenter
@@ -136,8 +138,11 @@ FocusScope {
         Rectangle {
             id: passwordBorder
             anchors.fill: parent
-            color: "#40000000"
-            border.color: "#66FFFFFF"
+            color: sessionManager.highContrast ? "#000000" : "#40000000"
+            border.width: sessionManager.highContrast ? 2 : 1
+            border.color: sessionManager.highContrast
+                ? (passwordBox.activeFocus ? "#1AEBFF" : "#FFFFFF")
+                : "#66FFFFFF"
             radius: LockMetrics.fieldCornerRadius
 
             Rectangle {
@@ -147,7 +152,7 @@ FocusScope {
                 anchors.margins: LockMetrics.fieldFocusBarInset
                 height: LockMetrics.fieldFocusBarHeight
                 radius: LockMetrics.fieldFocusBarRadius
-                color: "#4CC2FF"
+                color: sessionManager.highContrast ? "#1AEBFF" : "#4CC2FF"
                 visible: passwordBox.activeFocus
             }
         }
@@ -163,9 +168,9 @@ FocusScope {
             property bool showPassword: false
             echoMode: showPassword ? TextInput.Normal : TextInput.Password
             placeholderText: LockText.tr("Password", i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "Password"), Qt.uiLanguage, Qt.locale().name)
-            placeholderTextColor: "#A0A0A0"
+            placeholderTextColor: sessionManager.highContrast ? "#E0E0E0" : "#A0A0A0"
             font.family: Kirigami.Theme.defaultFont.family
-            font.pixelSize: LockMetrics.credentialFontSize
+            font.pixelSize: Math.round(LockMetrics.credentialFontSize * sessionManager.textScale)
             color: "#FFFFFF"
             selectionColor: "#0078D4"
             selectedTextColor: "#FFFFFF"

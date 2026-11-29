@@ -29,15 +29,19 @@ Item {
     property string senderName: ""
     property string desktopEntry: ""
     property string notifyRcName: ""
+    property bool isGroupMenu: false
     property bool canDisableSender: false
     property bool canToggleExpand: false
     property bool isExpanded: false
+    property bool canTogglePriority: false
+    property bool isHighPriority: false
     readonly property bool menuOpen: inlineOverlay
         ? inlinePopup.visible
         : (dialogLoader.item !== null && dialogLoader.item.dialogVisible)
 
     signal toggleExpandRequested()
     signal senderDisabled()
+    signal togglePriorityRequested()
     signal settingsOpened()
 
     Win11Palette { id: palette }
@@ -56,11 +60,16 @@ Item {
 
     function computeMenuSize() {
         const labels = [i18n("Go to notification settings")];
-        if (canToggleExpand) {
+        if (!isGroupMenu && canToggleExpand) {
             labels.push(isExpanded ? i18n("Collapse notification") : i18n("Expand notification"));
         }
         if (canDisableSender) {
             labels.push(i18n("Turn off all notifications for %1", senderName));
+        }
+        if (isGroupMenu && canTogglePriority) {
+            labels.push(isHighPriority
+                ? i18n("Remove priority for %1", senderName)
+                : i18n("Make %1 high priority", senderName));
         }
         let widest = 0;
         for (const text of labels) {
@@ -77,9 +86,12 @@ Item {
         senderName = String(options.senderName || "");
         desktopEntry = String(options.desktopEntry || "");
         notifyRcName = String(options.notifyRcName || "");
+        isGroupMenu = !!options.isGroupMenu;
         canDisableSender = !!options.canDisableSender && (desktopEntry.length > 0 || notifyRcName.length > 0);
-        canToggleExpand = !!options.canToggleExpand;
+        canToggleExpand = !isGroupMenu && !!options.canToggleExpand;
         isExpanded = !!options.isExpanded;
+        canTogglePriority = isGroupMenu && !!options.canTogglePriority;
+        isHighPriority = !!options.isHighPriority;
 
         if (inlineOverlay) {
             const overlay = anchorItem.QQC2.Overlay.overlay || menuRoot.QQC2.Overlay.overlay;
@@ -136,16 +148,22 @@ Item {
     }
 
     function triggerOpenSettings() {
+        // Launch System Settings while this popup window still holds valid Wayland focus
+        // so Qt/KWindowSystem mints a valid XDG_ACTIVATION_TOKEN, then dismiss the popup
+        // cleanly without restoring focus to the previous shell popup.
+        KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
         close();
         menuRoot.settingsOpened();
-        Qt.callLater(() => {
-            KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
-        });
     }
 
     function triggerToggleExpand() {
         close();
         menuRoot.toggleExpandRequested();
+    }
+
+    function triggerTogglePriority() {
+        close();
+        menuRoot.togglePriorityRequested();
     }
 
     component MenuRow: Rectangle {
@@ -210,7 +228,7 @@ Item {
         focus: true
 
         function focusFirstRow() {
-            const rows = [toggleRow, disableRow, settingsRow];
+            const rows = [toggleRow, disableRow, settingsRow, priorityRow];
             for (const r of rows) {
                 if (r.visible) {
                     r.forceActiveFocus();
@@ -221,7 +239,7 @@ Item {
         }
 
         function stepFocus(delta) {
-            const rows = [toggleRow, disableRow, settingsRow].filter(r => r.visible);
+            const rows = [toggleRow, disableRow, settingsRow, priorityRow].filter(r => r.visible);
             if (rows.length === 0) return;
             let idx = rows.findIndex(r => r.activeFocus);
             if (idx < 0) {
@@ -283,7 +301,7 @@ Item {
                 MenuRow {
                     id: toggleRow
                     objectName: "wmMenuToggleExpand"
-                    visible: menuRoot.canToggleExpand
+                    visible: !menuRoot.isGroupMenu && menuRoot.canToggleExpand
                     iconGlyph: menuRoot.isExpanded ? "chevron-up" : "chevron-down"
                     labelText: menuRoot.isExpanded ? i18n("Collapse notification") : i18n("Expand notification")
                     onTriggered: menuRoot.triggerToggleExpand()
@@ -304,6 +322,17 @@ Item {
                     iconGlyph: "settings"
                     labelText: i18n("Go to notification settings")
                     onTriggered: menuRoot.triggerOpenSettings()
+                }
+
+                MenuRow {
+                    id: priorityRow
+                    objectName: "wmMenuTogglePriority"
+                    visible: menuRoot.isGroupMenu && menuRoot.canTogglePriority
+                    iconGlyph: "priority"
+                    labelText: menuRoot.isHighPriority
+                        ? i18n("Remove priority for %1", menuRoot.senderName)
+                        : i18n("Make %1 high priority", menuRoot.senderName)
+                    onTriggered: menuRoot.triggerTogglePriority()
                 }
             }
         }

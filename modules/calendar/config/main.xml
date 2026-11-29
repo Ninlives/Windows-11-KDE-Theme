@@ -130,5 +130,13 @@
       <label>Width of the expanded clock popup in pixels.</label>
       <default>336</default>
     </entry>
+    <entry name="highPriorityApplications" type="StringList">
+      <label>Application desktop entries or notifyrc service names marked as high priority in Notification Center.</label>
+      <default></default>
+    </entry>
+    <entry name="alternateCalendar" type="String">
+      <label>Additional calendar system displayed in the Calendar flyout: auto (Chinese Lunar on zh_* locales), chineseLunar, or none.</label>
+      <default>auto</default>
+    </entry>
   </group>
 </kcfg>

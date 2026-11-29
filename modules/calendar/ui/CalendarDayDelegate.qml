@@ -1,5 +1,6 @@
 /*
     SPDX-FileCopyrightText: 2026 Jeysef
+    SPDX-FileCopyrightText: 2026 Windows Modern contributors
 
     SPDX-License-Identifier: GPL-2.0-or-later
 */
@@ -7,46 +8,41 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import org.kde.kirigami as Kirigami
+
+import "code/lunarCalendar.js" as LunarCalendar
 
 MouseArea {
     id: dayDelegate
 
     required property var calendarController
     required property var dayData
-    required property PlasmaCalendar.DaysModel daysModel
-    required property int eventsRevision
-
     required property var colors
 
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
 
-    // Events for this day, queried from the shared DaysModel.
-    readonly property var dayEvents: {
-        dayDelegate.eventsRevision;                 // refresh when events arrive
-        return daysModel ? daysModel.eventsForDate(dayData.date) : [];
-    }
-    readonly property bool hasEvents: dayEvents && dayEvents.length > 0
+    readonly property bool showLunar: !!calendarController.showLunarCalendar
+    readonly property var lunarInfo: showLunar
+        ? LunarCalendar.cellSubtitle(dayData.date, calendarController.calendarLocale.name)
+        : ({ text: "", highlight: false })
+    readonly property bool hasSubLabel: showLunar && lunarInfo.text.length > 0 && dayDelegate.height >= 30
 
     Accessible.role: Accessible.Button
     Accessible.name: dayData.day
+        + (hasSubLabel ? " " + lunarInfo.text : "")
         + (dayData.isToday ? i18n(", today") : "")
         + (dayData.isSelected ? i18n(", selected") : "")
-    Accessible.onPressAction: dayDelegate.calendarController.selectDate(dayData.date)  // as the month/year tiles
+    Accessible.onPressAction: dayDelegate.calendarController.selectDate(dayData.date)
 
     onClicked: {
         dayDelegate.calendarController.selectDate(dayData.date);
     }
 
-    // One circle in every state (hover, press, picked ring, today), as on
-    // Windows 11: the picked day used to turn into a rounded square while
-    // hovered, and plain days had a square hover.
+    // Windows 11 26H2: circular hover, press, selected ring, and today fill.
     Rectangle {
         id: dayBackground
         anchors.centerIn: parent
@@ -65,8 +61,6 @@ MouseArea {
             }
             return "transparent";
         }
-        // The picked day: an accent ring, as Windows 11 draws it (it was a
-        // surface-coloured fill, invisible in dark mode).
         border.color: dayData.isSelected && !dayData.isToday ? dayDelegate.colors.accent : "transparent"
         border.width: 2
 
@@ -89,7 +83,7 @@ MouseArea {
 
     ColumnLayout {
         anchors.centerIn: parent
-        spacing: 1
+        spacing: 0
 
         PlasmaComponents.Label {
             id: dayLabel
@@ -106,32 +100,30 @@ MouseArea {
                 }
                 return dayDelegate.colors.textDisabled;
             }
-            font.pixelSize: Math.max(8, Math.min(13, Math.floor(dayDelegate.height * (dayDelegate.hasEvents ? 0.52 : 0.68))))
+            font.pixelSize: dayDelegate.hasSubLabel
+                ? Math.max(10, Math.min(13, Math.floor(dayDelegate.height * 0.35)))
+                : Math.max(9, Math.min(13, Math.floor(dayDelegate.height * 0.38)))
         }
 
-        // Event dots.
-        RowLayout {
-            id: eventDotsRow
+        PlasmaComponents.Label {
+            id: lunarLabel
+            visible: dayDelegate.hasSubLabel
             Layout.alignment: Qt.AlignHCenter
-            visible: dayDelegate.hasEvents && dayDelegate.height >= 22
-            spacing: 2
-
-            Repeater {
-                model: Math.min(3, dayDelegate.dayEvents.length)
-                delegate: Rectangle {
-                    required property int index
-                    width: 4
-                    height: 4
-                    radius: 2
-                    color: dayDelegate.dayEvents[index].eventColor || dayDelegate.colors.accent
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            textFormat: Text.PlainText
+            text: dayDelegate.lunarInfo.text
+            color: {
+                if (dayData.isToday) {
+                    return dayDelegate.colors.accentText;
+                } else if (!dayData.isCurrentMonth) {
+                    return dayDelegate.colors.textDisabled;
+                } else if (dayDelegate.lunarInfo.highlight) {
+                    return dayDelegate.colors.accentLink;
                 }
+                return dayDelegate.colors.textSecondary;
             }
+            font.pixelSize: Math.max(8, Math.min(9, Math.floor(dayDelegate.height * 0.24)))
         }
-    }
-
-    QQC2.ToolTip {
-        visible: dayDelegate.hasEvents && dayDelegate.containsMouse
-        text: dayDelegate.dayEvents.map(ev => ev.title || "").join("\n")
-        delay: 800
     }
 }

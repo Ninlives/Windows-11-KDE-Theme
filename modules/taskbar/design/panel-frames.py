@@ -9,10 +9,11 @@ _PARENTS = Path(__file__).resolve().parents
 ROOT = (_PARENTS[3] if len(_PARENTS) > 3 and (_PARENTS[3] / "core/source-map.json").is_file()
         else Path(__file__).absolute().parents[2])
 # Match Windows 11 26H2 TaskbarFrame GPU AcrylicBackgroundFillColorBaseBrush
-# (paired with kwin_effect_windowsmodern_corners DirectComposition LuminosityBlend + 0.02 Grain).
+# (paired with kwin_effect_windowsmodern_corners u_acrylicBaseVeil exact SrcOver
+# un-blending on desktop and flash-free WindowThumbnail rendering in Win+Tab Overview).
 MATERIALS = {
-    "dark": ("#1C1C1C", "0.45"),
-    "light": ("#F3F3F3", "0.50"),
+    "dark": ("#1C1C1C", "0.72"),
+    "light": ("#F3F3F3", "0.72"),
 }
 POSITIONS = ("center", "top", "bottom", "left", "right", "topleft",
              "topright", "bottomleft", "bottomright")

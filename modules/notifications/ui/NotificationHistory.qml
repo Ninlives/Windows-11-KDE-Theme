@@ -7,8 +7,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import QtQml.Models
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.notificationmanager as NotificationManager
 import org.kde.kcmutils as KCMUtils
@@ -33,22 +35,65 @@ ColumnLayout {
     readonly property int activeChromeHeight: headerHeight + (effectiveDnd ? spacing + dndHeight : 0) + spacing
     readonly property int minimumSectionHeight: headerHeight + spacing + emptyHeight
     readonly property int preferredSectionHeight: notificationModel.count > 0
-        ? activeChromeHeight + Math.max(88, Math.ceil(list.contentHeight) + 2)
+        ? activeChromeHeight + Math.max(76, Math.ceil(list.contentHeight) + 2)
         : activeChromeHeight + emptyHeight
     readonly property bool actionMenuOpen: actionMenu.menuOpen
 
     signal closeHostRequested()
+    signal openExternalWindowRequested()
 
     function closeActionMenu() {
         actionMenu.close();
     }
 
     function openNotificationSettings() {
+        // Launch while the flyout window still holds Wayland focus so Qt mints a valid
+        // XDG_ACTIVATION_TOKEN, then dismiss without restoring previous popup focus.
+        KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
         actionMenu.close();
-        history.closeHostRequested();
-        Qt.callLater(() => {
-            KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
-        });
+        history.openExternalWindowRequested();
+    }
+
+    readonly property var highPriorityList: Plasmoid.configuration.highPriorityApplications || []
+
+    function senderPriorityKey(desktopEntry, notifyRcName, applicationName) {
+        const de = String(desktopEntry || "").trim();
+        if (de.length > 0) return "app:" + de;
+        const rc = String(notifyRcName || "").trim();
+        if (rc.length > 0) return "svc:" + rc;
+        const nm = String(applicationName || "").trim();
+        return nm.length > 0 ? "name:" + nm.toLowerCase() : "";
+    }
+
+    function senderRawIdentifier(desktopEntry, notifyRcName, applicationName) {
+        const de = String(desktopEntry || "").trim();
+        if (de.length > 0) return de;
+        const rc = String(notifyRcName || "").trim();
+        if (rc.length > 0) return rc;
+        return senderPriorityKey(desktopEntry, notifyRcName, applicationName);
+    }
+
+    function isSenderHighPriority(desktopEntry, notifyRcName, applicationName) {
+        const list = history.highPriorityList;
+        if (!list || list.length === 0) return false;
+        const key = senderPriorityKey(desktopEntry, notifyRcName, applicationName);
+        const raw = senderRawIdentifier(desktopEntry, notifyRcName, applicationName);
+        return (key.length > 0 && list.indexOf(key) !== -1)
+            || (raw.length > 0 && list.indexOf(raw) !== -1);
+    }
+
+    function toggleSenderHighPriority(desktopEntry, notifyRcName, applicationName) {
+        const raw = senderRawIdentifier(desktopEntry, notifyRcName, applicationName);
+        const key = senderPriorityKey(desktopEntry, notifyRcName, applicationName);
+        if (raw.length === 0 && key.length === 0) return;
+        const current = (Plasmoid.configuration.highPriorityApplications || []).slice();
+        const filtered = current.filter(item => item !== raw && item !== key);
+        if (filtered.length === current.length) {
+            filtered.push(raw.length > 0 ? raw : key);
+        }
+        Plasmoid.configuration.highPriorityApplications = filtered;
+        history.modelRevision++;
+        Qt.callLater(() => sortedModel.resortGroups());
     }
 
     function isSystemDaemon(appName, iconName) {
@@ -132,12 +177,17 @@ ColumnLayout {
     Connections {
         target: history.notificationModel
         ignoreUnknownSignals: true
-        function onDataChanged() { history.modelRevision++; }
-        function onModelReset() { history.modelRevision++; }
-        function onRowsInserted() { history.modelRevision++; }
-        function onRowsRemoved() { history.modelRevision++; }
-        function onRowsMoved() { history.modelRevision++; }
-        function onLayoutChanged() { history.modelRevision++; }
+        function onDataChanged() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onModelReset() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onRowsInserted() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onRowsRemoved() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onRowsMoved() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onLayoutChanged() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+    }
+
+    onHighPriorityListChanged: {
+        history.modelRevision++;
+        Qt.callLater(() => sortedModel.resortGroups());
     }
 
     Win11Palette { id: palette }
@@ -161,7 +211,11 @@ ColumnLayout {
             if (history.contextMenuTargetCard && typeof history.contextMenuTargetCard.toggleExpandFromMenu === "function")
                 history.contextMenuTargetCard.toggleExpandFromMenu();
         }
-        onSettingsOpened: history.closeHostRequested()
+        onTogglePriorityRequested: {
+            if (history.contextMenuTargetCard && typeof history.contextMenuTargetCard.togglePriorityFromMenu === "function")
+                history.contextMenuTargetCard.togglePriorityFromMenu();
+        }
+        onSettingsOpened: history.openExternalWindowRequested()
         onSenderDisabled: {
             const targetRow = history.contextMenuTargetRow;
             if (targetRow >= 0 && targetRow < history.notificationModel.count) {
@@ -340,7 +394,9 @@ ColumnLayout {
             anchors.topMargin: 4
             anchors.left: parent.left
             anchors.right: parent.right
-            text: i18n("Based on your do not disturb settings, you'll only see banners for alarms.")
+            text: history.highPriorityList.length > 0
+                ? i18n("You'll only see banners for priority notifications and alarms.")
+                : i18n("Based on your do not disturb settings, you'll only see banners for alarms.")
             textFormat: Text.PlainText
             color: palette.textSecondary
             font.pixelSize: 12
@@ -392,7 +448,8 @@ ColumnLayout {
         Layout.preferredHeight: Math.max(history.emptyHeight, contentHeight)
         visible: count > 0
         interactive: contentHeight > height + 2
-        model: notificationModel
+        cacheBuffer: 2400
+        model: sortedModel
         spacing: 6
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -410,11 +467,74 @@ ColumnLayout {
             keyNavigationEnabled: false
             verticalStepSize: 120
         }
+    }
+
+    DelegateModel {
+        id: sortedModel
+        model: history.notificationModel
+
+        function sourceRowForVisual(visIdx) {
+            if (visIdx < 0 || visIdx >= items.count) return visIdx;
+            const mi = sortedModel.modelIndex(visIdx);
+            return (mi && mi.valid && mi.row >= 0) ? mi.row : visIdx;
+        }
+
+        function resortGroups() {
+            const total = history.notificationModel ? history.notificationModel.count : 0;
+            if (total <= 1 || items.count !== total) return;
+
+            const highRows = [];
+            const normalRows = [];
+            let currentBlock = [];
+            let currentHigh = false;
+
+            for (let r = 0; r < total; ++r) {
+                const inGrp = !!history.rowData(r, "isInGroup", NotificationManager.Notifications.IsInGroupRole);
+                if (!inGrp) {
+                    if (currentBlock.length > 0) {
+                        if (currentHigh) highRows.push(...currentBlock);
+                        else normalRows.push(...currentBlock);
+                    }
+                    currentBlock = [r];
+                    const de = history.rowData(r, "desktopEntry", NotificationManager.Notifications.DesktopEntryRole);
+                    const rc = history.rowData(r, "notifyRcName", NotificationManager.Notifications.NotifyRcNameRole);
+                    const an = history.rowData(r, "applicationName", NotificationManager.Notifications.ApplicationNameRole);
+                    currentHigh = history.isSenderHighPriority(de, rc, an);
+                } else {
+                    currentBlock.push(r);
+                }
+            }
+            if (currentBlock.length > 0) {
+                if (currentHigh) highRows.push(...currentBlock);
+                else normalRows.push(...currentBlock);
+            }
+
+            const desired = highRows.concat(normalRows);
+            for (let targetVis = 0; targetVis < desired.length; ++targetVis) {
+                const wantedSourceRow = desired[targetVis];
+                if (sourceRowForVisual(targetVis) === wantedSourceRow)
+                    continue;
+                for (let scan = targetVis + 1; scan < items.count; ++scan) {
+                    if (sourceRowForVisual(scan) === wantedSourceRow) {
+                        items.move(scan, targetVis, 1);
+                        break;
+                    }
+                }
+            }
+        }
+
+        Component.onCompleted: Qt.callLater(() => resortGroups())
 
         delegate: Item {
             id: card
             required property int index
             required property var model
+            readonly property int sourceRow: {
+                const rev = history.modelRevision;
+                void rev;
+                const mi = sortedModel.modelIndex(card.index);
+                return (mi && mi.valid && mi.row >= 0) ? mi.row : card.index;
+            }
             readonly property bool isGroup: !!model.isGroup
             readonly property bool inGroup: !!model.isInGroup
             readonly property bool isJob: model.type === NotificationManager.Notifications.JobType
@@ -424,7 +544,7 @@ ColumnLayout {
             property real swipeOffset: 0
             property bool swipingOut: false
 
-            readonly property int groupRow: history.parentGroupRow(index)
+            readonly property int groupRow: history.parentGroupRow(sourceRow)
             readonly property int groupTotalCount: {
                 const rev = history.modelRevision;
                 void rev;
@@ -453,17 +573,22 @@ ColumnLayout {
                 return false;
             }
             readonly property int hiddenGroupCount: Math.max(0, groupTotalCount - groupExpandedCount)
-            readonly property bool showExpandGroupPill: inGroup && !groupExpanded && hiddenGroupCount > 0 && index === groupRow + 1
-            readonly property bool showCollapseGroupPill: inGroup && groupExpanded && groupTotalCount > 1 && index === groupRow + groupExpandedCount
+            readonly property bool showExpandGroupPill: inGroup && !groupExpanded && hiddenGroupCount > 0 && sourceRow === groupRow + 1
+            readonly property bool showCollapseGroupPill: inGroup && groupExpanded && groupTotalCount > 1 && sourceRow === groupRow + groupExpandedCount
             readonly property bool bodyExpandable: !isGroup && (summaryLabel.truncated || bodyLabel.truncated || bodyExpanded)
-            readonly property bool canExpandOrCollapse: (groupTotalCount > 1) || bodyExpandable
-            readonly property bool currentlyExpanded: groupTotalCount > 1 ? groupExpanded : bodyExpanded
-            readonly property bool menuOpenForThis: actionMenu.menuOpen && history.contextMenuTargetRow === index
+            readonly property bool menuOpenForThis: actionMenu.menuOpen && history.contextMenuTargetRow === sourceRow
+            readonly property bool senderHighPriority: {
+                const rev = history.modelRevision;
+                void rev;
+                return history.isSenderHighPriority(model.desktopEntry, model.notifyRcName, model.applicationName);
+            }
+            readonly property bool canSetSenderPriority: !history.isSystemDaemon(model.applicationName, model.applicationIconName)
+                && history.senderPriorityKey(model.desktopEntry, model.notifyRcName, model.applicationName).length > 0
 
             readonly property string senderDisplayName: history.displaySenderName(model.applicationName, model.applicationIconName)
             readonly property bool hasLeadingVisual: {
                 if (isGroup) return false;
-                if (model.image) return true;
+                if (model.image) return leadingNotificationIcon.valid;
                 const ic = String(model.iconName || "").trim();
                 const appIc = String(model.applicationIconName || "").trim();
                 return ic.length > 0 && ic !== appIc && !history.isSystemDaemon(model.applicationName, ic) && leadingNotificationIcon.valid;
@@ -476,36 +601,41 @@ ColumnLayout {
                 swipingOut = false;
             }
 
-            width: Math.max(1, list.width - (list.contentHeight > list.height + 2 ? 10 : 2))
+            width: Math.max(1, list.width - (list.contentHeight > list.height + 2 ? 12 : 2))
             implicitHeight: content.implicitHeight
             height: implicitHeight
 
             function toggleExpandFromMenu() {
-                if (card.groupTotalCount > 1 && card.groupRow >= 0)
-                    history.toggleGroupExpanded(card.groupRow);
-                else if (card.bodyExpandable)
+                if (card.bodyExpandable)
                     card.bodyExpanded = !card.bodyExpanded;
             }
 
+            function togglePriorityFromMenu() {
+                history.toggleSenderHighPriority(card.model.desktopEntry, card.model.notifyRcName, card.model.applicationName);
+            }
+
             function openContextMenu(anchorItem, lx, ly, onHeader) {
-                history.contextMenuTargetRow = card.index;
+                history.contextMenuTargetRow = card.sourceRow;
                 history.contextMenuOnHeader = !!onHeader;
                 history.contextMenuTargetCard = card;
                 actionMenu.openFor(anchorItem, lx, ly, {
                     senderName: card.senderDisplayName,
                     desktopEntry: card.model.desktopEntry || "",
                     notifyRcName: card.model.notifyRcName || "",
+                    isGroupMenu: !!onHeader,
                     canDisableSender: !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
                         && (String(card.model.desktopEntry || "").length > 0 || String(card.model.notifyRcName || "").length > 0),
-                    canToggleExpand: card.canExpandOrCollapse,
-                    isExpanded: card.currentlyExpanded
+                    canToggleExpand: !onHeader && card.bodyExpandable,
+                    isExpanded: card.bodyExpanded,
+                    canTogglePriority: !!onHeader && card.canSetSenderPriority,
+                    isHighPriority: card.senderHighPriority
                 });
             }
 
             function submitReply() {
                 const text = replyInput.text;
                 if (isGroup || isJob || !text.trim() || model.expired || !model.hasReplyAction) return;
-                const idx = notificationModel.index(index, 0);
+                const idx = notificationModel.index(sourceRow, 0);
                 const behavior = model.resident ? NotificationManager.Notifications.None
                                                 : NotificationManager.Notifications.Close;
                 replyInput.clear();
@@ -514,7 +644,7 @@ ColumnLayout {
 
             function invoke(name) {
                 if (isGroup || isJob || model.expired) return;
-                const idx = notificationModel.index(index, 0);
+                const idx = notificationModel.index(sourceRow, 0);
                 const resident = !!model.resident;
                 const behavior = resident ? NotificationManager.Notifications.None
                                           : NotificationManager.Notifications.Close;
@@ -523,7 +653,7 @@ ColumnLayout {
                 else
                     notificationModel.invokeAction(idx, name, behavior);
                 if (!resident)
-                    history.closeHostRequested();
+                    history.openExternalWindowRequested();
             }
 
             NumberAnimation {
@@ -544,7 +674,7 @@ ColumnLayout {
                 onFinished: {
                     if (card.swipingOut) {
                         card.swipingOut = false;
-                        history.closeRowOrGroup(card.index);
+                        history.closeRowOrGroup(card.sourceRow);
                     }
                 }
             }
@@ -653,15 +783,30 @@ ColumnLayout {
                         }
 
                         QuietIconButton {
+                            id: groupMoreBtn
+                            objectName: "wmNotificationGroupMore"
+                            implicitWidth: 24
+                            implicitHeight: 22
+                            glyph: "more"
+                            glyphSize: 13
+                            tooltipText: i18n("More options")
+                            opacity: (groupHover.hovered || activeFocus || groupCloseBtn.activeFocus || (card.menuOpenForThis && history.contextMenuOnHeader)) ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 100 } }
+                            onClicked: card.openContextMenu(groupMoreBtn, 0, groupMoreBtn.height + 4, true)
+                        }
+
+                        QuietIconButton {
                             id: groupCloseBtn
                             objectName: "wmNotificationGroupClose"
+                            implicitWidth: 24
+                            implicitHeight: 22
                             glyph: "close"
-                            glyphSize: 11
+                            glyphSize: 10
                             tooltipText: i18n("Clear all notifications from %1", card.senderDisplayName)
                             visible: !!card.model.closable
-                            opacity: (groupHover.hovered || activeFocus || (card.menuOpenForThis && history.contextMenuOnHeader)) ? 1.0 : 0.0
+                            opacity: (groupHover.hovered || activeFocus || groupMoreBtn.activeFocus || (card.menuOpenForThis && history.contextMenuOnHeader)) ? 1.0 : 0.0
                             Behavior on opacity { NumberAnimation { duration: 100 } }
-                            onClicked: history.closeRowOrGroup(card.index)
+                            onClicked: history.closeRowOrGroup(card.sourceRow)
                         }
                     }
                 }
@@ -754,7 +899,7 @@ ColumnLayout {
                                 tooltipText: i18n("Dismiss notification")
                                 opacity: (cardHover.hovered || (card.menuOpenForThis && !history.contextMenuOnHeader) || activeFocus || moreOptionsBtn.activeFocus) ? 1.0 : 0.0
                                 Behavior on opacity { NumberAnimation { duration: 100 } }
-                                onClicked: history.closeRowOrGroup(card.index)
+                                onClicked: history.closeRowOrGroup(card.sourceRow)
                             }
                         }
 
@@ -897,7 +1042,7 @@ ColumnLayout {
                                 text: card.model.jobState === NotificationManager.Notifications.JobStateSuspended
                                     ? i18n("Resume") : i18n("Pause")
                                 onClicked: {
-                                    const idx = history.notificationModel.index(card.index, 0);
+                                    const idx = history.notificationModel.index(card.sourceRow, 0);
                                     if (card.model.jobState === NotificationManager.Notifications.JobStateSuspended)
                                         history.notificationModel.resumeJob(idx);
                                     else
@@ -907,7 +1052,7 @@ ColumnLayout {
                             FlyoutButton {
                                 visible: !!card.model.killable
                                 text: i18n("Cancel")
-                                onClicked: history.notificationModel.killJob(history.notificationModel.index(card.index, 0))
+                                onClicked: history.notificationModel.killJob(history.notificationModel.index(card.sourceRow, 0))
                             }
                             Item { Layout.fillWidth: true }
                         }

@@ -42,7 +42,7 @@ AbstractItem {
             "windows-modern/native-assets/icons/status/" + languageGlyphRole + ".svg",
             StandardPaths.LocateFile))
         : ""
-    readonly property int languageBoxExtent: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height * 1.0625)))
+    readonly property int languageBoxExtent: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height)))
 
     Kirigami.Icon {
         parent: taskIcon.iconContainer

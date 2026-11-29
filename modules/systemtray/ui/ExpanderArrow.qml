@@ -83,10 +83,10 @@ PlasmaCore.ToolTipArea {
 
     Kirigami.Icon {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: tooltip.vertical ? 0 : 1
-        // SegoeIcons U+E70E occupies 0.75em width in its 2048 viewBox; a 15px
-        // box yields ~11.25 DIP (17x9 physical px at 150%), matching Win11 26H2.
-        width: Math.max(12, Math.round(tooltip.iconSize * 0.9375))
+        anchors.verticalCenterOffset: 0
+        // Imported Segoe Fluent U+E70E sits optically centered in its 24x24 canvas;
+        // match the unified 16 DIP tray system icon slot without vertical drift.
+        width: Math.max(12, tooltip.iconSize)
         height: width
 
         readonly property string arrowRole: {

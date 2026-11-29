@@ -56,10 +56,21 @@ PlasmoidItem {
     }
     readonly property bool allowSplitAcrylic: (Plasmoid.containmentDisplayHints
         & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) === 0
-    readonly property var popupScreenGeometry: Plasmoid.screenGeometry
-    readonly property bool popupVerticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property var popupVerticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property var popupPanelWindow: panelPopup && panelPopup.visualParent
         ? panelPopup.visualParent.Window.window : null
+    readonly property var popupScreenGeometry: {
+        if (popupPanelWindow && popupPanelWindow.screen
+                && popupPanelWindow.screen.width > 0 && popupPanelWindow.screen.height > 0) {
+            return Qt.rect(popupPanelWindow.screen.virtualX, popupPanelWindow.screen.virtualY,
+                           popupPanelWindow.screen.width, popupPanelWindow.screen.height);
+        }
+        if (panelContainment && panelContainment.screenGeometry
+                && panelContainment.screenGeometry.width > 0 && panelContainment.screenGeometry.height > 0) {
+            return panelContainment.screenGeometry;
+        }
+        return Plasmoid.screenGeometry;
+    }
     readonly property real popupPanelExtent: popupPanelWindow
         ? (popupVerticalPanel ? popupPanelWindow.width : popupPanelWindow.height)
         : panelPopup && panelPopup.visualParent
@@ -265,6 +276,13 @@ PlasmoidItem {
         if (!panelPopup) return;
         if (typeof panelPopup.dismissFromUser === "function")
             panelPopup.dismissFromUser();
+        else
+            panelPopup.visible = false;
+    }
+    function closeFlyoutForExternalWindow() {
+        if (!panelPopup) return;
+        if (typeof panelPopup.dismissForExternalWindow === "function")
+            panelPopup.dismissForExternalWindow();
         else
             panelPopup.visible = false;
     }

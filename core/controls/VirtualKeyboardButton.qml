@@ -8,12 +8,14 @@ import "lockText.js" as LockText
 StatusIconButton {
     id: button
     readonly property bool available: Keyboards.KWinVirtualKeyboard.available
-    // The greeter hides an unavailable action; the lock screen keeps a
-    // disabled Accessibility entry, matching its native footer behavior.
+    readonly property bool keyboardActive: Keyboards.KWinVirtualKeyboard.active
+    // The greeter hides an unavailable OSK action; the lock screen always exposes
+    // an interactive Windows 11 Accessibility flyout button.
     property bool lockScreenPresentation: false
+    signal accessibilityRequested()
 
     visible: lockScreenPresentation || available
-    enabled: available
+    enabled: lockScreenPresentation || available
     focusPolicy: Qt.TabFocus
     icon.name: "preferences-desktop-accessibility-symbolic"
     text: lockScreenPresentation
@@ -22,7 +24,10 @@ StatusIconButton {
             Qt.uiLanguage, Qt.locale().name)
         : i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "On-screen keyboard")
     onClicked: {
-        if (available)
+        if (lockScreenPresentation) {
+            button.accessibilityRequested();
+        } else if (available) {
             Keyboards.KWinVirtualKeyboard.active = !Keyboards.KWinVirtualKeyboard.active;
+        }
     }
 }

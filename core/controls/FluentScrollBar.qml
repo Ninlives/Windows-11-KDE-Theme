@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// WinUI: 16px input region, 2px panning indicator, 6px expanded thumb.
-// Keep Qt's attached scrollbar geometry and drag behavior.
+// WinUI 26H2 ScrollBar: 16px input hit rail, 2px panning indicator, 6px expanded thumb,
+// 2px trailing-edge margin, 167ms width transition, 83ms opacity fade, and idle auto-hide.
 // https://learn.microsoft.com/windows/apps/develop/ui/controls/scroll-controls
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -17,20 +17,51 @@ QQC2.ScrollBar {
     stepSize: Math.max(0.01, size * 0.9)
     // WinUI 21h1_themeresources.xbf: ScrollBarVerticalThumbMinHeight = 30.
     minimumSize: height > 0 ? Math.min(1, 30 / height) : 0
-    readonly property int thumbWidth: pointer.hovered || pressed ? 6 : 2
+    readonly property bool railHovered: pointer.hovered
+    readonly property int thumbWidth: railHovered || pressed ? 6 : 2
     property bool viewportHovered: false
     property bool scrolling: false
-    // Consumers supply their existing theme-mode detection; use the
-    // public WinUI ControlStrongFill role rather than dimming text ink.
+    property bool recentActivity: false
     property bool dark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     readonly property color thumbBrush: Qt.color(dark
         ? (enabled ? "#8BFFFFFF" : "#3FFFFFFF")
         : (enabled ? "#72000000" : "#51000000"))
-    // The thin panning indicator appears while browsing or scrolling.
-    // Only entering the edge's input region expands the thumb.
+
+    function noteActivity() {
+        if (size >= 0.995) {
+            recentActivity = false;
+            idleTimer.stop();
+            return;
+        }
+        recentActivity = true;
+        idleTimer.restart();
+    }
+
+    onViewportHoveredChanged: {
+        if (viewportHovered) {
+            noteActivity();
+        } else if (!railHovered && !pressed && !scrolling) {
+            recentActivity = false;
+            idleTimer.stop();
+        }
+    }
+    onScrollingChanged: if (scrolling) noteActivity()
+    onPositionChanged: if (viewportHovered || scrolling || pressed) noteActivity()
+    onSizeChanged: if (size >= 0.995) { recentActivity = false; idleTimer.stop(); }
+
+    Timer {
+        id: idleTimer
+        interval: 1400
+        onTriggered: {
+            if (!bar.railHovered && !bar.pressed && !bar.scrolling)
+                bar.recentActivity = false;
+        }
+    }
+
     // Guard against sub-pixel fractional-DPI rounding (e.g. 150% scale where
-    // contentHeight and viewport height differ by < 0.5% / < 1 DIP).
-    readonly property bool indicatorVisible: size < 0.995 && (pointer.hovered || pressed || scrolling || viewportHovered)
+    // contentHeight and viewport height differ by < 0.5%).
+    readonly property bool indicatorVisible: size < 0.995
+        && (railHovered || pressed || scrolling || (viewportHovered && recentActivity))
 
     HoverHandler { id: pointer }
 
@@ -39,7 +70,7 @@ QQC2.ScrollBar {
         implicitWidth: 16
         implicitHeight: 30
         Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: bar.LayoutMirroring.enabled ? 2 : parent.width - width - 2
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: bar.thumbWidth
@@ -53,7 +84,7 @@ QQC2.ScrollBar {
                 NumberAnimation { duration: Kirigami.Units.shortDuration > 0 ? 83 : 0 }
             }
             Behavior on width {
-                NumberAnimation { duration: Kirigami.Units.shortDuration > 0 ? 167 : 0 }
+                NumberAnimation { duration: Kirigami.Units.shortDuration > 0 ? 167 : 0; easing.type: Easing.OutCubic }
             }
         }
     }

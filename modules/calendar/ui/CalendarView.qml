@@ -16,6 +16,7 @@ import org.kde.kirigami as Kirigami
 
 import "Calendar.js" as Calendar
 import "code/dateformat.js" as DateFormat
+import "code/lunarCalendar.js" as LunarCalendar
 import "code/clockMetrics.js" as ClockMetrics
 import "code/controlMetrics.js" as ControlMetrics
 
@@ -134,7 +135,11 @@ ColumnLayout {
         ? Plasmoid.configuration.firstDayOfWeek
         : Qt.locale().firstDayOfWeek
 
-    readonly property bool showWeekNumbers: Plasmoid.configuration.showWeekNumbers
+    // Windows 11 26H2 Calendar flyout has no week-number column; shows regional
+    // Chinese Lunar / Solar Terms / Traditional Festivals when configured or in zh_*.
+    readonly property bool showWeekNumbers: false
+    readonly property bool showLunarCalendar: LunarCalendar.isChineseLunarActive(
+        Plasmoid.configuration.alternateCalendar, calendarLocale.name)
 
     readonly property PlasmaCalendar.EventPluginsManager eventPluginsManager: PlasmaCalendar.EventPluginsManager {
         enabledPlugins: Plasmoid.configuration.enabledCalendarPlugins

@@ -20,6 +20,9 @@ Item {
 
     required property Item lockScreenHost
     readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
+    property bool highContrastMode: false
+    property bool largeTextMode: false
+    readonly property real lockTextScale: largeTextMode ? 1.18 : 1.0
 
     function handleMessage(msg) {
         if (!msg) {
@@ -125,7 +128,23 @@ Item {
         hoverEnabled: true
 
         property bool uiVisible: false
-        property bool blockUI: containsMouse && (mainStack.depth > 1 || (mainBlock?.mainPasswordBox.text.length ?? 0) > 0)
+        readonly property bool anyFooterFlyoutOpen: (networkFlyoutLoader.item !== null && networkFlyoutLoader.item.opened)
+            || (accessibilityFlyoutLoader.item !== null && accessibilityFlyoutLoader.item.opened)
+            || powerMenu.opened
+        property bool blockUI: anyFooterFlyoutOpen || (containsMouse && (mainStack.depth > 1 || (mainBlock?.mainPasswordBox.text.length ?? 0) > 0))
+
+        function closeFooterFlyouts(exceptRole) {
+            if (exceptRole !== "network" && networkFlyoutLoader.item && networkFlyoutLoader.item.opened)
+                networkFlyoutLoader.item.close();
+            if (exceptRole !== "accessibility" && accessibilityFlyoutLoader.item && accessibilityFlyoutLoader.item.opened)
+                accessibilityFlyoutLoader.item.close();
+            if (exceptRole !== "power" && powerMenu.opened)
+                powerMenu.close();
+        }
+        function restoreCredentialFocus() {
+            if (lockScreenRoot.loginUiActive && mainBlock && mainBlock.mainPasswordBox)
+                mainBlock.mainPasswordBox.forceActiveFocus();
+        }
         // The login UI is shown when woken or while a password is typed.
         // Enter is accepted exactly then (MainBlock.lockScreenUiVisible):
         // accepting it only while uiVisible dropped it silently when the
@@ -193,10 +212,15 @@ Item {
             target: screenMonitor.item
             ignoreUnknownSignals: true
             function onLeftScreen() {
-                if (!powerMenu.opened) { lockScreenRoot.uiVisible = false }
+                if (!lockScreenRoot.anyFooterFlyoutOpen) { lockScreenRoot.uiVisible = false }
             }
         }
         Keys.onEscapePressed: {
+            if (lockScreenRoot.anyFooterFlyoutOpen) {
+                lockScreenRoot.closeFooterFlyouts("");
+                lockScreenRoot.restoreCredentialFocus();
+                return;
+            }
             if (loginUiActive) { uiVisible = false; lockScreenUi.lockScreenHost.clearPassword() }
         }
         Keys.onPressed: event => { uiVisible = true; event.accepted = false }
@@ -226,11 +250,13 @@ Item {
             alwaysShowClock: true
         }
 
-        // ── Dark overlay (Win11 lock dimming) ──
+        // ── Dark overlay (Win11 lock dimming / High-contrast solid black backdrop) ──
         Rectangle {
             anchors.fill: parent
             color: "#000000"
-            opacity: lockScreenRoot.loginUiActive ? LockMetrics.credentialDimOpacity : 0.0
+            opacity: lockScreenUi.highContrastMode
+                ? (lockScreenRoot.loginUiActive ? 0.92 : 0.72)
+                : (lockScreenRoot.loginUiActive ? LockMetrics.credentialDimOpacity : 0.0)
 
             Behavior on opacity {
                 NumberAnimation {
@@ -357,6 +383,8 @@ Item {
             initialItem: MainBlock {
                 id: mainBlock
                 lockScreenUiVisible: lockScreenRoot.loginUiActive
+                highContrast: lockScreenUi.highContrastMode
+                textScale: lockScreenUi.lockTextScale
                 StackView.onStatusChanged: {
                     if (StackView.status === StackView.Activating) {
                         mainPasswordBox.clear(); mainPasswordBox.focus = true; lockScreenUi.lockScreenHost.notification = "";
@@ -449,56 +477,163 @@ Item {
             anchors { bottom: parent.bottom; left: parent.left; right: parent.right; margins: LockMetrics.footerMargin }
             spacing: LockMetrics.footerSpacing
             visible: lockScreenRoot.loginUiActive
-            onVisibleChanged: if (!visible) powerMenu.close()
+            onVisibleChanged: if (!visible) lockScreenRoot.closeFooterFlyouts("")
 
             Item { Layout.fillWidth: true }
-            Loader {
-                id: footerNetwork
-                visible: status !== Loader.Error
+
+            Item {
+                id: footerNetworkSlot
+                visible: footerNetwork.status !== Loader.Error
                 Layout.preferredWidth: LockMetrics.statusButtonExtent
                 Layout.preferredHeight: LockMetrics.statusButtonExtent
                 Layout.alignment: Qt.AlignVCenter
-                source: "NetworkStatusIcon.qml"
+
+                Loader {
+                    id: footerNetwork
+                    anchors.fill: parent
+                    source: "NetworkStatusIcon.qml"
+                    onLoaded: {
+                        item.lockScreenPresentation = true;
+                        item.highContrast = Qt.binding(() => lockScreenUi.highContrastMode);
+                        item.popupOpen = Qt.binding(() => networkFlyoutLoader.item !== null && networkFlyoutLoader.item.opened);
+                    }
+                }
+                Connections {
+                    target: footerNetwork.item
+                    ignoreUnknownSignals: true
+                    function onNetworkRequested() {
+                        const flyout = networkFlyoutLoader.item;
+                        if (!flyout) return;
+                        if (flyout.opened) {
+                            flyout.close();
+                            lockScreenRoot.restoreCredentialFocus();
+                        } else {
+                            lockScreenRoot.closeFooterFlyouts("network");
+                            flyout.open();
+                        }
+                    }
+                }
+                Loader {
+                    id: networkFlyoutLoader
+                    active: footerNetwork.status === Loader.Ready
+                    source: "LockNetworkFlyout.qml"
+                    onLoaded: {
+                        item.parent = footerNetworkSlot;
+                        item.highContrast = Qt.binding(() => lockScreenUi.highContrastMode);
+                        item.textScale = Qt.binding(() => lockScreenUi.lockTextScale);
+                        item.x = Qt.binding(() => footerNetworkSlot.LayoutMirroring.enabled ? 0 : footerNetworkSlot.width - item.width);
+                        item.y = Qt.binding(() => -item.implicitHeight - 8);
+                    }
+                }
+                Connections {
+                    target: networkFlyoutLoader.item
+                    ignoreUnknownSignals: true
+                    function onClosed() {
+                        if (!lockScreenRoot.anyFooterFlyoutOpen)
+                            lockScreenRoot.restoreCredentialFocus();
+                    }
+                }
             }
             StatusIconButton {
                 visible: footerNetwork.status === Loader.Error
                 Layout.preferredWidth: LockMetrics.statusButtonExtent
                 Layout.preferredHeight: LockMetrics.statusButtonExtent
+                highContrast: lockScreenUi.highContrastMode
                 icon.name: "network-unavailable-symbolic"
                 text: LockText.tr("Network", i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "Network"), Qt.uiLanguage, Qt.locale().name)
                 enabled: false
             }
-            Loader {
-                id: footerAccessibility
-                visible: status !== Loader.Error
+
+            Item {
+                id: footerAccessibilitySlot
                 Layout.preferredWidth: LockMetrics.statusButtonExtent
                 Layout.preferredHeight: LockMetrics.statusButtonExtent
                 Layout.alignment: Qt.AlignVCenter
-                source: "VirtualKeyboardButton.qml"
-                onLoaded: item.lockScreenPresentation = true
+
+                Loader {
+                    id: footerAccessibility
+                    anchors.fill: parent
+                    visible: status !== Loader.Error
+                    source: "VirtualKeyboardButton.qml"
+                    onLoaded: {
+                        item.lockScreenPresentation = true;
+                        item.highContrast = Qt.binding(() => lockScreenUi.highContrastMode);
+                        item.popupOpen = Qt.binding(() => accessibilityFlyoutLoader.item !== null && accessibilityFlyoutLoader.item.opened);
+                    }
+                }
+                StatusIconButton {
+                    anchors.fill: parent
+                    visible: footerAccessibility.status === Loader.Error
+                    focusPolicy: Qt.TabFocus
+                    highContrast: lockScreenUi.highContrastMode
+                    popupOpen: accessibilityFlyoutLoader.item !== null && accessibilityFlyoutLoader.item.opened
+                    icon.name: "preferences-desktop-accessibility-symbolic"
+                    text: LockText.tr("Accessibility", i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "Accessibility"), Qt.uiLanguage, Qt.locale().name)
+                    onClicked: footerAccessibilitySlot.toggleAccessibilityFlyout()
+                }
+                function toggleAccessibilityFlyout() {
+                    const flyout = accessibilityFlyoutLoader.item;
+                    if (!flyout) return;
+                    if (flyout.opened) {
+                        flyout.close();
+                        lockScreenRoot.restoreCredentialFocus();
+                    } else {
+                        lockScreenRoot.closeFooterFlyouts("accessibility");
+                        flyout.open();
+                    }
+                }
+                Connections {
+                    target: footerAccessibility.item
+                    ignoreUnknownSignals: true
+                    function onAccessibilityRequested() {
+                        footerAccessibilitySlot.toggleAccessibilityFlyout();
+                    }
+                }
+                Loader {
+                    id: accessibilityFlyoutLoader
+                    source: "LockAccessibilityFlyout.qml"
+                    onLoaded: {
+                        item.parent = footerAccessibilitySlot;
+                        item.highContrast = Qt.binding(() => lockScreenUi.highContrastMode);
+                        item.largeText = Qt.binding(() => lockScreenUi.largeTextMode);
+                        item.x = Qt.binding(() => footerAccessibilitySlot.LayoutMirroring.enabled ? 0 : footerAccessibilitySlot.width - item.width);
+                        item.y = Qt.binding(() => -item.implicitHeight - 8);
+                    }
+                }
+                Connections {
+                    target: accessibilityFlyoutLoader.item
+                    ignoreUnknownSignals: true
+                    function onToggleHighContrastRequested() {
+                        lockScreenUi.highContrastMode = !lockScreenUi.highContrastMode;
+                    }
+                    function onToggleLargeTextRequested() {
+                        lockScreenUi.largeTextMode = !lockScreenUi.largeTextMode;
+                    }
+                    function onClosed() {
+                        if (!lockScreenRoot.anyFooterFlyoutOpen)
+                            lockScreenRoot.restoreCredentialFocus();
+                    }
+                }
             }
-            StatusIconButton {
-                visible: footerAccessibility.status === Loader.Error
-                Layout.preferredWidth: LockMetrics.statusButtonExtent
-                Layout.preferredHeight: LockMetrics.statusButtonExtent
-                icon.name: "preferences-desktop-accessibility-symbolic"
-                text: LockText.tr("Accessibility", i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "Accessibility"), Qt.uiLanguage, Qt.locale().name)
-                enabled: false
-            }
+
             Menu {
                 id: powerMenu
                 parent: powerButton
                 popupType: Popup.Item
                 x: powerButton.LayoutMirroring.enabled ? 0 : powerButton.width - width
-                y: -height - 4
+                y: -height - 8
                 width: LockMetrics.lockScreenPowerMenuWidth
                 padding: LockMetrics.powerMenuPadding
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                onClosed: {
+                    if (!lockScreenRoot.anyFooterFlyoutOpen)
+                        lockScreenRoot.restoreCredentialFocus();
+                }
 
                 background: Rectangle {
-                    color: "#2C2C2C"
-                    border.color: "#3F3F3F"
-                    border.width: 1
+                    color: lockScreenUi.highContrastMode ? "#000000" : "#F2242424"
+                    border.color: lockScreenUi.highContrastMode ? "#FFFFFF" : "#3F3F3F"
+                    border.width: lockScreenUi.highContrastMode ? 2 : 1
                     radius: LockMetrics.menuRadius
                 }
 
@@ -538,13 +673,23 @@ Item {
                 Layout.preferredHeight: LockMetrics.statusButtonExtent
                 Layout.alignment: Qt.AlignVCenter
                 focusPolicy: Qt.TabFocus
+                highContrast: lockScreenUi.highContrastMode
+                popupOpen: powerMenu.opened
                 icon.name: "system-shutdown-symbolic"
                 text: LockText.tr("Power", i18nd("plasma_shell_org.kde.windowsmodern.lockscreen", "Power"), Qt.uiLanguage, Qt.locale().name)
                 enabled: lockScreenUi.lockScreenHost.suspendToRamSupported
                     || lockScreenUi.lockScreenHost.suspendToDiskSupported
                     || sessionManagement.canShutdown
                     || sessionManagement.canReboot
-                onClicked: powerMenu.opened ? powerMenu.close() : powerMenu.open()
+                onClicked: {
+                    if (powerMenu.opened) {
+                        powerMenu.close();
+                        lockScreenRoot.restoreCredentialFocus();
+                    } else {
+                        lockScreenRoot.closeFooterFlyouts("power");
+                        powerMenu.open();
+                    }
+                }
             }
         }
     }

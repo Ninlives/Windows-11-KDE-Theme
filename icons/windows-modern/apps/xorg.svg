@@ -1,46 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="64" height="64" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
- <metadata>
-  <rdf:RDF>
-   <cc:Work rdf:about="">
-    <dc:format>image/svg+xml</dc:format>
-    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-   </cc:Work>
-  </rdf:RDF>
- </metadata>
- <defs>
-  <linearGradient id="linearGradient1092" x1="10.973" x2="36.937" y1="24" y2="24" gradientTransform="matrix(1.358 0 0 1.3596 -.58616 -1.4334)" gradientUnits="userSpaceOnUse">
-   <stop stop-color="#2a2c2f" offset="0"/>
-   <stop stop-color="#424649" offset="1"/>
-  </linearGradient>
-  <linearGradient id="linearGradient1094" x1="319.21" x2="657.65" y1="235.15" y2="269.49" gradientTransform="matrix(.11966 0 0 .11822 -26.26 2.5714)" gradientUnits="userSpaceOnUse">
-   <stop stop-color="#e54c18" offset="0"/>
-   <stop stop-color="#fec350" offset="1"/>
-  </linearGradient>
-  <linearGradient id="linearGradient873-3" x1="-39.988" x2="-39.988" y1="-6.3007" y2="9.5749" gradientTransform="matrix(3.4644 0 0 3.4644 173.03 26.33)" gradientUnits="userSpaceOnUse">
-   <stop stop-color="#e5e5e5" offset="0"/>
-   <stop stop-color="#cdcdcd" offset="1"/>
-  </linearGradient>
- </defs>
- <rect x="4.5015" y="4.5015" width="54.997" height="54.997" ry="5" fill="url(#linearGradient873-3)" stroke-width="3.4644"/>
- <g transform="translate(-384.57,-499.8)" font-size="12.666px">
-  <text x="730.88" y="132.19" font-family="'Droid Sans'"/>
- </g>
- <rect x="45.98" y="22.53" width=".045" height="0" fill="#000cff" opacity=".40741"/>
- <g fill="#5e4aa6">
-  <g transform="translate(.00043962 6.5706e-5)">
-   <circle cx="-1469.1" cy="-1265.6" r="0"/>
-   <circle cx="-1400.2" cy="-1257.6" r="0"/>
-   <circle cx="-1377.2" cy="-1283.4" r="0"/>
-   <circle cx="-1387.8" cy="-1256.7" r="0"/>
-  </g>
-  <g stroke-width=".91666">
-   <circle cx="-1280.4" cy="-1160" r="0"/>
-   <circle cx="-1217.2" cy="-1152.6" r="0"/>
-   <circle cx="-1196.1" cy="-1176.2" r="0"/>
-   <circle cx="-1205.9" cy="-1151.7" r="0"/>
-  </g>
- </g>
- <path d="m14.708 49.492 13.313-17.426-13.706-19.16 8.8091 0.0073 10.921 15.066-16.329 21.513h-3.008zm26.056 0.01234-10.846-15.092 16.464-21.523h2.9337l-13.367 17.509 13.623 19.106z" fill="url(#linearGradient1092)" stroke-width="1.3561"/>
- <path d="m31.943 19.574c-1.0591 0-2.1907 0.08101-3.2092 0.17762 1.8147 2.3383 3.3206 4.3184 5.0535 6.5671-0.97268-2.0679-2.9718-4.051-2.2807-5.0708 0.68412-1.0095 1.9447-0.83961 2.0407-0.83961 2.0209 0 3.9662 0.22548 5.7847 0.64279l0.42629-0.57999c-2.4257-0.61688-5.0602-0.89709-7.8152-0.89709zm10.945 1.8872-0.39263 0.55413c5.6032 2.1677 9.3933 6.3081 9.3933 11.053 0 6.9872-8.2164 12.656-18.341 12.656-10.125 0-18.345-5.6692-18.345-12.656 1e-6 -3.8051 2.4376-7.2206 6.2934-9.5422l-1.1854-1.7844c-6.0484 2.5336-10.063 6.9806-10.063 12.043 0 7.8771 9.7191 14.268 21.696 14.268 11.977 0 21.699-6.39 21.699-14.268 0-5.2526-4.3225-9.8464-10.754-12.324z" fill="url(#linearGradient1094)" stroke-width="1.3561"/>
+<svg width="48" height="48" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wmAppWindowHeader" x1="4" y1="5" x2="40" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#37c6f0"/>
+      <stop offset="1" stop-color="#1096eb"/>
+    </linearGradient>
+    <linearGradient id="wmAppWindowBody" x1="4" y1="13" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b4b9c0"/>
+      <stop offset="1" stop-color="#7c828a"/>
+    </linearGradient>
+    <linearGradient id="wmShieldLeft" x1="25" y1="19" x2="35" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3fe3e7"/>
+      <stop offset="1" stop-color="#1096eb"/>
+    </linearGradient>
+    <linearGradient id="wmShieldRight" x1="35" y1="19" x2="45" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1096eb"/>
+      <stop offset="1" stop-color="#0d559f"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="5" width="36" height="33" rx="3.5" ry="3.5" fill="url(#wmAppWindowBody)"/>
+  <path d="M 6.5 5 L 35.5 5 C 37.439 5 39 6.561 39 8.5 L 39 13 L 3 13 L 3 8.5 C 3 6.561 4.561 5 6.5 5 Z" fill="url(#wmAppWindowHeader)"/>
+  <circle cx="8" cy="9" r="1.4" fill="#ffffff" opacity="0.9"/>
+  <circle cx="12.5" cy="9" r="1.4" fill="#ffffff" opacity="0.75"/>
+  <rect x="8" y="18" width="12" height="3" rx="1.5" fill="#ffffff" opacity="0.85"/>
+  <rect x="8" y="24" width="9" height="3" rx="1.5" fill="#ffffff" opacity="0.65"/>
+  <path d="M 34 19 C 31.6 19 29.8 19.75 28.7 20.65 C 27.0 21.95 23.6 22.95 21.7 22.95 A 1.3 1.3 0 0 0 20.4 24.25 L 20.4 32.2 C 20.4 35.1 22.45 38.25 24.75 40.5 C 26.95 42.75 31.35 45.45 34 45.8 C 36.65 45.45 41.05 42.75 43.25 40.5 C 45.55 38.25 47.6 35.1 47.6 32.2 L 47.6 24.25 A 1.3 1.3 0 0 0 46.3 22.95 C 44.4 22.95 41.0 21.95 39.3 20.65 C 38.2 19.75 36.4 19 34 19 Z" fill="url(#wmShieldLeft)"/>
+  <path d="M 34 19 L 34 45.8 C 36.65 45.45 41.05 42.75 43.25 40.5 C 45.55 38.25 47.6 35.1 47.6 32.2 L 47.6 24.25 A 1.3 1.3 0 0 0 46.3 22.95 C 44.4 22.95 41.0 21.95 39.3 20.65 C 38.2 19.75 36.4 19 34 19 Z" fill="url(#wmShieldRight)"/>
+  <path d="M 32.4 35.8 L 28.6 32.0 A 1.15 1.15 0 0 1 30.23 30.37 L 32.4 32.54 L 37.77 27.17 A 1.15 1.15 0 0 1 39.4 28.8 L 34.03 34.17 L 32.4 35.8 Z" fill="#ffffff"/>
 </svg>

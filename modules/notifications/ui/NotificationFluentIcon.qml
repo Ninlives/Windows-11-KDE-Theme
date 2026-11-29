@@ -23,6 +23,7 @@ Item {
         case "chevron-up": return "go-up-symbolic";
         case "prohibit": return "action-unavailable-symbolic";
         case "settings": return "configure-symbolic";
+        case "priority": return "emblem-important-symbolic";
         case "send": return "document-send-symbolic";
         default: return glyph;
         }
@@ -140,6 +141,16 @@ Item {
                     ctx.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer);
                     ctx.stroke();
                 }
+            } else if (root.glyph === "priority") {
+                const cx = w * 0.5;
+                ctx.beginPath();
+                ctx.lineWidth = Math.max(1.35, Math.min(w, h) * 0.11);
+                ctx.moveTo(cx, h * 0.16);
+                ctx.lineTo(cx, h * 0.58);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(cx, h * 0.80, Math.max(1.1, Math.min(w, h) * 0.075), 0, Math.PI * 2);
+                ctx.fill();
             } else if (root.glyph === "send") {
                 ctx.beginPath();
                 ctx.moveTo(w * 0.18, h * 0.20);
