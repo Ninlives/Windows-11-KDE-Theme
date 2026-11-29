@@ -28,7 +28,9 @@ QQC2.ScrollBar {
         : (enabled ? "#72000000" : "#51000000"))
     // The thin panning indicator appears while browsing or scrolling.
     // Only entering the edge's input region expands the thumb.
-    readonly property bool indicatorVisible: size < 1 && (pointer.hovered || pressed || scrolling || viewportHovered)
+    // Guard against sub-pixel fractional-DPI rounding (e.g. 150% scale where
+    // contentHeight and viewport height differ by < 0.5% / < 1 DIP).
+    readonly property bool indicatorVisible: size < 0.995 && (pointer.hovered || pressed || scrolling || viewportHovered)
 
     HoverHandler { id: pointer }
 

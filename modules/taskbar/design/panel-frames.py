@@ -8,9 +8,11 @@ import xml.etree.ElementTree as ET
 _PARENTS = Path(__file__).resolve().parents
 ROOT = (_PARENTS[3] if len(_PARENTS) > 3 and (_PARENTS[3] / "core/source-map.json").is_file()
         else Path(__file__).absolute().parents[2])
+# Match Windows 11 26H2 TaskbarFrame GPU AcrylicInAppFillColorBaseBrush
+# (Luminosity + Tint over KWin Kawase BlurBehind + ContrastEffect).
 MATERIALS = {
-    "dark": ("#1C1C1C", "0.94"),
-    "light": ("#F3F3F3", "0.94"),
+    "dark": ("#1C1C1C", "0.85"),
+    "light": ("#F3F3F3", "0.86"),
 }
 POSITIONS = ("center", "top", "bottom", "left", "right", "topleft",
              "topright", "bottomleft", "bottomright")

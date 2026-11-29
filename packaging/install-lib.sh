@@ -609,8 +609,8 @@ kvantum_transparency() (
     for f in "$KVANTUM_DIR"/Windows-modern/*.kvconfig; do
         [ -f "$f" ] || continue
         sed -i -E \
-            -e 's/^(translucent_windows|transparent_dolphin_view|transparent_pcmanfm_sidepane|transparent_pcmanfm_view)=.*/\1=false/' \
-            -e "s/^(blurring|popup_blurring|blur_translucent)=.*/\1=${value}/" "$f"
+            -e 's/^(translucent_windows|transparent_dolphin_view|transparent_pcmanfm_sidepane|transparent_pcmanfm_view|popup_blurring)=.*/\1=false/' \
+            -e "s/^(blurring|blur_translucent)=.*/\1=${value}/" "$f"
     done
 )
 
@@ -701,9 +701,27 @@ kwin_reconfigure() {
 # hint for the panel edge. Use KWin's native effect, including on Wayland,
 # rather than moving shell-role windows from QML. Honor explicit user
 # choices (including disabled animations).
+kwin_corners_effect_installed() {
+    local p sys_qt
+    sys_qt="$(bash "$SRC_DIR/scripts/qt-plugin-dir.sh" 2>/dev/null || echo /usr/lib64/qt6/plugins)"
+    for p in \
+        "$sys_qt/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
+        "$HOME/.local/lib/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
+        "$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
+        "$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"; do
+        [ -s "$p" ] && return 0
+    done
+    return 1
+}
+
 post_kwin_effects() {
     command -v kreadconfig6 &>/dev/null || return 0
     local changed=0
+    if kwin_corners_effect_installed &&
+       [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" ]; then
+        kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
+        changed=1
+    fi
     if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key windowapertureEnabled)" ]; then
         kwriteconfig6 --file kwinrc --group Plugins --key windowapertureEnabled false
         changed=1
@@ -740,6 +758,10 @@ post_kwin_effects() {
     fi
     if [ "$changed" -eq 1 ]; then
         kwin_reconfigure
+    fi
+    if kwin_corners_effect_installed && command -v dbus-send &>/dev/null; then
+        dbus-send --session --type=method_call --dest=org.kde.KWin /Effects \
+            org.kde.kwin.Effects.loadEffect string:kwin_effect_windowsmodern_corners 2>/dev/null || true
     fi
 }
 

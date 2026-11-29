@@ -205,13 +205,21 @@ Item {
             onHeightChanged: toastEffectTimer.restart()
 
             property int menuTargetIndex: -1
+            property var menuTargetCard: null
 
             NotificationActionMenu {
                 id: toastActionMenu
+                inlineOverlay: false
                 settings: toastHost.settings
                 onMenuOpenChanged: {
-                    if (!menuOpen)
+                    if (!menuOpen) {
                         toastRoot.menuTargetIndex = -1;
+                        toastRoot.menuTargetCard = null;
+                    }
+                }
+                onToggleExpandRequested: {
+                    if (toastRoot.menuTargetCard && typeof toastRoot.menuTargetCard.toggleExpandFromMenu === "function")
+                        toastRoot.menuTargetCard.toggleExpandFromMenu();
                 }
                 onSenderDisabled: {
                     if (toastRoot.menuTargetIndex >= 0 && toastRoot.menuTargetIndex < popupModel.count) {
@@ -348,15 +356,15 @@ Item {
                             popupModel.reply(idx, text, behavior);
                         }
 
+                        function toggleExpandFromMenu() {
+                            toastCard.bodyExpanded = !toastCard.bodyExpanded;
+                        }
+
                         function openContextMenu(anchor, lx, ly) {
                             toastRoot.menuTargetIndex = toastCard.index;
+                            toastRoot.menuTargetCard = toastCard;
                             expireTimer.stop();
                             const canExpand = summaryLabel.truncated || bodyLabel.truncated || toastCard.bodyExpanded;
-                            const connToggle = () => {
-                                toastActionMenu.toggleExpandRequested.disconnect(connToggle);
-                                toastCard.bodyExpanded = !toastCard.bodyExpanded;
-                            };
-                            toastActionMenu.toggleExpandRequested.connect(connToggle);
                             toastActionMenu.openFor(anchor, lx, ly, {
                                 senderName: toastCard.senderDisplayName,
                                 desktopEntry: toastCard.model.desktopEntry || "",

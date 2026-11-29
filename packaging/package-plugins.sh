@@ -27,9 +27,12 @@ done
 menu="$BUILD_ROOT/contextmenu/lib/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
 [ -f "$menu" ] || { err "Missing $menu (run scripts/ci-build.sh first)."; exit 1; }
 cp "$menu" "$stage/org.kde.windowsmodern.contextmenu.so"
+corners="$(find "$BUILD_ROOT/roundedcorners" -name 'kwin_effect_windowsmodern_corners.so' -print -quit 2>/dev/null || true)"
+[ -n "$corners" ] && [ -f "$corners" ] || { err "Missing kwin_effect_windowsmodern_corners.so (run scripts/ci-build.sh first)."; exit 1; }
+cp "$corners" "$stage/kwin_effect_windowsmodern_corners.so"
 mkdir -p "$OUT"
 file="windows-modern-plugins-${key}.tar.gz"
-tar -czf "$OUT/$file" -C "$stage" org.kde.windowsmodern.systemtray.so org.kde.plasma.icontasks.so org.kde.windowsmodern.contextmenu.so
+tar -czf "$OUT/$file" -C "$stage" org.kde.windowsmodern.systemtray.so org.kde.plasma.icontasks.so org.kde.windowsmodern.contextmenu.so kwin_effect_windowsmodern_corners.so
 rm -rf "$stage"
 (cd "$OUT" && sha256sum "$file" >> SHA256SUMS)
 info "Packed $OUT/$file"

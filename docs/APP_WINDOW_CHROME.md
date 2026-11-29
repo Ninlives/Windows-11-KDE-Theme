@@ -69,10 +69,17 @@ window-move/resize requests or a layout that cannot fit the controls
 disable the custom chrome. The integrated controls are hidden in
 fullscreen and the original tab controls are restored there.
 
-Window rounding is deliberately left to the compositor. The plugin does
-not set a hard window mask or modify terminal transparency to imitate
-Windows corners; that would risk clipping at fractional scales. Actual
-outer corner rounding is still unresolved for frameless Konsole.
+Window rounding is handled in the KWin compositor layer by
+`modules/windowmanager/roundedcorners` (`kwin_effect_windowsmodern_corners`,
+adapted under GPL-3.0-or-later from
+[KDE-Rounded-Corners](https://github.com/matinlotfali/KDE-Rounded-Corners))
+rather than per-application `setMask` clipping or terminal transparency hacks:
+normal, CSD, and frameless windows receive unified 8 DIP antialiased corners
+(4 DIP on utility windows), a 1 DIP surface/accent border stroke, and
+non-duplicating active/inactive elevation shadows, flattening to 0 DIP on
+maximized, fullscreen (unredirected for direct scanout), and snapped states.
+If the compositor plugin is disabled or unavailable, Aurorae's native top
+rounding and 12 DIP shadow remain as the safe fallback.
 
 ### Manual NixOS trial
 

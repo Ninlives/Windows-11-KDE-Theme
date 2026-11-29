@@ -5,6 +5,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.plasma.core as PlasmaCore
@@ -15,9 +16,15 @@ import "code/controlMetrics.js" as ControlMetrics
 Item {
     id: menuRoot
     objectName: "wmNotificationActionMenuHost"
+    visible: false
     width: 0
     height: 0
 
+    // Notification Center runs inside clockDialog (AppletPopup), so an in-scene
+    // QQC2.Popup on QQC2.Overlay.overlay guarantees instant outside-click and
+    // Escape dismissal without creating a conflicting Wayland layer surface.
+    // Desktop toasts are compact non-focusable windows and set inlineOverlay=false.
+    property bool inlineOverlay: true
     property var settings: null
     property string senderName: ""
     property string desktopEntry: ""
@@ -25,18 +32,44 @@ Item {
     property bool canDisableSender: false
     property bool canToggleExpand: false
     property bool isExpanded: false
-    readonly property bool menuOpen: popupDialog.visible
+    readonly property bool menuOpen: inlineOverlay
+        ? inlinePopup.visible
+        : (dialogLoader.item !== null && dialogLoader.item.dialogVisible)
 
     signal toggleExpandRequested()
     signal senderDisabled()
+    signal settingsOpened()
 
     Win11Palette { id: palette }
     readonly property alias themePalette: palette
+
+    FontMetrics {
+        id: labelMetrics
+        font.pixelSize: 13
+    }
 
     Item {
         id: menuAnchor
         width: 1
         height: 1
+    }
+
+    function computeMenuSize() {
+        const labels = [i18n("Go to notification settings")];
+        if (canToggleExpand) {
+            labels.push(isExpanded ? i18n("Collapse notification") : i18n("Expand notification"));
+        }
+        if (canDisableSender) {
+            labels.push(i18n("Turn off all notifications for %1", senderName));
+        }
+        let widest = 0;
+        for (const text of labels) {
+            widest = Math.max(widest, Math.ceil(labelMetrics.advanceWidth(text)));
+        }
+        const rowCount = labels.length;
+        const w = Math.min(356, Math.max(244, widest + 11 + 15 + 10 + 11 + 14));
+        const h = rowCount * ControlMetrics.menuItemMinimumHeight + Math.max(0, rowCount - 1) * 2 + 10;
+        return { width: w, height: h };
     }
 
     function openFor(anchorItem, localX, localY, options) {
@@ -48,15 +81,41 @@ Item {
         canToggleExpand = !!options.canToggleExpand;
         isExpanded = !!options.isExpanded;
 
-        const mapped = anchorItem.mapToItem(menuRoot, localX, localY);
-        menuAnchor.x = Math.round(mapped.x);
-        menuAnchor.y = Math.round(mapped.y);
-        popupDialog.visible = true;
-        menuColumn.forceActiveFocus();
+        if (inlineOverlay) {
+            const overlay = anchorItem.QQC2.Overlay.overlay || menuRoot.QQC2.Overlay.overlay;
+            if (!overlay) return;
+            inlinePopup.parent = overlay;
+            const size = computeMenuSize();
+            const edgeGap = 6;
+            const popupW = Math.min(Math.max(180, overlay.width - edgeGap * 2), size.width);
+            const popupH = Math.min(Math.max(44, overlay.height - edgeGap * 2), size.height);
+            const mapped = anchorItem.mapToItem(overlay, localX, localY);
+            inlinePopup.width = popupW;
+            inlinePopup.height = popupH;
+            inlinePopup.x = Math.round(Math.max(edgeGap, Math.min(mapped.x, overlay.width - popupW - edgeGap)));
+            const belowY = mapped.y + 4;
+            const aboveY = mapped.y - popupH - 4;
+            inlinePopup.y = Math.round(Math.max(edgeGap,
+                Math.min(belowY + popupH <= overlay.height - edgeGap ? belowY : aboveY,
+                         overlay.height - popupH - edgeGap)));
+            inlinePopup.open();
+            return;
+        }
+
+        if (dialogLoader.item) {
+            const mapped = anchorItem.mapToItem(menuRoot.parent || anchorItem, localX, localY);
+            menuAnchor.parent = menuRoot.parent || anchorItem;
+            menuAnchor.x = Math.round(mapped.x);
+            menuAnchor.y = Math.round(mapped.y);
+            dialogLoader.item.openDialog();
+        }
     }
 
     function close() {
-        popupDialog.visible = false;
+        if (inlinePopup.visible)
+            inlinePopup.close();
+        if (dialogLoader.item)
+            dialogLoader.item.closeDialog();
     }
 
     function triggerDisableSender() {
@@ -78,7 +137,10 @@ Item {
 
     function triggerOpenSettings() {
         close();
-        KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
+        menuRoot.settingsOpened();
+        Qt.callLater(() => {
+            KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
+        });
     }
 
     function triggerToggleExpand() {
@@ -86,120 +148,218 @@ Item {
         menuRoot.toggleExpandRequested();
     }
 
-    PlasmaCore.Dialog {
-        id: popupDialog
-        objectName: "wmNotificationActionMenu"
-        visualParent: menuAnchor
-        location: PlasmaCore.Types.Floating
-        type: PlasmaCore.Dialog.PopupMenu
-        flags: Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
-        backgroundHints: PlasmaCore.Types.NoBackground
-        hideOnWindowDeactivate: true
+    component MenuSurface: FocusScope {
+        id: surfaceScope
+        implicitWidth: Math.min(356, Math.max(244, Math.ceil(menuColumn.implicitWidth + 10)))
+        implicitHeight: Math.ceil(menuColumn.implicitHeight + 10)
+        focus: true
 
-        mainItem: FocusScope {
-            id: menuFocus
-            implicitWidth: Math.min(368, Math.max(244, Math.ceil(menuColumn.implicitWidth + 10)))
-            implicitHeight: Math.ceil(menuColumn.implicitHeight + 10)
-            Layout.minimumWidth: implicitWidth
-            Layout.preferredWidth: implicitWidth
-            Layout.maximumWidth: implicitWidth
-            Layout.minimumHeight: implicitHeight
-            Layout.preferredHeight: implicitHeight
-            Layout.maximumHeight: implicitHeight
-            Keys.onEscapePressed: event => {
-                menuRoot.close();
-                event.accepted = true;
+        function focusFirstRow() {
+            const rows = [toggleRow, disableRow, settingsRow];
+            for (const r of rows) {
+                if (r.visible) {
+                    r.forceActiveFocus();
+                    return;
+                }
             }
+            menuColumn.forceActiveFocus();
+        }
 
-            Rectangle {
+        function stepFocus(delta) {
+            const rows = [toggleRow, disableRow, settingsRow].filter(r => r.visible);
+            if (rows.length === 0) return;
+            let idx = rows.findIndex(r => r.activeFocus);
+            if (idx < 0) {
+                idx = delta > 0 ? 0 : rows.length - 1;
+            } else {
+                idx = (idx + delta + rows.length) % rows.length;
+            }
+            rows[idx].forceActiveFocus();
+        }
+
+        Keys.onUpPressed: event => {
+            stepFocus(-1);
+            event.accepted = true;
+        }
+        Keys.onDownPressed: event => {
+            stepFocus(1);
+            event.accepted = true;
+        }
+        Keys.onEscapePressed: event => {
+            menuRoot.close();
+            event.accepted = true;
+        }
+
+        // Soft ambient + key elevation shadow for in-scene overlay parity with 26H2 MenuFlyoutPresenter
+        Rectangle {
+            visible: menuRoot.inlineOverlay
+            anchors.fill: frameRect
+            anchors.margins: -3
+            anchors.topMargin: -1
+            anchors.bottomMargin: -5
+            radius: ControlMetrics.overlayCornerRadius + 3
+            color: menuRoot.themePalette.isDark ? Qt.rgba(0, 0, 0, 0.36) : Qt.rgba(0, 0, 0, 0.14)
+        }
+        Rectangle {
+            visible: menuRoot.inlineOverlay
+            anchors.fill: frameRect
+            anchors.margins: -1
+            anchors.bottomMargin: -2
+            radius: ControlMetrics.overlayCornerRadius + 1
+            color: menuRoot.themePalette.isDark ? Qt.rgba(0, 0, 0, 0.24) : Qt.rgba(0, 0, 0, 0.08)
+        }
+
+        Rectangle {
+            id: frameRect
+            anchors.fill: parent
+            radius: ControlMetrics.overlayCornerRadius
+            color: menuRoot.themePalette.isDark
+                ? Qt.rgba(0.173, 0.173, 0.173, 0.98)
+                : Qt.rgba(0.976, 0.976, 0.976, 0.98)
+            border.width: 1
+            border.color: menuRoot.themePalette.surfaceBorder
+
+            ColumnLayout {
+                id: menuColumn
                 anchors.fill: parent
-                radius: ControlMetrics.overlayCornerRadius
-                color: palette.isDark ? Qt.rgba(0.173, 0.173, 0.173, 0.98) : Qt.rgba(0.976, 0.976, 0.976, 0.98)
-                border.width: 1
-                border.color: palette.surfaceBorder
+                anchors.margins: 5
+                spacing: 2
 
-                ColumnLayout {
-                    id: menuColumn
-                    anchors.fill: parent
-                    anchors.margins: 5
-                    spacing: 2
+                component MenuRow: Rectangle {
+                    id: rowItem
+                    property string iconGlyph: ""
+                    property string labelText: ""
+                    signal triggered()
 
-                    component MenuRow: Rectangle {
-                        id: rowItem
-                        property string iconGlyph: ""
-                        property string labelText: ""
-                        signal triggered()
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
+                    Layout.preferredHeight: ControlMetrics.menuItemMinimumHeight
+                    implicitWidth: rowLayout.implicitWidth + 22
+                    implicitHeight: ControlMetrics.menuItemMinimumHeight
+                    radius: ControlMetrics.controlCornerRadius
+                    color: rowTap.pressed ? menuRoot.themePalette.pressed
+                        : (rowHover.hovered || activeFocus ? menuRoot.themePalette.hover : "transparent")
+                    activeFocusOnTab: visible
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: labelText
+                    Accessible.onPressAction: rowItem.triggered()
+                    Keys.onReturnPressed: event => { rowItem.triggered(); event.accepted = true; }
+                    Keys.onEnterPressed: event => { rowItem.triggered(); event.accepted = true; }
+                    Keys.onSpacePressed: event => { rowItem.triggered(); event.accepted = true; }
 
-                        Layout.fillWidth: true
-                        Layout.minimumHeight: ControlMetrics.menuItemMinimumHeight
-                        Layout.preferredHeight: ControlMetrics.menuItemMinimumHeight
-                        implicitWidth: rowLayout.implicitWidth + 22
-                        implicitHeight: ControlMetrics.menuItemMinimumHeight
-                        radius: ControlMetrics.controlCornerRadius
-                        color: rowTap.pressed ? menuRoot.themePalette.pressed
-                            : (rowHover.hovered || activeFocus ? menuRoot.themePalette.hover : "transparent")
-                        activeFocusOnTab: visible
-                        Accessible.role: Accessible.MenuItem
-                        Accessible.name: labelText
-                        Accessible.onPressAction: rowItem.triggered()
-                        Keys.onReturnPressed: rowItem.triggered()
-                        Keys.onEnterPressed: rowItem.triggered()
-                        Keys.onSpacePressed: rowItem.triggered()
+                    HoverHandler { id: rowHover }
+                    TapHandler {
+                        id: rowTap
+                        acceptedButtons: Qt.LeftButton
+                        onTapped: rowItem.triggered()
+                    }
 
-                        HoverHandler { id: rowHover }
-                        TapHandler {
-                            id: rowTap
-                            acceptedButtons: Qt.LeftButton
-                            onTapped: rowItem.triggered()
+                    RowLayout {
+                        id: rowLayout
+                        anchors.fill: parent
+                        anchors.leftMargin: 11
+                        anchors.rightMargin: 11
+                        spacing: 10
+
+                        NotificationFluentIcon {
+                            Layout.preferredWidth: 15
+                            Layout.preferredHeight: 15
+                            glyph: rowItem.iconGlyph
+                            color: menuRoot.themePalette.text
                         }
 
-                        RowLayout {
-                            id: rowLayout
-                            anchors.fill: parent
-                            anchors.leftMargin: 11
-                            anchors.rightMargin: 11
-                            spacing: 10
-
-                            NotificationFluentIcon {
-                                Layout.preferredWidth: 15
-                                Layout.preferredHeight: 15
-                                glyph: rowItem.iconGlyph
-                                color: menuRoot.themePalette.text
-                            }
-
-                            PlasmaComponents.Label {
-                                Layout.fillWidth: true
-                                text: rowItem.labelText
-                                textFormat: Text.PlainText
-                                font.pixelSize: 13
-                                color: menuRoot.themePalette.text
-                                elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
-                            }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: rowItem.labelText
+                            textFormat: Text.PlainText
+                            font.pixelSize: 13
+                            color: menuRoot.themePalette.text
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
                         }
                     }
+                }
 
-                    MenuRow {
-                        objectName: "wmMenuToggleExpand"
-                        visible: menuRoot.canToggleExpand
-                        iconGlyph: menuRoot.isExpanded ? "chevron-up" : "chevron-down"
-                        labelText: menuRoot.isExpanded ? i18n("Collapse notification") : i18n("Expand notification")
-                        onTriggered: menuRoot.triggerToggleExpand()
+                MenuRow {
+                    id: toggleRow
+                    objectName: "wmMenuToggleExpand"
+                    visible: menuRoot.canToggleExpand
+                    iconGlyph: menuRoot.isExpanded ? "chevron-up" : "chevron-down"
+                    labelText: menuRoot.isExpanded ? i18n("Collapse notification") : i18n("Expand notification")
+                    onTriggered: menuRoot.triggerToggleExpand()
+                }
+
+                MenuRow {
+                    id: disableRow
+                    objectName: "wmMenuDisableSender"
+                    visible: menuRoot.canDisableSender
+                    iconGlyph: "prohibit"
+                    labelText: i18n("Turn off all notifications for %1", menuRoot.senderName)
+                    onTriggered: menuRoot.triggerDisableSender()
+                }
+
+                MenuRow {
+                    id: settingsRow
+                    objectName: "wmMenuNotificationSettings"
+                    iconGlyph: "settings"
+                    labelText: i18n("Go to notification settings")
+                    onTriggered: menuRoot.triggerOpenSettings()
+                }
+            }
+        }
+    }
+
+    QQC2.Popup {
+        id: inlinePopup
+        objectName: "wmNotificationActionPopup"
+        popupType: QQC2.Popup.Item
+        modal: true
+        dim: false
+        focus: true
+        padding: 0
+        closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+        background: Item {}
+        contentItem: MenuSurface {
+            id: inlineSurface
+        }
+        onOpened: inlineSurface.focusFirstRow()
+    }
+
+    Loader {
+        id: dialogLoader
+        active: !menuRoot.inlineOverlay
+        sourceComponent: Component {
+            Item {
+                readonly property bool dialogVisible: popupDialog.visible
+                function openDialog() {
+                    popupDialog.visible = true;
+                    popupDialog.requestActivate();
+                    dialogSurface.focusFirstRow();
+                }
+                function closeDialog() {
+                    popupDialog.visible = false;
+                }
+                PlasmaCore.Dialog {
+                    id: popupDialog
+                    objectName: "wmNotificationActionMenu"
+                    visualParent: menuAnchor
+                    location: PlasmaCore.Types.Floating
+                    type: PlasmaCore.Dialog.PopupMenu
+                    flags: Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
+                    backgroundHints: PlasmaCore.Types.NoBackground
+                    hideOnWindowDeactivate: true
+                    onActiveChanged: {
+                        if (!active && visible)
+                            popupDialog.visible = false;
                     }
-
-                    MenuRow {
-                        objectName: "wmMenuDisableSender"
-                        visible: menuRoot.canDisableSender
-                        iconGlyph: "prohibit"
-                        labelText: i18n("Turn off all notifications for %1", menuRoot.senderName)
-                        onTriggered: menuRoot.triggerDisableSender()
-                    }
-
-                    MenuRow {
-                        objectName: "wmMenuNotificationSettings"
-                        iconGlyph: "settings"
-                        labelText: i18n("Go to notification settings")
-                        onTriggered: menuRoot.triggerOpenSettings()
+                    mainItem: MenuSurface {
+                        id: dialogSurface
+                        Layout.minimumWidth: implicitWidth
+                        Layout.preferredWidth: implicitWidth
+                        Layout.maximumWidth: implicitWidth
+                        Layout.minimumHeight: implicitHeight
+                        Layout.preferredHeight: implicitHeight
+                        Layout.maximumHeight: implicitHeight
                     }
                 }
             }

@@ -51,6 +51,8 @@ def verify(revision, filename):
             "scripts/theme/accent-control.py", "scripts/theme/wallpaper-icc.py",
             "scripts/theme/theme-files.py",
             "app-decorations/kvantum/live-reload-1.1.9.patch",
+            "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/CMakeLists.txt",
+            "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/cornerseffect.cpp",
             "prebuilt/SHA256SUMS",
             "bundled-store-artwork/manifest.json",
             "bundled-store-artwork/Microsoft_Store_logo_dark.svg",

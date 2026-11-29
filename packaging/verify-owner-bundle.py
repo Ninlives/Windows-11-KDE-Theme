@@ -189,6 +189,8 @@ def verify(revision, filename):
             "plasma/applets/org.kde.windowsmodern.systemtray/contents/ui/PanelStatusGlyph.qml",
             "plasma/applets/org.kde.windowsmodern.icontasks/CMakeLists.txt",
             "plasma/containmentactions/org.kde.windowsmodern.contextmenu/CMakeLists.txt",
+            "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/CMakeLists.txt",
+            "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/cornerseffect.cpp",
             "bundled-store-artwork/manifest.json",
             "bundled-store-artwork/Microsoft_Store_logo_dark.svg",
             "bundled-store-artwork/Microsoft_Store_logo_light.svg",

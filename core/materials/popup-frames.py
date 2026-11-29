@@ -29,10 +29,10 @@ def render(template, mode, role, variant):
         border = "#3F3F3F" if mode == "dark" else "#E5E5E5"
     a, b, far = 4+r, 4+r+48, 4+2*r+48
     sr, send = r+12, 2*(r+12)+48
-    values = dict(R=r, I=r-1, A=a, B=b, FAR=far, SR=sr,
+    values = dict(R=r, I=r-1, HR=f"{r - 0.5:g}", A=a, B=b, FAR=far, SR=sr,
                   SA=84+sr, SB=84+send-sr, SX=send-sr,
                   SEND=send, SYEND=84+send,
-                  CO=f"{r / sr:g}", CM=f"{(r + 12 * 0.45) / sr:g}",
+                  CO=f"{(r - 0.5) / sr:g}", CM=f"{(r + 12 * 0.45) / sr:g}",
                   FILL=f'fill="{fill}" fill-opacity="{opacity}"',
                   BORDER=border)
     # Content padding is independent of the nine-slice corner geometry.

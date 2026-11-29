@@ -351,6 +351,7 @@ unload_scripts() {
     for id in org.kde.windowsmodern.osd org.kde.windowsmodern.snapkeys org.kde.windowsmodern.snaplayouts; do
         busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$id" >/dev/null 2>&1 || true
     done
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || true
 }
 restore_original() {
     local result=0
@@ -626,7 +627,9 @@ for required in nix/test-runtime.nix scripts/nixos-test-state.py scripts/verify-
     plasma/applets/org.kde.windowsmodern.icontasks/CMakeLists.txt \
     plasma/applets/org.kde.windowsmodern.icontasks/contents/ui/main.qml \
     plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/main.qml \
-    plasma/applets/org.kde.windowsmodern.digitalclock/contents/ui/main.qml; do
+    plasma/applets/org.kde.windowsmodern.digitalclock/contents/ui/main.qml \
+    plasma/kwineffects/org.kde.windowsmodern.roundedcorners/CMakeLists.txt \
+    plasma/kwineffects/org.kde.windowsmodern.roundedcorners/cornerseffect.cpp; do
     [ -s "$ROOT/$required" ] || {
         printf '测试包缺少源码：%s\n未修改桌面。请完整解压 ZIP。\n' "$ROOT/$required" >&2
         exit 1
@@ -770,22 +773,24 @@ fi
 tray="$plugin/plasma/applets/org.kde.windowsmodern.systemtray.so"
 tasks="$plugin/plasma/applets/org.kde.windowsmodern.icontasks.so"
 menu="$plugin/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
-if [[ ! -s "$tray" || ! -s "$tasks" || ! -s "$menu" ]]; then
+corners="$plugin/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
+if [[ ! -s "$tray" || ! -s "$tasks" || ! -s "$menu" || ! -s "$corners" ]]; then
     echo "C++ 插件未完整构建。" >&2
     exit 1
 fi
 tray_token="$(cat "$PROFILE/wm-token-systemtray")"
 tasks_token="$(cat "$PROFILE/wm-token-icontasks")"
 menu_token="$(cat "$PROFILE/wm-token-contextmenu")"
-verify_args=(--tray-token "$tray_token" --tasks-token "$tasks_token" --tray "$tray" --tasks "$tasks" --menu "$menu" --menu-token "$menu_token")
+corners_token="$(cat "$PROFILE/wm-token-roundedcorners")"
+verify_args=(--tray-token "$tray_token" --tasks-token "$tasks_token" --tray "$tray" --tasks "$tasks" --menu "$menu" --menu-token "$menu_token" --corners "$corners" --corners-token "$corners_token")
 "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}"
-printf '系统托盘源码及 ABI 标识：%s\n任务栏源码及 ABI 标识：%s\n' "$tray_token" "$tasks_token"
+printf '系统托盘源码及 ABI 标识：%s\n任务栏源码及 ABI 标识：%s\n窗口圆角源码及 ABI 标识：%s\n' "$tray_token" "$tasks_token" "$corners_token"
 printf '系统托盘构建输入：%s\n任务栏构建输入：%s\n' "$(cat "$PROFILE/wm-source-systemtray")" "$(cat "$PROFILE/wm-source-icontasks")"
 
 # Exact Qt/Plasma library paths must agree with the live shell, not just
 # their major version. An incompatible update is stopped before any settings change.
 pid="$(systemctl --user show "$SERVICE" -p MainPID --value)"
-"$PYTHON" - "$pid" "$tray" "$tasks" "$menu" <<'PY'
+"$PYTHON" - "$pid" "$tray" "$tasks" "$menu" "$corners" <<'PY'
 import pathlib, re, subprocess, sys
 pid, *plugins = sys.argv[1:]
 maps = pathlib.Path("/proc", pid, "maps").read_text()
@@ -917,6 +922,7 @@ else
 fi
 echo "正在自动备份原始桌面配置和将被替换的资源……"
 wm_progress 68 "$(wm_msg p_stage)"
+busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || true
 stop_shell
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" install --root "$ROOT" --state "$STATE" --profile "$PROFILE" "${upgrade_args[@]}"
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" verify-sources --root "$ROOT" --state "$STATE" --profile "$PROFILE" --before-materials
@@ -1011,6 +1017,7 @@ for dir in "$ROOT"/plasma/kwinscripts/*/; do
     kwriteconfig6 --file kwinrc --group Plugins --key "$(basename "$dir")Enabled" true
 done
 kwriteconfig6 --file kwinrc --group Plugins --key minimizeallEnabled true
+kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
 kwriteconfig6 --file spectaclerc --group General --key useReleaseToCapture true
 kwriteconfig6 --file spectaclerc --group General --key autoSaveImage true
 kwriteconfig6 --file spectaclerc --group General --key clipboardGroup PostScreenshotCopyImage
@@ -1047,6 +1054,9 @@ else
     esac
     # Do not apply global theme defaults or reset wallpaper, shortcuts,
     # pinned apps, layout or the user's light/dark preference on upgrade.
+    if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" ]; then
+        kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
+    fi
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
 fi
 
@@ -1080,6 +1090,10 @@ fi
     "$PYTHON" "$ROOT/scripts/theme/window-frames.py" "${material_args[@]}"
 )
 busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+if [ "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" != "false" ]; then
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || \
+        echo "提示：KWin 窗口圆角插件将在下次登录或合成器重载后激活（当前自动保持 Aurorae 圆角与阴影安全回退）。"
+fi
 
 # Install just the new native clipboard binding on both fresh installs and
 # upgrades, without resetting the user's other shortcuts.

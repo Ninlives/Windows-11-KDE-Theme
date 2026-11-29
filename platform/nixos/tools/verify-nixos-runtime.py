@@ -45,6 +45,8 @@ def main():
     p.add_argument("--tasks", required=True, type=Path)
     p.add_argument("--menu", type=Path)
     p.add_argument("--menu-token")
+    p.add_argument("--corners", type=Path)
+    p.add_argument("--corners-token")
     p.add_argument("--pid", type=int)
     p.add_argument("--quiet", action="store_true")
     args = p.parse_args()
@@ -62,10 +64,17 @@ def main():
             raise RuntimeError("Incomplete context menu build identity")
         if args.menu:
             plugins.append(("contextmenu", args.menu, args.menu_token))
+        if bool(args.corners) != bool(args.corners_token):
+            raise RuntimeError("Incomplete rounded corners build identity")
         for label, path, token in plugins:
             resolved = verify_plugin(path, token, maps)
             if not args.quiet:
                 print(f"{label} {'LOADED' if maps is not None else 'BUILT'}: {resolved}")
+        if args.corners:
+            # KWin effect plugins load inside kwin_wayland, not plasmashell (--pid).
+            resolved_corners = verify_plugin(args.corners, args.corners_token, None)
+            if not args.quiet:
+                print(f"roundedcorners BUILT: {resolved_corners}")
     except (OSError, ValueError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)
         return 1

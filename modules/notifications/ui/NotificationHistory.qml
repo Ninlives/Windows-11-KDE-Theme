@@ -33,8 +33,23 @@ ColumnLayout {
     readonly property int activeChromeHeight: headerHeight + (effectiveDnd ? spacing + dndHeight : 0) + spacing
     readonly property int minimumSectionHeight: headerHeight + spacing + emptyHeight
     readonly property int preferredSectionHeight: notificationModel.count > 0
-        ? activeChromeHeight + Math.max(88, Math.ceil(list.contentHeight))
+        ? activeChromeHeight + Math.max(88, Math.ceil(list.contentHeight) + 2)
         : activeChromeHeight + emptyHeight
+    readonly property bool actionMenuOpen: actionMenu.menuOpen
+
+    signal closeHostRequested()
+
+    function closeActionMenu() {
+        actionMenu.close();
+    }
+
+    function openNotificationSettings() {
+        actionMenu.close();
+        history.closeHostRequested();
+        Qt.callLater(() => {
+            KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications");
+        });
+    }
 
     function isSystemDaemon(appName, iconName) {
         const rawName = String(appName || "").trim().toLowerCase();
@@ -53,6 +68,8 @@ ColumnLayout {
 
     property int modelRevision: 0
     property int contextMenuTargetRow: -1
+    property bool contextMenuOnHeader: false
+    property var contextMenuTargetCard: null
 
     function rowData(row, roleName, roleEnum) {
         if (row < 0 || row >= notificationModel.count) return undefined;
@@ -131,11 +148,20 @@ ColumnLayout {
 
     NotificationActionMenu {
         id: actionMenu
+        inlineOverlay: true
         settings: history.settings
         onMenuOpenChanged: {
-            if (!menuOpen)
+            if (!menuOpen) {
                 history.contextMenuTargetRow = -1;
+                history.contextMenuOnHeader = false;
+                history.contextMenuTargetCard = null;
+            }
         }
+        onToggleExpandRequested: {
+            if (history.contextMenuTargetCard && typeof history.contextMenuTargetCard.toggleExpandFromMenu === "function")
+                history.contextMenuTargetCard.toggleExpandFromMenu();
+        }
+        onSettingsOpened: history.closeHostRequested()
         onSenderDisabled: {
             const targetRow = history.contextMenuTargetRow;
             if (targetRow >= 0 && targetRow < history.notificationModel.count) {
@@ -334,11 +360,11 @@ ColumnLayout {
             activeFocusOnTab: true
             Accessible.role: Accessible.Link
             Accessible.name: text
-            Accessible.onPressAction: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
-            Keys.onReturnPressed: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
-            Keys.onEnterPressed: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
-            Keys.onSpacePressed: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications")
-            TapHandler { onTapped: KCMUtils.KCMLauncher.openSystemSettings("kcm_notifications") }
+            Accessible.onPressAction: history.openNotificationSettings()
+            Keys.onReturnPressed: history.openNotificationSettings()
+            Keys.onEnterPressed: history.openNotificationSettings()
+            Keys.onSpacePressed: history.openNotificationSettings()
+            TapHandler { onTapped: history.openNotificationSettings() }
             HoverHandler { id: linkHover; cursorShape: Qt.PointingHandCursor }
         }
     }
@@ -365,7 +391,7 @@ ColumnLayout {
         Layout.minimumHeight: 0
         Layout.preferredHeight: Math.max(history.emptyHeight, contentHeight)
         visible: count > 0
-        interactive: contentHeight > height
+        interactive: contentHeight > height + 2
         model: notificationModel
         spacing: 6
         clip: true
@@ -450,20 +476,21 @@ ColumnLayout {
                 swipingOut = false;
             }
 
-            width: Math.max(1, list.width - (list.contentHeight > list.height ? 10 : 2))
+            width: Math.max(1, list.width - (list.contentHeight > list.height + 2 ? 10 : 2))
             implicitHeight: content.implicitHeight
             height: implicitHeight
 
-            function openContextMenu(anchorItem, lx, ly) {
+            function toggleExpandFromMenu() {
+                if (card.groupTotalCount > 1 && card.groupRow >= 0)
+                    history.toggleGroupExpanded(card.groupRow);
+                else if (card.bodyExpandable)
+                    card.bodyExpanded = !card.bodyExpanded;
+            }
+
+            function openContextMenu(anchorItem, lx, ly, onHeader) {
                 history.contextMenuTargetRow = card.index;
-                const connToggle = () => {
-                    actionMenu.toggleExpandRequested.disconnect(connToggle);
-                    if (card.groupTotalCount > 1 && card.groupRow >= 0)
-                        history.toggleGroupExpanded(card.groupRow);
-                    else if (card.bodyExpandable)
-                        card.bodyExpanded = !card.bodyExpanded;
-                };
-                actionMenu.toggleExpandRequested.connect(connToggle);
+                history.contextMenuOnHeader = !!onHeader;
+                history.contextMenuTargetCard = card;
                 actionMenu.openFor(anchorItem, lx, ly, {
                     senderName: card.senderDisplayName,
                     desktopEntry: card.model.desktopEntry || "",
@@ -488,12 +515,15 @@ ColumnLayout {
             function invoke(name) {
                 if (isGroup || isJob || model.expired) return;
                 const idx = notificationModel.index(index, 0);
-                const behavior = model.resident ? NotificationManager.Notifications.None
-                                                : NotificationManager.Notifications.Close;
+                const resident = !!model.resident;
+                const behavior = resident ? NotificationManager.Notifications.None
+                                          : NotificationManager.Notifications.Close;
                 if (name === "default")
                     notificationModel.invokeDefaultAction(idx, behavior);
                 else
                     notificationModel.invokeAction(idx, name, behavior);
+                if (!resident)
+                    history.closeHostRequested();
             }
 
             NumberAnimation {
@@ -568,7 +598,7 @@ ColumnLayout {
                         acceptedButtons: Qt.RightButton
                         onTapped: eventPoint => {
                             const p = eventPoint.position;
-                            card.openContextMenu(groupHeaderContainer, p.x, p.y);
+                            card.openContextMenu(groupHeaderContainer, p.x, p.y, true);
                         }
                     }
 
@@ -629,7 +659,7 @@ ColumnLayout {
                             glyphSize: 11
                             tooltipText: i18n("Clear all notifications from %1", card.senderDisplayName)
                             visible: !!card.model.closable
-                            opacity: (groupHover.hovered || (!card.isGroup && cardHover.hovered) || activeFocus || card.menuOpenForThis) ? 1.0 : 0.0
+                            opacity: (groupHover.hovered || activeFocus || (card.menuOpenForThis && history.contextMenuOnHeader)) ? 1.0 : 0.0
                             Behavior on opacity { NumberAnimation { duration: 100 } }
                             onClicked: history.closeRowOrGroup(card.index)
                         }
@@ -654,7 +684,7 @@ ColumnLayout {
                         acceptedButtons: Qt.RightButton
                         onTapped: eventPoint => {
                             const p = eventPoint.position;
-                            card.openContextMenu(cardSurface, p.x, p.y);
+                            card.openContextMenu(cardSurface, p.x, p.y, false);
                         }
                     }
 
@@ -708,9 +738,9 @@ ColumnLayout {
                                 glyph: "more"
                                 glyphSize: 13
                                 tooltipText: i18n("More options")
-                                opacity: (cardHover.hovered || card.menuOpenForThis || activeFocus || cardCloseBtn.activeFocus) ? 1.0 : 0.0
+                                opacity: (cardHover.hovered || (card.menuOpenForThis && !history.contextMenuOnHeader) || activeFocus || cardCloseBtn.activeFocus) ? 1.0 : 0.0
                                 Behavior on opacity { NumberAnimation { duration: 100 } }
-                                onClicked: card.openContextMenu(moreOptionsBtn, 0, moreOptionsBtn.height + 4)
+                                onClicked: card.openContextMenu(moreOptionsBtn, 0, moreOptionsBtn.height + 4, false)
                             }
 
                             QuietIconButton {
@@ -722,7 +752,7 @@ ColumnLayout {
                                 glyphSize: 10
                                 visible: !!card.model.closable
                                 tooltipText: i18n("Dismiss notification")
-                                opacity: (cardHover.hovered || card.menuOpenForThis || activeFocus || moreOptionsBtn.activeFocus) ? 1.0 : 0.0
+                                opacity: (cardHover.hovered || (card.menuOpenForThis && !history.contextMenuOnHeader) || activeFocus || moreOptionsBtn.activeFocus) ? 1.0 : 0.0
                                 Behavior on opacity { NumberAnimation { duration: 100 } }
                                 onClicked: history.closeRowOrGroup(card.index)
                             }

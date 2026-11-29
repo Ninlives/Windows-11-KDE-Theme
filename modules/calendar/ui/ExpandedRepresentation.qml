@@ -178,8 +178,21 @@ FocusScope {
     clip: true
     focus: true
     Keys.onEscapePressed: event => {
-        clockApplet.closeFlyout();
+        if (history.actionMenuOpen) {
+            history.closeActionMenu();
+        } else {
+            clockApplet.closeFlyout();
+        }
         event.accepted = true;
+    }
+
+    Connections {
+        target: expandedRoot.clockApplet
+        ignoreUnknownSignals: true
+        function onFlyoutOpenChanged() {
+            if (!expandedRoot.clockApplet.flyoutOpen)
+                history.closeActionMenu();
+        }
     }
 
     // Two independent surfaces on one transparent shell-role window.
@@ -220,6 +233,7 @@ FocusScope {
                 settings: expandedRoot.clockApplet.notificationSettings
                 timeLocale: expandedRoot.clockTimeLocale
                 timeFormat: expandedRoot.clockApplet.timeFormat || "h:mm AP"
+                onCloseHostRequested: expandedRoot.clockApplet.closeFlyout()
             }
         }
 

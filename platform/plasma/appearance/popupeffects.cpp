@@ -134,12 +134,12 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
                 break;
             }
             // Use window-local logical pixels, including fractional scales.
-            // Inset by 0.5px before integer polygonization so KWin's discrete
-            // QRegion never protrudes outside the 1px antialiased rounded stroke.
-            const QRectF inset = bounds.width() > 1.0 && bounds.height() > 1.0
-                ? bounds.adjusted(0.5, 0.5, -0.5, -0.5)
+            // Inset by 1.0px before integer polygonization (qRound) so KWin's
+            // discrete QRegion stays tucked behind the 1px antialiased border.
+            const QRectF inset = bounds.width() > 2.0 && bounds.height() > 2.0
+                ? bounds.adjusted(1.0, 1.0, -1.0, -1.0)
                 : bounds;
-            const qreal corner = qMin(qMax(qreal(0), radius - 0.5),
+            const qreal corner = qMin(qMax(qreal(0), radius - 1.0),
                                       qMin(inset.width(), inset.height()) / 2);
             QPainterPath path;
             path.addRoundedRect(inset, corner, corner);

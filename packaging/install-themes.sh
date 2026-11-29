@@ -21,6 +21,48 @@ for mode in dark light; do
     cp -r "$appearance_stage/aurorae/$package" "$AURORAE_DIR/"
 done
 
+install_rounded_corners_effect() {
+    prepare_module_sources
+    local src="$SRC_DIR/plasma/kwineffects/org.kde.windowsmodern.roundedcorners"
+    [ -f "$src/CMakeLists.txt" ] || return 0
+    local dst_dir
+    if [ "$UID" -eq 0 ]; then
+        local sys_qt
+        sys_qt="$(bash "$SRC_DIR/scripts/qt-plugin-dir.sh" 2>/dev/null || echo /usr/lib64/qt6/plugins)"
+        dst_dir="$sys_qt/kwin/effects/plugins"
+    else
+        dst_dir="$HOME/.local/lib/qt6/plugins/kwin/effects/plugins"
+        if [ -d "$HOME/.local/lib/qt-6/plugins" ] && [ ! -d "$HOME/.local/lib/qt6/plugins" ]; then
+            dst_dir="$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins"
+        fi
+    fi
+    local dst="$dst_dir/kwin_effect_windowsmodern_corners.so"
+    if fetch_prebuilt_plugin kwin_effect_windowsmodern_corners "$dst"; then
+        chmod 755 "$dst" 2>/dev/null || true
+        step "Window rounded corners (KWin compositor effect — prebuilt)"
+        return 0
+    fi
+    if ! command -v cmake &>/dev/null; then
+        warn "cmake not found — keeping Aurorae top corners + shadow fallback."
+        return 0
+    fi
+    local build_tmp built_so
+    build_tmp="$(mktemp -d)"
+    if cmake -S "$src" -B "$build_tmp" -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 &&
+       cmake --build "$build_tmp" --parallel "$(nproc 2>/dev/null || echo 2)" >/dev/null 2>&1; then
+        built_so="$(find "$build_tmp" -name 'kwin_effect_windowsmodern_corners.so' -print -quit)"
+        if [ -n "$built_so" ] && [ -s "$built_so" ]; then
+            mkdir -p "$dst_dir"
+            install -Dm755 "$built_so" "$dst"
+            step "Window rounded corners (KWin compositor effect)"
+        fi
+    else
+        warn "KWin development headers unavailable — keeping Aurorae top corners + shadow fallback."
+    fi
+    rm -rf -- "$build_tmp"
+}
+install_rounded_corners_effect
+
 # Scheme and Kvantum paints form one runtime palette. Serialize both
 # replacements against the tray and the mode switch.
 (

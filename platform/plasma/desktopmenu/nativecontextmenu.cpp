@@ -137,9 +137,9 @@ protected:
             win->setFormat(fmt);
         }
         const bool translucent = menu->property("wmDesktopMenuTranslucent").toBool();
-        if (translucent && menu->width() > 2 && menu->height() > 2) {
+        if (translucent && menu->width() > 3 && menu->height() > 3) {
             QPainterPath path;
-            path.addRoundedRect(QRectF(0.5, 0.5, menu->width() - 1.0, menu->height() - 1.0), 7.5, 7.5);
+            path.addRoundedRect(QRectF(1.0, 1.0, menu->width() - 2.0, menu->height() - 2.0), 7.0, 7.0);
             KWindowEffects::enableBlurBehind(win, true,
                 QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill));
         } else {

@@ -48,6 +48,10 @@ KONSOLE_LAUNCHER = "windowsmodern-konsole.desktop"
 KONSOLE_SYSTEM_LAUNCHER = "org.kde.konsole.desktop"
 DOLPHIN_LAUNCHER = "windowsmodern-dolphin.desktop"
 DOLPHIN_SYSTEM_LAUNCHER = "org.kde.dolphin.desktop"
+KWIN_CORNERS_REL = Path("qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so")
+
+def kwin_corners_target():
+    return (DATA.parent / "lib" / KWIN_CORNERS_REL).absolute()
 
 def exists(path):
     return path.exists() or path.is_symlink()
@@ -60,6 +64,17 @@ def validate(path):
     if path in (APP_STATE / "dolphinstaterc", APP_STATE / "konsolestaterc"):
         if APP_STATE.is_symlink():
             raise RuntimeError("Refusing to write through managed state directory: " + str(APP_STATE))
+        return path
+    corners_dst = kwin_corners_target()
+    if path == corners_dst:
+        local_root = DATA.parent
+        if local_root.is_symlink():
+            raise RuntimeError("Refusing to write through managed directory: " + str(local_root))
+        for parent in path.parents:
+            if parent == local_root:
+                break
+            if parent.is_symlink():
+                raise RuntimeError("Refusing to write through managed directory: " + str(parent))
         return path
     for root in (CONFIG, DATA):
         if path.is_relative_to(root) and path != root:
@@ -215,6 +230,12 @@ def plan(root, state, profile):
         result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
     result[DATA / "plasma/shells/org.kde.plasma.desktop"] = state / "staged-shell"
     result[DATA / "applications/windowsmodern-screenshot.desktop"] = root / "config/applications/windowsmodern-screenshot.desktop"
+    qt_prefix = "lib/qt-6/plugins"
+    if (profile / "wm-qt-plugin-prefix").is_file():
+        qt_prefix = (profile / "wm-qt-plugin-prefix").read_text(encoding="utf-8").strip() or qt_prefix
+    corners_so = profile / qt_prefix / "kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
+    if corners_so.is_file():
+        result[kwin_corners_target()] = corners_so.resolve()
     for name in ("org.kde.haruna.desktop", "org.kde.kwrite.desktop", "org.kde.kate.desktop",
                  "kvantummanager.desktop"):
         desktop = profile / "share/applications" / name
@@ -330,7 +351,7 @@ def snapshot(backup, targets):
         if key in entries:
             continue
         for parent in path.parents:
-            if parent in (CONFIG, DATA, APP_STATE):
+            if parent in (CONFIG, DATA, APP_STATE, DATA.parent / "lib"):
                 break
             if not exists(parent) and str(parent) not in manifest["absent_parents"]:
                 manifest["absent_parents"].append(str(parent))
@@ -492,6 +513,7 @@ def all_targets(mapping):
         DATA / "windows-modern/shell-assets",
         DATA / "windows-modern/backup/app-appearance.json",
         DATA / "windows-modern/transparency-off",
+        kwin_corners_target(),
     ] + [DATA / "locale" / lang / "LC_MESSAGES" / (domain + ".mo")
          for lang in LANGUAGES for domain in DOMAINS]
 

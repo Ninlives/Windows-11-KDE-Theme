@@ -17,7 +17,7 @@ belong to [core](../core/README.md). Native adapters belong to
 | showdesktop/ | Show Desktop UI/controller | Show Desktop applet |
 | calendar/ | Clock, time zones and combined popup composition | Digital Clock applet |
 | notifications/ | Notification history, focus session and notification presentation | Digital Clock composition host |
-| windowmanager/ | Snap layouts/keys, Alt+Tab, OSD and Aurorae decoration | KWin scripts, switcher and Aurorae |
+| windowmanager/ | Snap layouts/keys, Alt+Tab, OSD, Aurorae decoration and KWin rounded-corners effect (`roundedcorners/`) | KWin scripts, C++ `OffscreenEffect` plugin, switcher and Aurorae |
 | desktopmenu/ | Desktop context-menu layout | Containment-action plugin |
 | lockscreen/ | Session lock UI/config | Lock-screen shell overlay |
 | login/ | Greeter UI | Global theme / login-manager host |

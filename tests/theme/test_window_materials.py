@@ -1868,13 +1868,13 @@ class WindowMaterialTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 svg = elements(render_kvantum_svg(ROOT, mode))
                 self.assertEqual(svg['menu-normal'].get('fill'), color)
-                self.assertEqual(svg['menu-normal'].get('opacity'), '.78')
+                self.assertEqual(svg['menu-normal'].get('opacity'), '.96')
                 for part in ('top', 'bottom', 'left', 'right', 'topleft', 'topright',
                              'bottomleft', 'bottomright'):
                     item = svg['menu-normal-' + part]
                     self.assertEqual(len(item), 2)
                     self.assertEqual([x.get('fill') for x in item], [border, color])
-                    self.assertEqual([x.get('opacity') for x in item], ['.9', '.78'])
+                    self.assertEqual([x.get('opacity') for x in item], ['.9', '.96'])
                 config = render_kvantum_config(ROOT, mode)
                 menu = config.split('[Menu]\n', 1)[1].split('[MenuItem]', 1)[0]
                 for side in ('top', 'bottom', 'left', 'right'):

@@ -396,7 +396,7 @@
      transform="matrix(0.37500035,0,0,1.3333275,128.87498,-1207.8108)">
     <rect
        transform="matrix(0,-1,-1,0,0,0)"
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.54919"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.54919"
        id="rect4265"
        width="11.999931"
        height="32.000015"
@@ -407,7 +407,7 @@
      id="mask-topleft"
      transform="matrix(1.5999977,0,0,1.5999942,99.200029,-1450.5741)">
     <path
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke-width:2"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke-width:2"
        d="m 23,910.36218 c -5.539984,0 -10,4.46002 -10,10 h 10 z"
        id="path4277"
        inkscape:connector-curvature="0" />
@@ -416,7 +416,7 @@
      id="mask-topright"
      transform="matrix(2.0000036,0,0,2.0000159,49.999796,-1814.7389)">
     <path
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke-width:1.6"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke-width:1.6"
        d="m 49.000013,910.36218 v 7.99999 H 57 c 0,-4.43198 -3.568007,-7.99999 -7.999987,-7.99999 z"
        id="path4287"
        inkscape:connector-curvature="0" />
@@ -430,14 +430,14 @@
        height="32.000015"
        width="9.9999723"
        id="rect4291"
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.41421"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.41421"
        transform="rotate(90)" />
   </g>
   <g
      id="mask-bottomleft"
      transform="matrix(1.3333288,0,0,1.3333268,102.66673,-1222.4767)">
     <path
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke-width:2.40001"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke-width:2.40001"
        d="m 13,942.36218 c 0,6.64797 5.35202,12 12,12 v -12 z"
        id="path4303"
        inkscape:connector-curvature="0" />
@@ -446,7 +446,7 @@
      id="mask-bottomright"
      transform="matrix(1.3333336,0,0,1.3333316,87.999988,-1222.4813)">
     <path
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke-width:2.40001"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke-width:2.40001"
        d="m 45,942.36218 v 12 c 6.64798,0 12,-5.35203 12,-12 z"
        id="path4313"
        inkscape:connector-curvature="0" />
@@ -460,14 +460,14 @@
        height="20.000069"
        width="11.999996"
        id="rect4317"
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.22475"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.22475"
        transform="scale(-1,1)" />
   </g>
   <g
      id="mask-right"
      transform="matrix(1.6000014,0,0,0.37500479,72.799936,-321.64022)">
     <rect
-       style="opacity:0.97;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.41421"
+       style="opacity:1;fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.41421"
        id="rect4323"
        width="9.9999828"
        height="32.000023"
@@ -475,7 +475,7 @@
        y="916.36218" />
   </g>
   <rect
-     style="opacity:0.97;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.375001"
+     style="opacity:1;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.375001"
      id="mask-center"
      width="12.000025"
      height="12.000025"

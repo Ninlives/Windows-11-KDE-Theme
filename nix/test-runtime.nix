@@ -98,6 +98,65 @@ let
     id = "org.kde.windowsmodern.contextmenu";
     namespace = "containmentactions";
   };
+  roundedcorners =
+    let
+      src = ../plasma/kwineffects/org.kde.windowsmodern.roundedcorners;
+      id = "kwin_effect_windowsmodern_corners";
+      source = lib.cleanSourceWith {
+        inherit src;
+        filter = path: type:
+          let n = baseNameOf path; in
+          !(n == "build" || lib.hasPrefix "build-" n || n == "wm-build" || n == ".git");
+      };
+      identity = builtins.hashString "sha256" (builtins.toJSON {
+        source = toString source;
+        inherit nixpkgsPath plasmaVersion id;
+        recipe = builtins.hashFile "sha256" ./test-runtime.nix;
+      });
+    in pkgs.stdenv.mkDerivation {
+      pname = "windows-modern-test-roundedcorners";
+      version = plasmaVersion + "-" + builtins.substring 0 16 identity;
+      wmBuildToken = identity;
+      src = source;
+      nativeBuildInputs = [ pkgs.cmake pkgs.ninja pkgs.pkg-config k.extra-cmake-modules k.qttools pkgs.python3 ];
+      buildInputs = deps ++ [
+        k.kwin k.kdecoration
+        pkgs.wayland pkgs.libepoxy pkgs.libdrm
+        pkgs.vulkan-headers pkgs.vulkan-loader
+        (pkgs.libxcb or pkgs.xorg.libxcb)
+      ];
+      dontUseCmakeConfigure = true;
+      dontUseNinjaBuild = true;
+      dontUseNinjaInstall = true;
+      dontWrapQtApps = true;
+      postPatch = ''
+        cat > wm_build_identity.cpp <<EOF
+        extern "C" __attribute__((visibility("default"))) const char *windowsmodern_nixos_build_token() {
+            return "$wmBuildToken";
+        }
+        EOF
+        printf '\n%s\n' 'target_sources(${id} PRIVATE wm_build_identity.cpp)' >> CMakeLists.txt
+      '';
+      configurePhase = ''
+        runHook preConfigure
+        cmake -S . -B wm-build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$out"
+        runHook postConfigure
+      '';
+      buildPhase = ''
+        runHook preBuild
+        cmake --build wm-build --parallel "$NIX_BUILD_CORES"
+        runHook postBuild
+      '';
+      installPhase = ''
+        runHook preInstall
+        so_path="$(find wm-build -name '${id}.so' -print -quit)"
+        [ -n "$so_path" ] || { echo "Missing built ${id}.so" >&2; exit 1; }
+        install -Dm755 "$so_path" "$out/${prefix}/kwin/effects/plugins/${id}.so"
+        printf '%s\n' "$src" > "$out/wm-source-roundedcorners"
+        printf '%s\n' "$wmBuildToken" > "$out/wm-token-roundedcorners"
+        runHook postInstall
+      '';
+    };
   python = pkgs.python3.withPackages (p: [ p.pillow p.fonttools p.pygobject3 ]);
   stockKvantum = pkgs.qt6Packages.qtstyleplugin-kvantum;
   # Same Qt ABI and plugin key. Apply only to the reviewed upstream tag.
@@ -124,7 +183,7 @@ assert lib.assertMsg (k.plasma-workspace.version == plasmaVersion)
 pkgs.symlinkJoin {
   name = "windows-modern-nixos-test-runtime-" + plasmaVersion + "-" + buildToken;
   paths = [
-    tasks tray contextmenu kvantum pkgs.bibata-cursors
+    tasks tray contextmenu roundedcorners kvantum pkgs.bibata-cursors
     python pkgs.git pkgs.curl pkgs.gnutar pkgs.zip pkgs.unzip pkgs.dbus
     pkgs.xdg-utils pkgs.haruna k.kate
   ] ++ lib.optional (konsoleVersion != "") konsoleLauncher

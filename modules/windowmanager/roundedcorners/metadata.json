@@ -1,0 +1,24 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "matinlotfali@gmail.com",
+                "Name": "Matin Lotfaliei (KDE-Rounded-Corners upstream)"
+            },
+            {
+                "Name": "Windows Modern contributors"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Windows 11 26H2 compositor window rounded corners, 1px surface/accent border stroke, and elevation shadows across SSD, CSD, and frameless windows.",
+        "EnabledByDefault": true,
+        "Id": "kwin_effect_windowsmodern_corners",
+        "License": "GPL-3.0-or-later",
+        "Name": "Windows Modern Rounded Corners",
+        "Version": "1.2.2",
+        "Website": "https://github.com/matinlotfali/KDE-Rounded-Corners"
+    },
+    "org.kde.kwin.effect": {
+        "video": ""
+    }
+}

@@ -8,21 +8,21 @@
     <radialGradient id="shade-corner" gradientUnits="userSpaceOnUse" cx="@SR@" cy="@SR@" r="@SR@"><stop offset="@CO@" stop-color="#000000" stop-opacity="0.24"/><stop offset="@CM@" stop-color="#000000" stop-opacity="0.08"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
   </defs>
   <g id="topleft" transform="translate(4 4)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" @FILL@/><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ 1 A @I@ @I@ 0 0 0 1 @R@ Z" fill="@BORDER@"/></g>
-  <g id="mask-topleft" transform="translate(80 0) translate(4 4)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" fill="#000000"/></g>
+  <g id="mask-topleft" transform="translate(80 0) translate(4 4)"><rect width="@R@" height="@R@" fill="#000000" fill-opacity="0"/><path d="M 1 @R@ A @I@ @I@ 0 0 1 @R@ 1 L @R@ @R@ Z" fill="#000000"/></g>
   <g id="topright" transform="translate(@FAR@ 4) scale(-1 1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" @FILL@/><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ 1 A @I@ @I@ 0 0 0 1 @R@ Z" fill="@BORDER@"/></g>
-  <g id="mask-topright" transform="translate(80 0) translate(@FAR@ 4) scale(-1 1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" fill="#000000"/></g>
+  <g id="mask-topright" transform="translate(80 0) translate(@FAR@ 4) scale(-1 1)"><rect width="@R@" height="@R@" fill="#000000" fill-opacity="0"/><path d="M 1 @R@ A @I@ @I@ 0 0 1 @R@ 1 L @R@ @R@ Z" fill="#000000"/></g>
   <g id="bottomleft" transform="translate(4 @FAR@) scale(1 -1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" @FILL@/><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ 1 A @I@ @I@ 0 0 0 1 @R@ Z" fill="@BORDER@"/></g>
-  <g id="mask-bottomleft" transform="translate(80 0) translate(4 @FAR@) scale(1 -1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" fill="#000000"/></g>
+  <g id="mask-bottomleft" transform="translate(80 0) translate(4 @FAR@) scale(1 -1)"><rect width="@R@" height="@R@" fill="#000000" fill-opacity="0"/><path d="M 1 @R@ A @I@ @I@ 0 0 1 @R@ 1 L @R@ @R@ Z" fill="#000000"/></g>
   <g id="bottomright" transform="translate(@FAR@ @FAR@) scale(-1 -1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" @FILL@/><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ 1 A @I@ @I@ 0 0 0 1 @R@ Z" fill="@BORDER@"/></g>
-  <g id="mask-bottomright" transform="translate(80 0) translate(@FAR@ @FAR@) scale(-1 -1)"><path d="M 0 @R@ A @R@ @R@ 0 0 1 @R@ 0 L @R@ @R@ Z" fill="#000000"/></g>
+  <g id="mask-bottomright" transform="translate(80 0) translate(@FAR@ @FAR@) scale(-1 -1)"><rect width="@R@" height="@R@" fill="#000000" fill-opacity="0"/><path d="M 1 @R@ A @I@ @I@ 0 0 1 @R@ 1 L @R@ @R@ Z" fill="#000000"/></g>
   <g id="top" transform="translate(@A@ 4)"><rect width="48" height="@R@" @FILL@/><rect width="48" height="1" fill="@BORDER@"/></g>
-  <g id="mask-top" transform="translate(80 0) translate(@A@ 4)"><rect width="48" height="@R@" fill="#000000"/></g>
+  <g id="mask-top" transform="translate(80 0) translate(@A@ 4)"><rect width="48" height="@R@" fill="#000000" fill-opacity="0"/><rect y="1" width="48" height="@I@" fill="#000000"/></g>
   <g id="bottom" transform="translate(@A@ @B@)"><rect width="48" height="@R@" @FILL@/><rect y="@I@" width="48" height="1" fill="@BORDER@"/></g>
-  <g id="mask-bottom" transform="translate(80 0) translate(@A@ @B@)"><rect width="48" height="@R@" fill="#000000"/></g>
+  <g id="mask-bottom" transform="translate(80 0) translate(@A@ @B@)"><rect width="48" height="@R@" fill="#000000" fill-opacity="0"/><rect width="48" height="@I@" fill="#000000"/></g>
   <g id="left" transform="translate(4 @A@)"><rect width="@R@" height="48" @FILL@/><rect width="1" height="48" fill="@BORDER@"/></g>
-  <g id="mask-left" transform="translate(80 0) translate(4 @A@)"><rect width="@R@" height="48" fill="#000000"/></g>
+  <g id="mask-left" transform="translate(80 0) translate(4 @A@)"><rect width="@R@" height="48" fill="#000000" fill-opacity="0"/><rect x="1" width="@I@" height="48" fill="#000000"/></g>
   <g id="right" transform="translate(@B@ @A@)"><rect width="@R@" height="48" @FILL@/><rect x="@I@" width="1" height="48" fill="@BORDER@"/></g>
-  <g id="mask-right" transform="translate(80 0) translate(@B@ @A@)"><rect width="@R@" height="48" fill="#000000"/></g>
+  <g id="mask-right" transform="translate(80 0) translate(@B@ @A@)"><rect width="@R@" height="48" fill="#000000" fill-opacity="0"/><rect width="@I@" height="48" fill="#000000"/></g>
   <g id="center" transform="translate(@A@ @A@)"><rect width="48" height="48" @FILL@/></g>
   <g id="mask-center" transform="translate(80 0) translate(@A@ @A@)"><rect width="48" height="48" fill="#000000"/></g>
   <g id="shadow-top" transform="translate(@SR@ 84)"><rect width="48" height="12" fill="url(#shade-top)"/><rect y="12" width="48" height="@R@" fill="none"/></g>
@@ -30,10 +30,10 @@
   <g id="shadow-left" transform="translate(0 @SA@)"><rect width="12" height="48" fill="url(#shade-left)"/><rect x="12" width="@R@" height="48" fill="none"/></g>
   <rect id="shadow-center" x="@SR@" y="@SA@" width="48" height="48" fill="none"/>
   <g id="shadow-right" transform="translate(@SX@ @SA@)"><rect width="@R@" height="48" fill="none"/><rect x="@R@" width="12" height="48" fill="url(#shade-right)"/></g>
-  <g id="shadow-topleft" transform="translate(0 84)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
-  <g id="shadow-topright" transform="translate(@SEND@ 84) scale(-1 1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
-  <g id="shadow-bottomleft" transform="translate(0 @SYEND@) scale(1 -1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
-  <g id="shadow-bottomright" transform="translate(@SEND@ @SYEND@) scale(-1 -1)"><path d="M 0 @SR@ V 0 H @SR@ V 12 A @R@ @R@ 0 0 0 12 @SR@ Z" fill="url(#shade-corner)"/></g>
+  <g id="shadow-topleft" transform="translate(0 84)"><path d="M 0 @SR@ V 0 H @SR@ V 12.5 A @HR@ @HR@ 0 0 0 12.5 @SR@ Z" fill="url(#shade-corner)"/></g>
+  <g id="shadow-topright" transform="translate(@SEND@ 84) scale(-1 1)"><path d="M 0 @SR@ V 0 H @SR@ V 12.5 A @HR@ @HR@ 0 0 0 12.5 @SR@ Z" fill="url(#shade-corner)"/></g>
+  <g id="shadow-bottomleft" transform="translate(0 @SYEND@) scale(1 -1)"><path d="M 0 @SR@ V 0 H @SR@ V 12.5 A @HR@ @HR@ 0 0 0 12.5 @SR@ Z" fill="url(#shade-corner)"/></g>
+  <g id="shadow-bottomright" transform="translate(@SEND@ @SYEND@) scale(-1 -1)"><path d="M 0 @SR@ V 0 H @SR@ V 12.5 A @HR@ @HR@ 0 0 0 12.5 @SR@ Z" fill="url(#shade-corner)"/></g>
   <rect id="hint-stretch-borders" x="160" y="4" width="1" height="1"/>
   <rect id="hint-top-margin" x="160" y="20" width="@R@" height="@MT@"/>
   <rect id="hint-bottom-margin" x="160" y="36" width="@R@" height="@MB@"/>

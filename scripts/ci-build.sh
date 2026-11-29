@@ -3,7 +3,7 @@
 # Build selected native plugins out of tree and verify their runtime links.
 #
 # Usage:
-#   scripts/ci-build.sh [build-root] [systemtray,icontasks,contextmenu]
+#   scripts/ci-build.sh [build-root] [systemtray,icontasks,contextmenu,roundedcorners]
 # Omitting the component list builds every native plugin.
 
 set -euo pipefail
@@ -13,7 +13,7 @@ if [ -f "$SRC_DIR/core/source-map.json" ]; then
     python3 -I "$SRC_DIR/scripts/materialize-modules.py" --prepare
 fi
 BUILD_ROOT="${1:-$(mktemp -d)}"
-COMPONENTS="${2:-systemtray,icontasks,contextmenu}"
+COMPONENTS="${2:-systemtray,icontasks,contextmenu,roundedcorners}"
 IFS=',' read -r -a TARGETS <<< "$COMPONENTS"
 
 build_applet() {
@@ -71,6 +71,27 @@ build_contextmenu() {
     echo "==> contextmenu OK: $so"
 }
 
+build_roundedcorners() {
+    local src="$SRC_DIR/plasma/kwineffects/org.kde.windowsmodern.roundedcorners"
+    local build="$BUILD_ROOT/roundedcorners"
+    local so
+    echo "==> Building roundedcorners in $build"
+    cmake -S "$src" -B "$build" -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$build" --parallel "$(nproc)"
+    so="$(find "$build" -name 'kwin_effect_windowsmodern_corners.so' -print -quit)"
+    if [[ -z "$so" || ! -s "$so" ]]; then
+        echo "ERROR: roundedcorners KWin effect plugin not built" >&2
+        return 1
+    fi
+    local unresolved
+    unresolved="$(ldd -r "$so" 2>&1 | grep -E 'not found|undefined symbol' || true)"
+    if [[ -n "$unresolved" ]]; then
+        echo "$unresolved" >&2
+        return 1
+    fi
+    echo "==> roundedcorners OK: $so"
+}
+
 if [[ "${#TARGETS[@]}" -eq 0 ]]; then
     echo "ERROR: no native components selected" >&2
     exit 2
@@ -80,6 +101,7 @@ for component in "${TARGETS[@]}"; do
     case "$component" in
         systemtray|icontasks) build_applet "$component" ;;
         contextmenu) build_contextmenu ;;
+        roundedcorners) build_roundedcorners ;;
         *)
             echo "ERROR: unknown native component '$component'" >&2
             exit 2
