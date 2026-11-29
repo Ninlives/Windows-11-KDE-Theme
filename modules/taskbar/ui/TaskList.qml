@@ -12,8 +12,8 @@ import plasma.applet.org.kde.plasma.icontasks as TaskManagerApplet
 GridLayout {
     property bool animating: false
 
-    rowSpacing: 0
-    columnSpacing: 0
+    rowSpacing: vertical && layoutInputs.iconsOnly ? 2 : 0
+    columnSpacing: !vertical && layoutInputs.iconsOnly ? 2 : 0
 
     property int animationsRunning: 0
     onAnimationsRunningChanged: {

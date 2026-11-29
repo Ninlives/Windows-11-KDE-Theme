@@ -46,8 +46,12 @@ ContainmentItem {
     // Native palette changes from all panels converge on the shell's
     // single appearance monitor; QML no longer launches its own helper.
     readonly property color nativeAccent: Kirigami.Theme.highlightColor
+    readonly property color nativeFocus: Kirigami.Theme.focusColor
     readonly property color nativeBackground: Kirigami.Theme.backgroundColor
+    readonly property bool darkPanel: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+                                      === Kirigami.ColorUtils.Light
     onNativeAccentChanged: Plasmoid.requestAppearanceSync()
+    onNativeFocusChanged: Plasmoid.requestAppearanceSync()
     onNativeBackgroundChanged: Plasmoid.requestAppearanceSync()
 
     function panelAnchorForApplet(applet) {
@@ -333,9 +337,13 @@ ContainmentItem {
                     width: hoverRect.width
                     height: hoverRect.height
                     radius: ControlMetrics.controlCornerRadius
-                    color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                                   Kirigami.Theme.textColor.b,
-                                   root.pressedQuickSetting !== null || systemTrayState.quickSettingsOpen ? 0.10 : 0.06)
+                    readonly property color inkColor: root.darkPanel ? "#FFFFFF" : "#000000"
+                    readonly property real fillAlpha: root.pressedQuickSetting !== null
+                        ? (root.darkPanel ? 10 / 255 : 6 / 255)
+                        : (root.darkPanel ? 0.06 : 0.035)
+                    color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, fillAlpha)
+                    border.width: 1
+                    border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.03)
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                 }
             }

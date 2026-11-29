@@ -12,7 +12,7 @@ ColumnLayout {
     id: section
 
     property var models
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     property bool hasApps: models.sinkInputFilterModel.count > 0
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
     readonly property color accent: ColorType.accentForSurface(shellAccent,

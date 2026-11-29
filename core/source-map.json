@@ -56,6 +56,7 @@
     "core/controls/DefaultAccountPortrait.qml": [
       "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components/DefaultAccountPortrait.qml",
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/DefaultAccountPortrait.qml",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/DefaultAccountPortrait.qml",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/DefaultAccountPortrait.qml"
     ],
     "core/controls/FluentPowerMenuItem.qml": [
@@ -149,6 +150,7 @@
       "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/code/controlMetrics.js",
       "plasma/applets/org.kde.windowsmodern.systemtray/contents/ui/js/controlMetrics.js",
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/controlMetrics.js",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/controlMetrics.js",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/controlMetrics.js",
       "plasma/applets/org.kde.windowsmodern.icontasks/contents/ui/controlMetrics.js",
       "plasma/windowswitcher/org.kde.windowsmodern.alttab/contents/ui/controlMetrics.js",
@@ -156,6 +158,7 @@
     ],
     "core/design/lockMetrics.js": [
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/lockMetrics.js",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/lockMetrics.js",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/lockMetrics.js"
     ],
     "core/design/panel/trayMetrics.js": [
@@ -184,6 +187,7 @@
     ],
     "core/logic/lockText.js": [
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/lockText.js",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/lockText.js",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/lockText.js"
     ],
     "core/logic/panelCapabilities.js": [
@@ -225,10 +229,12 @@
     "core/resources/default-avatar-small.svg": [
       "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/default-account.svg",
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/default-avatar-small.svg",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/default-avatar-small.svg",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/default-avatar-small.svg"
     ],
     "core/resources/default-avatar.svg": [
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/default-avatar.svg",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/default-avatar.svg",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/default-avatar.svg"
     ],
     "core/resources/import/import-cursor-assets.py": [
@@ -258,6 +264,7 @@
     "core/resources/portrait.LICENSE": [
       "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/portrait.LICENSE",
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/portrait.LICENSE",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/portrait.LICENSE",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/portrait.LICENSE"
     ],
     "core/transactions/theme-files.py": [
@@ -678,6 +685,7 @@
     ],
     "core/controls/AccountAvatar.qml": [
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/WinAvatar.qml",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/WinAvatar.qml",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/AccountAvatar.qml"
     ],
     "core/controls/VirtualKeyboardButton.qml": [

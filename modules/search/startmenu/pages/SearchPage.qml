@@ -205,7 +205,8 @@ Item {
                 readonly property bool active: resultsView.singleRunner === modelData.runner
                 readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
                 readonly property color pillAccent: ColorType.accentForSurface(
-                    Kirigami.Theme.highlightColor, Kirigami.Theme.backgroundColor, dark ? 4.5 : 3)
+                    ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor),
+                    Kirigami.Theme.backgroundColor, dark ? 4.5 : 3)
 
                 radius: ControlMetrics.controlCornerRadius
                 implicitHeight: Math.max(28, pillLabel.implicitHeight + 8)

@@ -29,6 +29,8 @@ MouseArea {
     property bool selectedIconIsMask: iconIsMask
     property bool selected: false
     property bool fullBleedGlyph: false
+    property bool searchTiltAnimation: false
+    property Component customGlyph: null
     // Only a reviewed absolute native resource path is passed by our applets.
     property string fallbackIconName: ""
     // Accessible name ("Search"); also what screen readers announce.
@@ -74,22 +76,43 @@ MouseArea {
         : TaskbarGeometry.iconCanvasSize(width, height)
 
     property real iconScale: 1.0
+    property real iconRotation: 0.0
     property bool pendingSpring: false
 
+    onShowHoveredChanged: {
+        if (!searchTiltAnimation || !animationsEnabled || showPressed)
+            return;
+        if (showHovered && !selected) {
+            hoverTiltAnim.restart();
+        }
+    }
+
     onShowPressedChanged: {
+        if (customGlyph !== null) {
+            iconScale = 1.0;
+            iconRotation = 0.0;
+            return;
+        }
         if (!animationsEnabled) {
             pressAnim.stop();
             springAnim.stop();
             cancelScaleAnim.stop();
+            pressTiltAnim.stop();
+            releaseTiltAnim.stop();
             pendingSpring = false;
-            iconScale = showPressed ? 0.85 : 1.0;
+            iconScale = showPressed ? 0.86 : 1.0;
+            iconRotation = 0.0;
             return;
         }
         if (showPressed) {
             pendingSpring = false;
             springAnim.stop();
             cancelScaleAnim.stop();
+            hoverTiltAnim.stop();
+            releaseTiltAnim.stop();
             pressAnim.restart();
+            if (searchTiltAnimation)
+                pressTiltAnim.restart();
         } else if (showHovered || selected) {
             if (pressAnim.running && iconScale > 0.90) {
                 pendingSpring = true;
@@ -97,11 +120,18 @@ MouseArea {
                 pressAnim.stop();
                 cancelScaleAnim.stop();
                 springAnim.restart();
+                if (searchTiltAnimation) {
+                    pressTiltAnim.stop();
+                    releaseTiltAnim.restart();
+                }
             }
         } else {
             pendingSpring = false;
             pressAnim.stop();
             springAnim.stop();
+            pressTiltAnim.stop();
+            releaseTiltAnim.stop();
+            iconRotation = 0.0;
             cancelScaleAnim.restart();
         }
     }
@@ -110,7 +140,7 @@ MouseArea {
         id: pressAnim
         target: button
         property: "iconScale"
-        to: 0.85
+        to: 0.86
         duration: 80
         easing.type: Easing.BezierSpline
         easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
@@ -118,6 +148,10 @@ MouseArea {
             if (button.pendingSpring) {
                 button.pendingSpring = false;
                 springAnim.restart();
+                if (button.searchTiltAnimation) {
+                    pressTiltAnim.stop();
+                    releaseTiltAnim.restart();
+                }
             }
         }
     }
@@ -127,8 +161,8 @@ MouseArea {
         NumberAnimation {
             target: button
             property: "iconScale"
-            to: 1.055
-            duration: 140
+            to: button.searchTiltAnimation ? 1.02 : 1.03
+            duration: 130
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
         }
@@ -136,9 +170,55 @@ MouseArea {
             target: button
             property: "iconScale"
             to: 1.0
-            duration: 145
+            duration: 135
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
+        }
+    }
+
+    SequentialAnimation {
+        id: hoverTiltAnim
+        NumberAnimation {
+            target: button
+            property: "iconRotation"
+            from: 0.0
+            to: -8.5
+            duration: 95
+            easing.type: Easing.OutQuad
+        }
+        NumberAnimation {
+            target: button
+            property: "iconRotation"
+            to: 0.0
+            duration: 145
+            easing.type: Easing.OutBack
+        }
+    }
+
+    NumberAnimation {
+        id: pressTiltAnim
+        target: button
+        property: "iconRotation"
+        to: -11.0
+        duration: 80
+        easing.type: Easing.OutCubic
+    }
+
+    SequentialAnimation {
+        id: releaseTiltAnim
+        NumberAnimation {
+            target: button
+            property: "iconRotation"
+            to: 3.0
+            duration: 125
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: button
+            property: "iconRotation"
+            to: 0.0
+            duration: 130
+            easing.type: Easing.OutQuad
         }
     }
 
@@ -223,6 +303,22 @@ MouseArea {
         width: button.glyphSize
         height: button.glyphSize
         scale: button.iconScale
+        rotation: button.iconRotation
+        opacity: button.customGlyph === null && button.showPressed
+            ? (button.darkTheme ? 0.80 : 0.72) : 1.0
+
+        Behavior on opacity {
+            enabled: button.animationsEnabled
+            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+        }
+
+        Loader {
+            id: customGlyphLoader
+            anchors.fill: parent
+            active: button.customGlyph !== null
+            visible: active
+            sourceComponent: button.customGlyph
+        }
 
         Kirigami.Icon {
             objectName: "taskbarButtonIcon"
@@ -230,7 +326,7 @@ MouseArea {
             roundToIconSize: false
             source: button.useSmoothColorOverlay ? button.iconName : button.effectiveIconName
             fallback: ""
-            visible: button.glyphSize > 0 && (button.useSmoothColorOverlay
+            visible: button.customGlyph === null && button.glyphSize > 0 && (button.useSmoothColorOverlay
                 ? button.iconName.length > 0 : button.effectiveIconName.length > 0)
             opacity: button.useSmoothColorOverlay ? (button.showColoredState ? 0.0 : 1.0) : 1.0
             isMask: button.useSmoothColorOverlay ? button.iconIsMask : button.effectiveIconIsMask
@@ -248,7 +344,7 @@ MouseArea {
             roundToIconSize: false
             source: button.useSmoothColorOverlay ? button.activeColorOverlaySource : ""
             fallback: ""
-            visible: button.glyphSize > 0 && button.useSmoothColorOverlay
+            visible: button.customGlyph === null && button.glyphSize > 0 && button.useSmoothColorOverlay
             opacity: button.useSmoothColorOverlay && button.showColoredState ? 1.0 : 0.0
             isMask: false
             color: Kirigami.Theme.textColor

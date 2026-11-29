@@ -25,7 +25,7 @@ FocusScope {
     focus: true
     required property Item trayRoot
     required property SystemTrayState trayState
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
 
     // Keep warm NetworkManager and BlueZ proxy models AND persistent warm
     // NetworkPage / BluetoothPage instances so entering Wi-Fi or Bluetooth

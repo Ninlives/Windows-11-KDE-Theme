@@ -43,9 +43,13 @@ class WindowMaterialTests(unittest.TestCase):
             for mode in ("dark", "light"):
                 target = materialize(ROOT, Path(tmp), mode)
                 for name in appearance["NATIVE_ACCENT_FILLS"]:
+                    expected_class = ("ColorScheme-ButtonFocus"
+                                      if name in appearance["FOCUS_ACCENT_WIDGETS"]
+                                      else "ColorScheme-Highlight")
                     data = (target / "widgets" / (name + ".svg")).read_bytes()
                     root = ET.fromstring(data)
-                    self.assertIn(b"ColorScheme-Highlight", data)
+                    if appearance["NATIVE_ACCENT_FILLS"][name] > 0 or name in appearance["NATIVE_ACCENT_GRADIENTS"]:
+                        self.assertIn(expected_class.encode("ascii"), data)
                     self.assertIn(b"current-color-scheme", data)
                     self.assertIsNotNone(root)
                     if name not in appearance["NATIVE_ACCENT_GRADIENTS"]:
@@ -59,7 +63,7 @@ class WindowMaterialTests(unittest.TestCase):
                     for gradient_id, count in appearance["NATIVE_ACCENT_GRADIENTS"].get(name, {}).items():
                         gradient = generated[gradient_id]
                         parent = next(node for node in root.iter() if gradient in list(node))
-                        self.assertEqual(parent.get("class"), "ColorScheme-Highlight")
+                        self.assertEqual(parent.get("class"), expected_class)
                         stops = [node for node in gradient if node.tag.endswith("}stop")]
                         dynamic = [node for node in stops if node.get("stop-color") == "currentColor"
                                    or "stop-color:currentColor" in node.get("style", "")]

@@ -1,67 +1,151 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-// KSplash owns session startup; never delay a ready desktop.
-// Matches Windows 11 26H2 boot proportions: 4-pane rounded outer-corner #0078D4
-// emblem at 38% height and 42px sweeping ProgressRing at 72% height.
+// KSplash runs AFTER login authentication while Plasma starts the desktop session.
+// Present the genuine Windows 11 26H2 LogonUI -> Desktop Sign-In Welcome transition
+// (blurred & dimmed lockscreen wallpaper + circular avatar + account name + spinning
+// ring + "Welcome" / "欢迎") rather than the cold-boot black BIOS emblem, and never
+// delay a ready desktop.
 import QtQuick
+import QtQuick.Layouts
+import QtCore
+import Qt5Compat.GraphicalEffects
+import org.kde.coreaddons as KCoreAddons
+import "lockMetrics.js" as LockMetrics
+import "lockText.js" as LockText
 
 Rectangle {
     id: root
-    color: "#000000"
+    objectName: "wmSessionSplash"
+    color: "#0F1C32"
     property int stage: 0
 
-    readonly property int logoExtent: Math.max(64, Math.min(120, Math.round(Math.min(width, height) * 0.11)))
-    readonly property real paneGap: Math.max(2, Math.round(logoExtent * 0.045))
-    readonly property real paneExtent: Math.max(1, (logoExtent - paneGap) / 2)
-    readonly property real outerCorner: Math.max(3, Math.round(logoExtent * 0.067))
+    KCoreAddons.KUser {
+        id: currentUser
+    }
 
-    Item {
-        id: bootLogo
-        objectName: "wmSessionBootLogo"
-        width: root.logoExtent
-        height: root.logoExtent
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(root.height * 0.38 - height / 2)
+    readonly property string wallpaperPath: {
+        const candidates = [
+            "wallpapers/Windows-modern-lock/contents/images/3840x2160.jpg",
+            "wallpapers/Windows-modern/contents/images/3840x2400.jpg",
+            "wallpapers/Windows-modern/contents/images/2560x1440.png"
+        ];
+        for (const rel of candidates) {
+            const found = String(StandardPaths.locate(
+                StandardPaths.GenericDataLocation, rel, StandardPaths.LocateFile));
+            if (found.length > 0)
+                return found;
+        }
+        return "";
+    }
 
-        Rectangle {
-            x: 0; y: 0
-            width: root.paneExtent; height: width
-            color: "#0078D4"
-            topLeftRadius: root.outerCorner
-            topRightRadius: 0; bottomLeftRadius: 0; bottomRightRadius: 0
-            antialiasing: true
-        }
-        Rectangle {
-            x: parent.width - width; y: 0
-            width: root.paneExtent; height: width
-            color: "#0078D4"
-            topLeftRadius: 0; topRightRadius: root.outerCorner
-            bottomLeftRadius: 0; bottomRightRadius: 0
-            antialiasing: true
-        }
-        Rectangle {
-            x: 0; y: parent.height - height
-            width: root.paneExtent; height: width
-            color: "#0078D4"
-            topLeftRadius: 0; topRightRadius: 0
-            bottomLeftRadius: root.outerCorner; bottomRightRadius: 0
-            antialiasing: true
-        }
-        Rectangle {
-            x: parent.width - width; y: parent.height - height
-            width: root.paneExtent; height: width
-            color: "#0078D4"
-            topLeftRadius: 0; topRightRadius: 0
-            bottomLeftRadius: 0; bottomRightRadius: root.outerCorner
-            antialiasing: true
+    readonly property string displayAccountName: {
+        const full = String(currentUser.fullName || "").trim();
+        if (full.length > 0)
+            return full;
+        const login = String(currentUser.loginName || "").trim();
+        return login.length > 0 ? login : "User";
+    }
+
+    readonly property string welcomeLabel: LockText.tr(
+        "Welcome",
+        typeof i18nd === "function" ? i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Welcome") : "Welcome",
+        Qt.uiLanguage,
+        Qt.locale().name
+    )
+
+    readonly property int avatarExtent: LockMetrics.avatarSize(width, height)
+    readonly property real verticalGap: Math.min(18, Math.max(6, Math.round(height / 36)))
+
+    // Rich dark Bloom fallback gradient so session entry never flashes pure black #000000.
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#152847" }
+            GradientStop { position: 0.55; color: "#0E1C33" }
+            GradientStop { position: 1.0; color: "#091221" }
         }
     }
 
-    SignInProgress {
-        objectName: "wmSessionLoadingRing"
+    Image {
+        id: wallpaperImage
+        objectName: "wmSessionBackdropImage"
+        anchors.fill: parent
+        source: root.wallpaperPath.length > 0
+            ? (root.wallpaperPath.startsWith("file:") ? root.wallpaperPath : ("file://" + root.wallpaperPath))
+            : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: false
+        visible: false
+    }
+
+    FastBlur {
+        id: blurredWallpaper
+        objectName: "wmSessionBackdropBlur"
+        anchors.fill: parent
+        source: wallpaperImage
+        radius: 64
+        transparentBorder: false
+        visible: wallpaperImage.status === Image.Ready
+    }
+
+    Rectangle {
+        objectName: "wmSessionDimOverlay"
+        anchors.fill: parent
+        color: "#000000"
+        opacity: LockMetrics.credentialDimOpacity
+    }
+
+    ColumnLayout {
+        id: welcomeForm
+        objectName: "wmWelcomeForm"
+        width: Math.min(Math.max(1, root.width - 32), 420)
+        height: implicitHeight
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(root.height * 0.72 - height / 2)
-        width: 42
-        height: 42
-        running: root.visible
+        y: Math.max(12, Math.round((root.height - height) / 2 - Math.min(root.height * 0.06, 48)))
+        spacing: root.verticalGap
+
+        WinAvatar {
+            id: welcomeAvatar
+            objectName: "wmWelcomeAvatar"
+            size: root.avatarExtent
+            source: currentUser.faceIconUrl
+            Layout.alignment: Qt.AlignHCenter
+        }
+
+        Text {
+            id: welcomeName
+            objectName: "wmWelcomeName"
+            Layout.fillWidth: true
+            text: root.displayAccountName
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            color: "#FFFFFF"
+            font.family: Application.font.family
+            font.pixelSize: Math.min(28, Math.max(16, Math.round(root.height / 14)))
+            font.weight: Font.DemiBold
+        }
+
+        SignInProgress {
+            id: welcomeRing
+            objectName: "wmSessionLoadingRing"
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Math.min(36, Math.max(20, Math.round(root.height / 11)))
+            Layout.preferredHeight: Layout.preferredWidth
+            running: root.visible
+        }
+
+        Text {
+            id: welcomeMessage
+            objectName: "wmWelcomeText"
+            Layout.fillWidth: true
+            text: root.welcomeLabel
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            color: "#FFFFFF"
+            font.family: Application.font.family
+            font.pixelSize: Math.min(20, Math.max(14, Math.round(root.height / 18)))
+        }
     }
 }

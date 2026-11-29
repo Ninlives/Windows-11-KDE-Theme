@@ -11,7 +11,7 @@ ColumnLayout {
     id: section
 
     property var models
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
     property bool expanded: false
     // A single available device must remain selectable if the preferred
     // backend device is temporarily absent or unusable.

@@ -186,6 +186,7 @@ PlasmoidItem {
         selectedIconIsMask: searchBox.hoverIconIsMask
         iconIsMask: searchBox.iconIsMask
         fullBleedGlyph: !searchBox.iconIsMask
+        searchTiltAnimation: true
         selected: root.searchSelected
         text: i18ndc("plasma_applet_org.kde.windowsmodern.search", "@action:button taskbar button", "Search")
         description: i18ndc("plasma_applet_org.kde.windowsmodern.search", "@info:tooltip", "Open Start and search")

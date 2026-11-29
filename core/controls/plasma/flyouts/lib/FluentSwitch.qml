@@ -8,7 +8,7 @@ import "../js/controlMetrics.js" as ControlMetrics
 QQC2.Switch {
     id: control
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     readonly property color accent: ColorType.accentForSurface(shellAccent,
         Qt.color(ColorType.cardFill(dark, false)))
     implicitWidth: 44

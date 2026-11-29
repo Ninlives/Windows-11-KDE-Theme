@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "theme": "windows-modern",
-  "svg_count": 4993,
+  "svg_count": 4995,
   "canonical_count": 2207,
   "alias_group_count": 741,
-  "alias_path_count": 2786,
+  "alias_path_count": 2788,
   "groups": [
     {
       "canonical": "actions/align-horizontal-center.svg",
@@ -5802,6 +5802,8 @@
       "aliases": [
         "apps/cs-general.svg",
         "apps/gnome-control-center.svg",
+        "apps/kded5.svg",
+        "apps/kded6.svg",
         "apps/org.buddiesofbudgie.Settings.svg",
         "apps/org.gnome.Settings.svg",
         "apps/org.kde.systemsettings.svg",

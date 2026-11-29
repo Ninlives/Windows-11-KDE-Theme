@@ -35,7 +35,8 @@ QtObject {
     function luminance(color) { return ColorType.luminance(color); }
     function contrast(a, b) { return ColorType.contrastRatio(a, b); }
     function accentForSurface(source, surface, minimum) { return ColorType.accentForSurface(source, surface, minimum); }
-    readonly property color accent: accentForSurface(Kirigami.Theme.highlightColor, detachedPanel, isDark ? 4.5 : 3)
+    readonly property color accentSource: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
+    readonly property color accent: accentForSurface(accentSource, detachedPanel, isDark ? 4.5 : 3)
     readonly property color accentHovered: ColorType.blendOver(accent, detachedPanel, 0.9)
     readonly property color accentPressed: ColorType.blendOver(accent, detachedPanel, 0.8)
     readonly property color accentDisabled: ColorType.accentStateBrush(isDark, accent, false, false, false)

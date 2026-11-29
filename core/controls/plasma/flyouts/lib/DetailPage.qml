@@ -11,7 +11,7 @@ import "../js/colorType.js" as ColorType
 ColumnLayout {
     id: page
     spacing: 0
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     property string title
     property bool showSwitch: true
     property bool switchEnabled: true

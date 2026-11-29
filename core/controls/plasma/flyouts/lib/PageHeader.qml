@@ -8,7 +8,7 @@ import "../js/trayMetrics.js" as TrayMetrics
 RowLayout {
     id: header
 
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
     property string title
     property bool showSwitch: false
     property bool switchEnabled: true

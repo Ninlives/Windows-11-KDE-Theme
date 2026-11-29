@@ -15,6 +15,7 @@ const chinese = {
     "Password": "密码",
     "Show password": "显示密码",
     "Sign in": "登录",
+    "Welcome": "欢迎",
     "(or scan your fingerprint on the reader)": "（或扫描你的指纹）",
     "(or scan your smartcard)": "（或扫描你的智能卡）",
     "Accessibility": "辅助功能",

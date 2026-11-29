@@ -14,7 +14,7 @@ Item {
     property real animScale: 1.0
     property real pressTint: 0.0
     property real reboundGleam: 0.0
-    property real orbitAngle: Math.PI * 0.25
+    property real orbitAngle: -Math.PI * 0.75
     property real orbitMix: 0.0
     property real activeMix: menuOpen ? 1.0 : 0.0
     property bool pendingRelease: false
@@ -41,23 +41,24 @@ Item {
         );
     }
 
-    function orbitWaveColor(px, py) {
-        const proj = Math.max(-1.0, Math.min(1.0,
-            (px * Math.cos(logo.orbitAngle) + py * Math.sin(logo.orbitAngle)) / 1.18));
-        if (proj >= 0.0) {
-            return logo.mixColor("#2AA4EE", "#034EA6", proj);
-        }
-        return logo.mixColor("#2AA4EE", "#84EEFF", -proj);
-    }
-
     function paneStopColor(px, py, restHex, pressedHex, gleamHex) {
         const activeRest = logo.mixColor(restHex, gleamHex,
-            logo.activeMix * 0.16 + (logo.hovered ? 0.10 : 0.0));
-        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.55);
+            logo.activeMix * 0.14 + (logo.hovered ? 0.08 : 0.0));
+        const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.42);
         const withPress = logo.mixColor(withGleam, pressedHex, logo.pressTint);
         if (logo.orbitMix <= 0.001)
             return withPress;
-        return logo.mixColor(withPress, logo.orbitWaveColor(px, py), logo.orbitMix);
+        // Localized clockwise deep-blue wave sweeping pane-by-pane around all 4 panes
+        // (Top-Left -> Top-Right -> Bottom-Right -> Bottom-Left) while preserving
+        // un-hit panes on their crisp 26H2 sky-blue base gradient.
+        const len = Math.max(0.001, Math.hypot(px, py));
+        const dot = (px * Math.cos(logo.orbitAngle) + py * Math.sin(logo.orbitAngle)) / len;
+        if (dot > 0.0) {
+            const deepWeight = Math.pow(dot, 1.55) * logo.orbitMix;
+            return logo.mixColor(withPress, "#00429C", deepWeight * 0.92);
+        }
+        const shoulder = Math.max(0.0, 1.0 - Math.abs(dot + 0.32) / 0.45) * logo.orbitMix;
+        return logo.mixColor(withPress, "#7EE6FF", shoulder * 0.22);
     }
 
     function stopElastic() {
@@ -116,11 +117,11 @@ Item {
     function triggerOrbit() {
         orbitAnim.stop();
         if (!animationsEnabled) {
-            orbitAngle = Math.PI * 0.25;
+            orbitAngle = -Math.PI * 0.75;
             orbitMix = 0.0;
             return;
         }
-        orbitAngle = Math.PI * 0.25;
+        orbitAngle = -Math.PI * 0.75;
         orbitMix = 0.0;
         orbitAnim.restart();
     }
@@ -228,9 +229,9 @@ Item {
         NumberAnimation {
             target: logo
             property: "orbitAngle"
-            from: Math.PI * 0.25
-            to: Math.PI * 2.25
-            duration: 440
+            from: -Math.PI * 0.75
+            to: Math.PI * 1.25
+            duration: 460
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.22, 0.38, 0.34, 1.0, 1.0, 1.0]
         }
@@ -239,16 +240,16 @@ Item {
                 target: logo
                 property: "orbitMix"
                 from: 0.0
-                to: 0.96
+                to: 1.0
                 duration: 55
                 easing.type: Easing.OutQuad
             }
-            PauseAnimation { duration: 265 }
+            PauseAnimation { duration: 280 }
             NumberAnimation {
                 target: logo
                 property: "orbitMix"
                 to: 0.0
-                duration: 120
+                duration: 125
                 easing.type: Easing.InOutQuad
             }
         }

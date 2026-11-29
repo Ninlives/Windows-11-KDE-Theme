@@ -19,6 +19,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
 
 import "components" as Components
+import "js/colorType.js" as ColorType
 import "js/trayMetrics.js" as TrayMetrics
 import "js/popupGeometry.js" as PopupGeometry
 
@@ -30,8 +31,8 @@ Item {
     required property PlasmaCore.Dialog popupDialog
     property Item preloadHost: null
 
-    // Use the same native accent palette as every other shell surface.
-    readonly property color shellAccent: Kirigami.Theme.highlightColor
+    // Use the genuine 26H2 shell accent (AccentLight2 in dark mode, AccentDark1 in light mode).
+    readonly property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
 
     // Never derive the window's initial size from an effectively hidden
     // QQuickLayout. The native popup is sized before the window is mapped.

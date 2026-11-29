@@ -15,7 +15,8 @@ Item {
     property bool selected: false
     property int inset: TrayMetrics.detailRowOuterInset
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-    readonly property color accent: ColorType.accentForSurface(Kirigami.Theme.highlightColor,
+    readonly property color accent: ColorType.accentForSurface(
+        ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor),
         Qt.color(ColorType.cardFill(dark, false)), 4.5)
     property Component trailing: null
 

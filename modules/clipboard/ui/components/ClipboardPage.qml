@@ -21,7 +21,8 @@ ColumnLayout {
     signal closeRequested()
     property string activeTab: "clipboard"
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-    readonly property color accent: ColorType.accentForSurface(Kirigami.Theme.highlightColor,
+    readonly property color accent: ColorType.accentForSurface(
+        ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor),
         Qt.color(ColorType.cardFill(dark, false)), 4.5)
     property bool emojiPickerEnabled: true
     // The default is the real shared Klipper history. Tests can substitute
@@ -194,6 +195,13 @@ ColumnLayout {
             dark: page.dark
             viewportHovered: historyHover.hovered
             scrolling: history.moving || history.flicking
+        }
+        Kirigami.WheelHandler {
+            target: history
+            filterMouseEvents: true
+            blockTargetWheel: true
+            keyNavigationEnabled: false
+            verticalStepSize: 120
         }
 
         delegate: Rectangle {

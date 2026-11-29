@@ -117,8 +117,10 @@ PlasmoidItem {
     }
 
     readonly property color nativeAccent: Kirigami.Theme.highlightColor
+    readonly property color nativeFocus: Kirigami.Theme.focusColor
     readonly property color nativeBackground: Kirigami.Theme.backgroundColor
     onNativeAccentChanged: backend.requestAppearanceSync()
+    onNativeFocusChanged: backend.requestAppearanceSync()
     onNativeBackgroundChanged: backend.requestAppearanceSync()
 
     Layout.fillWidth: vertical ? true : Plasmoid.configuration.fill
@@ -557,7 +559,8 @@ PlasmoidItem {
                             }
                             return accumulator + maximum
                         }, 0);
-                    return Math.round(totalMaxWidth / widthOccupation);
+                    return Math.round(totalMaxWidth / widthOccupation)
+                        + Math.max(0, columns - 1) * columnSpacing;
                 }
                 Layout.maximumHeight: {
                     if (heightOccupation <= 0) {
@@ -570,7 +573,8 @@ PlasmoidItem {
                             }
                             return accumulator + maximum
                         }, 0);
-                    return Math.round(totalMaxHeight / heightOccupation);
+                    return Math.round(totalMaxHeight / heightOccupation)
+                        + Math.max(0, rows - 1) * rowSpacing;
                 }
                 width: {
                     if (tasks.shouldShrinkToZero) {

@@ -145,6 +145,13 @@ ColumnLayout {
             viewportHovered: emojiHover.hovered
             scrolling: emojiGrid.moving || emojiGrid.flicking
         }
+        Kirigami.WheelHandler {
+            target: emojiGrid
+            filterMouseEvents: true
+            blockTargetWheel: true
+            keyNavigationEnabled: false
+            verticalStepSize: 120
+        }
         delegate: QQC2.ItemDelegate {
             id: emojiCell
             required property var model
@@ -202,6 +209,13 @@ ColumnLayout {
         QQC2.ScrollBar.vertical: Lib.FluentScrollBar {
             viewportHovered: localHover.hovered
             scrolling: localGrid.moving || localGrid.flicking
+        }
+        Kirigami.WheelHandler {
+            target: localGrid
+            filterMouseEvents: true
+            blockTargetWheel: true
+            keyNavigationEnabled: false
+            verticalStepSize: 120
         }
         delegate: QQC2.ItemDelegate {
             id: textCell

@@ -55,7 +55,7 @@ Item {
             color: Qt.rgba(home.ink.r, home.ink.g, home.ink.b,
                 entry.down ? 0.12 : entry.hovered || entry.activeFocus ? 0.09 : entry.tile ? 0.045 : 0)
             border.width: entry.activeFocus ? 1 : 0
-            border.color: Kirigami.Theme.highlightColor
+            border.color: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
             Behavior on color { ColorAnimation { duration: ControlMetrics.microInteractionDuration } }
         }
         contentItem: Item {
@@ -219,7 +219,7 @@ Item {
                                     color: Qt.rgba(home.ink.r, home.ink.g, home.ink.b,
                                         chip.down ? 0.16 : chip.hovered || chip.activeFocus ? 0.12 : 0.06)
                                     border.width: chip.activeFocus ? 1 : 0
-                                    border.color: Kirigami.Theme.highlightColor
+                                    border.color: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
                                     Behavior on color { ColorAnimation { duration: ControlMetrics.microInteractionDuration } }
                                 }
                                 contentItem: Text {

@@ -50,7 +50,7 @@ Item {
     // Keep the details action usable even when there is no audio output.
     property bool trackEnabled: true
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     readonly property color accent: ColorType.accentForSurface(shellAccent, Qt.color(ColorType.cardFill(dark, false)))
 
     signal moved(int value)

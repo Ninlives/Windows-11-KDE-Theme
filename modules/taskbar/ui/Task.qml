@@ -473,7 +473,12 @@ FloatingToolTipArea {
                 task.hideToolTip();
             }
             const wasActiveWindow = Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive) && !Boolean(task.model?.IsMinimized);
-            task.triggerIconSettle(wasActiveWindow ? 1.5 : -1.5);
+            const wasMinimizedWindow = Boolean(task.model?.IsWindow) && Boolean(task.model?.IsMinimized);
+            if (wasActiveWindow) {
+                task.triggerIconSettle(2.0);
+            } else if (wasMinimizedWindow) {
+                task.triggerIconSettle(-2.0);
+            }
             TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers, task, Plasmoid, tasksRoot, tasksRoot.windowViewAvailable);
         }
     }
@@ -559,7 +564,7 @@ FloatingToolTipArea {
         id: taskPressAnim
         target: task
         property: "iconAnimScale"
-        to: 0.84
+        to: 0.86
         duration: 80
         easing.type: Easing.BezierSpline
         easing.bezierCurve: [0.16, 0.53, 0.35, 1.0, 1.0, 1.0]
@@ -576,8 +581,8 @@ FloatingToolTipArea {
         NumberAnimation {
             target: task
             property: "iconAnimScale"
-            to: 1.055
-            duration: 145
+            to: 1.025
+            duration: 130
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
         }
@@ -585,7 +590,7 @@ FloatingToolTipArea {
             target: task
             property: "iconAnimScale"
             to: 1.0
-            duration: 145
+            duration: 135
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
         }
@@ -646,6 +651,7 @@ FloatingToolTipArea {
 
     KSvg.FrameSvgItem {
         id: frame
+        opacity: iconBox.panelIconOnly ? 0 : 1
 
         anchors {
             fill: parent
@@ -702,6 +708,92 @@ FloatingToolTipArea {
                     task.tasksRoot.stopTaskDrag();
                 }
             }
+        }
+    }
+
+    // Genuine Windows 11 26H2 TaskListButton 40x40 DIP tile & animated RunningIndicator pill
+    // for icons-only taskbar mode, matching Start / Search / Task View hover geometry and
+    // SystemAccentColorLight2 active indicator transitions.
+    Rectangle {
+        id: panelTaskTile
+        objectName: "wmTaskPanelTile"
+        visible: iconBox.panelIconOnly && width > 4 && height > 4
+        readonly property real tileInset: TaskbarGeometry.panelTileInset()
+        readonly property real tileExtent: Math.max(0, Math.min(frame.width, frame.height) - 2 * tileInset)
+        readonly property bool isActiveWin: Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive)
+        readonly property bool isHoveredTile: frame.isHovered
+        readonly property color inkColor: task.darkTaskbar ? "#FFFFFF" : "#000000"
+        readonly property real fillAlpha: {
+            if (isActiveWin) {
+                if (task.taskPressed) return task.darkTaskbar ? 0.06 : 0.42;
+                if (isHoveredTile) return task.darkTaskbar ? 0.115 : 0.68;
+                return task.darkTaskbar ? 0.085 : 0.54;
+            }
+            if (task.taskPressed) return task.darkTaskbar ? (10 / 255) : (6 / 255);
+            if (isHoveredTile) return task.darkTaskbar ? 0.06 : 0.035;
+            return 0.0;
+        }
+        x: frame.x + (frame.width - tileExtent) / 2
+        y: frame.y + (frame.height - tileExtent) / 2
+        width: tileExtent
+        height: tileExtent
+        radius: ControlMetrics.controlCornerRadius
+        color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, fillAlpha)
+        border.width: fillAlpha > 0.001 ? 1 : 0
+        border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, isActiveWin ? 0.05 : 0.03)
+
+        Behavior on color {
+            enabled: Kirigami.Units.shortDuration > 0
+            ColorAnimation { duration: 120; easing.type: Easing.OutCubic }
+        }
+    }
+
+    Rectangle {
+        id: runningIndicator
+        objectName: "wmTaskRunningIndicator"
+        readonly property bool isAttention: Boolean(task.model?.IsDemandingAttention)
+            || Boolean(task.smartLauncherItem && task.smartLauncherItem.urgent)
+        readonly property bool isActiveWin: Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive)
+        readonly property bool isRunningOrStarting: Boolean(task.model?.IsWindow) || Boolean(task.model?.IsStartup)
+        readonly property real targetLength: isAttention ? 16
+            : (isActiveWin ? (task.taskPressed ? 10 : 16) : (isRunningOrStarting ? 6 : 0))
+        property real pillLength: targetLength
+        readonly property real pillThickness: 3
+        readonly property bool verticalEdge: Plasmoid.location === PlasmaCore.Types.LeftEdge
+            || Plasmoid.location === PlasmaCore.Types.RightEdge
+
+        Behavior on pillLength {
+            enabled: Kirigami.Units.shortDuration > 0
+            NumberAnimation {
+                duration: 165
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0]
+            }
+        }
+
+        visible: iconBox.panelIconOnly && pillLength > 0.5 && panelTaskTile.visible
+        width: verticalEdge ? pillThickness : pillLength
+        height: verticalEdge ? pillLength : pillThickness
+        radius: pillThickness / 2
+        x: Plasmoid.location === PlasmaCore.Types.LeftEdge
+            ? panelTaskTile.x + 1
+            : Plasmoid.location === PlasmaCore.Types.RightEdge
+            ? panelTaskTile.x + panelTaskTile.width - width - 1
+            : panelTaskTile.x + (panelTaskTile.width - width) / 2
+        y: Plasmoid.location === PlasmaCore.Types.TopEdge
+            ? panelTaskTile.y + 1
+            : verticalEdge
+            ? panelTaskTile.y + (panelTaskTile.height - height) / 2
+            : panelTaskTile.y + panelTaskTile.height - height - 1
+        color: isAttention
+            ? (task.darkTaskbar ? "#FCE100" : "#D83B01")
+            : isActiveWin
+            ? (Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor)
+            : (task.darkTaskbar ? "#8A8A8A" : "#757575")
+
+        Behavior on color {
+            enabled: Kirigami.Units.shortDuration > 0
+            ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
         }
     }
 
@@ -786,6 +878,12 @@ FloatingToolTipArea {
             active: false
             enabled: true
             scale: task.iconAnimScale
+            opacity: iconBox.panelIconOnly && task.taskPressed
+                ? (task.darkTaskbar ? 0.80 : 0.72) : 1.0
+            Behavior on opacity {
+                enabled: Kirigami.Units.shortDuration > 0
+                NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+            }
             transform: Translate {
                 y: task.tasksRoot.vertical ? 0 : task.iconOffsetY
                 x: task.tasksRoot.vertical ? task.iconOffsetY : 0
@@ -823,7 +921,7 @@ FloatingToolTipArea {
             anchors.centerIn: parent
             width: Math.min(parent.width, parent.height)
             height: width
-            active: task.model.IsStartup
+            active: task.model.IsStartup && !iconBox.panelIconOnly
             sourceComponent: task.tasksRoot.busyIndicatorComponent
         }
     }
@@ -913,6 +1011,10 @@ FloatingToolTipArea {
 
         if (!inPopup && !model.IsWindow) {
             task.tasksRoot.scheduleGeometryPublish(task);
+        }
+        if (iconBox.panelIconOnly && model.IsStartup && Kirigami.Units.shortDuration > 0) {
+            task.iconAnimScale = 0.86;
+            taskSpringAnim.restart();
         }
         completed = true;
     }

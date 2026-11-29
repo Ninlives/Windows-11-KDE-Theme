@@ -70,7 +70,14 @@ PlasmoidItem {
         anchors.fill: parent
         iconName: root.taskViewSource
         iconIsMask: root.shellTaskViewSource.length === 0
-        fullBleedGlyph: root.shellTaskViewSource.length > 0
+        fullBleedGlyph: true
+        customGlyph: Component {
+            TaskViewIcon {
+                hovered: taskViewButton.showHovered
+                pressed: taskViewButton.showPressed
+                darkTheme: taskViewButton.darkTheme
+            }
+        }
         text: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@action:button taskbar button", "Task View")
         description: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@info:tooltip", "Show all windows and desktops")
         onTriggered: root.openTaskView()

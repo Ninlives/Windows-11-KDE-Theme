@@ -254,6 +254,13 @@ NATIVE_ACCENT_FILLS = {
     "tabbar": 10, "lineedit": 3, "tasks": 2,
     "slider": 0, "switch": 0,
 }
+# Shell indicator/focus widgets bind to DecorationFocus (ColorScheme-ButtonFocus),
+# giving genuine Windows 11 26H2 AccentLight2 in dark mode and AccentDark1 in light mode,
+# while filled selection surfaces (e.g. button) stay on ColorScheme-Highlight for text contrast.
+FOCUS_ACCENT_WIDGETS = {
+    "tasks", "tabbar", "lineedit", "busywidget",
+    "bar_meter_horizontal", "bar_meter_vertical", "glowbar",
+}
 # All stops in these four accent paint servers share the native Highlight
 # role. The analog meter and containment editor are KDE-only controls;
 # their legacy teal companion paints have been retired, not replaced with
@@ -271,8 +278,9 @@ STYLE_ATTRIBUTE = re.compile(rb'\bstyle="([^"]*)"')
 INLINE_COLOR = re.compile(rb'(?<![\w-])color\s*:\s*#[0-9a-fA-F]{6}\s*;?')
 
 
-def native_accent_widget(data, accent, expected, fallback=None):
+def native_accent_widget(data, accent, expected, fallback=None, role_name=b"Highlight"):
     """Replace explicit reviewed accent fills, not arbitrary matching colors."""
+    class_token = b"ColorScheme-" + role_name
     literal_fill = re.compile(
         rb'(?<![\w-])(fill\s*:\s*|fill=")' + re.escape(accent)
         + rb'(?=[;"\s])', re.IGNORECASE)
@@ -290,11 +298,11 @@ def native_accent_widget(data, accent, expected, fallback=None):
         def classes(m):
             roles = [part for part in m[1].split()
                      if not part.startswith(b'ColorScheme-')]
-            return b'class="' + b' '.join(roles + [b'ColorScheme-Highlight']) + b'"'
+            return b'class="' + b' '.join(roles + [class_token]) + b'"'
 
         tag, had_class = CLASS_ATTRIBUTE.subn(classes, tag)
         if not had_class:
-            tag = re.sub(rb'^<[\w-]+', lambda m: m[0] + b' class="ColorScheme-Highlight"',
+            tag = re.sub(rb'^<[\w-]+', lambda m: m[0] + b' class="' + class_token + b'"',
                          tag, count=1)
         # An inline color declaration would override KSVG's class color.
         tag = STYLE_ATTRIBUTE.sub(
@@ -307,14 +315,14 @@ def native_accent_widget(data, accent, expected, fallback=None):
         raise ValueError(f"Expected {expected} native accent fills, got {count}")
 
     fallback = fallback or accent
-    rule = b'.ColorScheme-Highlight { color:' + fallback + b'; }'
+    rule = b'.' + class_token + b' { color:' + fallback + b'; }'
 
     def stylesheet(match):
         found = False
 
         def update(role):
             nonlocal found
-            if role[2] != b'Highlight':
+            if role[2] != role_name:
                 return role[0]
             found = True
             body, n = CSS_COLOR.subn(lambda m: m[1] + fallback, role[3])
@@ -340,11 +348,12 @@ def native_accent_widget(data, accent, expected, fallback=None):
     return data
 
 
-def native_accent_gradients(data, accent, gradients):
+def native_accent_gradients(data, accent, gradients, role_name=b"Highlight"):
     # Qt SVG resolves stop-color="currentColor" through its inherited
     # color stack. A class on <stop> alone is not enough: the stop parser
     # does not push the class's color. Scope the role on a normal SVG
     # group inside <defs>, without changing paint-server IDs or links.
+    class_token = b"ColorScheme-" + role_name
     stop_color = re.compile(
         rb'(?<![\w-])(stop-color\s*:\s*|stop-color=")' + re.escape(accent)
         + rb'(?=[;"\s])', re.IGNORECASE)
@@ -357,7 +366,7 @@ def native_accent_gradients(data, accent, gradients):
             paint, count = stop_color.subn(lambda m: m[1] + b'currentColor', match[0])
             if count != expected:
                 raise ValueError(f"Unexpected accent stops in {gradient}: {count}")
-            return b'<g class="ColorScheme-Highlight">' + paint + b'</g>'
+            return b'<g class="' + class_token + b'">' + paint + b'</g>'
 
         data, count = pattern.subn(bind, data)
         if count != 1:
@@ -371,10 +380,11 @@ def apply_native_accent_roles(root, target, mode):
     # Existing source accent literals are fixed inputs, not the runtime choice.
     source_accent = b"#4CC2FF" if mode == "dark" else b"#0067C0"
     for name, count in NATIVE_ACCENT_FILLS.items():
+        role_name = b"ButtonFocus" if name in FOCUS_ACCENT_WIDGETS else b"Highlight"
         path = target / "widgets" / (name + ".svg")
-        data = native_accent_widget(path.read_bytes(), source_accent, count, accent)
+        data = native_accent_widget(path.read_bytes(), source_accent, count, accent, role_name)
         if name in NATIVE_ACCENT_GRADIENTS:
-            data = native_accent_gradients(data, source_accent, NATIVE_ACCENT_GRADIENTS[name])
+            data = native_accent_gradients(data, source_accent, NATIVE_ACCENT_GRADIENTS[name], role_name)
         path.write_bytes(data)
 
 

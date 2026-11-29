@@ -9,6 +9,8 @@ import org.kde.kirigami as Kirigami
 QQC2.ScrollBar {
     id: bar
     policy: QQC2.ScrollBar.AsNeeded
+    interactive: true
+    z: 10
     width: 16
     padding: 0
     hoverEnabled: true

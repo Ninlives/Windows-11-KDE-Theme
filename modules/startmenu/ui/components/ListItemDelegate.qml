@@ -108,7 +108,7 @@ Item {
         anchors.right: parent.right
         height: 2
         radius: 1
-        color: Kirigami.Theme.highlightColor
+        color: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
         // Anchor to the top when dragging up, bottom when dragging down.
         anchors.top: {
             var view = item.hostView
@@ -126,7 +126,7 @@ Item {
         anchors.margins: 2
         radius: ControlMetrics.controlCornerRadius
         color: "transparent"
-        border.color: Kirigami.Theme.highlightColor
+        border.color: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
         border.width: 2
         visible: item.inGrid && item.dragEnabled && item.hostView && !item._dragging
             && item.hostView.dropTargetIndex === item.itemIndex
@@ -207,7 +207,7 @@ Item {
                 horizontalAlignment: item.gridMode ? Text.AlignHCenter : (contentWrapper.mirroredRow ? Text.AlignRight : Text.AlignLeft)
                 maximumLineCount: 1
                 elide: Text.ElideRight
-                color: Kirigami.Theme.highlightColor
+                color: Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
                 font.pixelSize: Math.max(11, Kirigami.Theme.smallFont.pixelSize)
                 text: i18n("New")
                 textFormat: Text.PlainText

@@ -168,19 +168,26 @@ PlasmaCore.ToolTipArea {
         readonly property bool overflowKeyboardSelected: abstractItem.inHiddenLayout
             && !!abstractItem.overflowGridView && abstractItem.overflowGridView.activeFocus
             && abstractItem.overflowGridView.currentIndex === abstractItem.index
+        readonly property bool darkItem: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+                                         === Kirigami.ColorUtils.Light
+        readonly property color inkColor: darkItem ? "#FFFFFF" : "#000000"
         visible: abstractItem.showItemHoverTile
         x: abstractItem.inHiddenLayout ? 0 : panelRect.x
         y: abstractItem.inHiddenLayout ? 0 : panelRect.y
         width: abstractItem.inHiddenLayout ? abstractItem.width : panelRect.width
         height: abstractItem.inHiddenLayout ? abstractItem.height : panelRect.height
         radius: ControlMetrics.controlCornerRadius
-        border.width: abstractItem.inHiddenLayout && (mouseArea.containsMouse || overflowKeyboardSelected) ? 1 : 0
-        border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+        border.width: abstractItem.inHiddenLayout
+            ? (mouseArea.containsMouse || overflowKeyboardSelected ? 1 : 0)
+            : (mouseArea.containsMouse || mouseArea.containsPress || iconContainer.activeFocus ? 1 : 0)
+        border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, abstractItem.inHiddenLayout ? 0.08 : 0.03)
         color: {
             if (mouseArea.containsPress || abstractItem.effectivePressed)
-                return Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.10);
+                return Qt.rgba(inkColor.r, inkColor.g, inkColor.b,
+                    abstractItem.inHiddenLayout ? 0.10 : (darkItem ? 10 / 255 : 6 / 255));
             if (mouseArea.containsMouse || iconContainer.activeFocus || overflowKeyboardSelected)
-                return Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06);
+                return Qt.rgba(inkColor.r, inkColor.g, inkColor.b,
+                    abstractItem.inHiddenLayout ? 0.06 : (darkItem ? 0.06 : 0.035));
             return "transparent";
         }
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }

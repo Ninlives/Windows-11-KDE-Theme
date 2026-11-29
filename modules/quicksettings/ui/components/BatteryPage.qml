@@ -18,7 +18,8 @@ Lib.Page {
     title: hasBattery ? i18n("Battery") : i18n("Power Mode")
     contentFillsHeight: false
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
-    readonly property color accent: ColorType.accentForSurface(Kirigami.Theme.highlightColor,
+    readonly property color accent: ColorType.accentForSurface(
+        ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor),
         Qt.color(ColorType.cardFill(dark, false)))
 
     BatteryControlModel {

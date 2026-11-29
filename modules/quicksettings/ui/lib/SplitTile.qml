@@ -83,7 +83,7 @@ ColumnLayout {
     Keys.onMenuPressed: event => { if (!event.isAutoRepeat) tile.rightClicked(); }
 
     property color shellAccent: orderView && orderView.shellAccent !== undefined
-        ? orderView.shellAccent : Kirigami.Theme.highlightColor
+        ? orderView.shellAccent : ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     readonly property color accent: ColorType.accentForSurface(shellAccent, ColorType.quickTileSurface(dark))
     readonly property color fg: active ? ColorType.contrastingForeground(accent) : Kirigami.Theme.textColor
 

@@ -19,7 +19,7 @@ enabled=true
 enabled=true
 contrast=1.05
 intensity=1.0
-saturation=0.55
+saturation=0.85
 
 [AdaptiveTransparency]
 enabled=false

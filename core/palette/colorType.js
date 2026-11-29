@@ -20,6 +20,12 @@ function contrastingForeground(color) {
     return isDark(color) ? "#FFFFFF" : "#000000";
 }
 
+function shellAccentSource(focusColor, highlightColor) {
+    if (focusColor !== undefined && focusColor !== null && focusColor.a > 0)
+        return focusColor;
+    return highlightColor;
+}
+
 // Accents from wallpaper can have poor contrast against the control
 // surface. Adjust only as far as necessary toward the relevant neutral.
 function accentForSurface(accent, surface, minimumRatio) {
@@ -51,7 +57,7 @@ function tileFill(dark, hovered, pressed) {
 }
 function tileBorder(dark) { return dark ? "#3B3B3B" : "#E5E5E5"; }
 function cardFill(dark, acrylic) {
-    if (dark) return acrylic ? "#C8202020" : "#242424";
+    if (dark) return acrylic ? "#C81C1C1C" : "#242424";
     return acrylic ? "#D6F3F3F3" : "#F2F2F2";
 }
 // WinUI elevated in-window flyout/folder surface (SolidBackgroundFillColorQuarternary /

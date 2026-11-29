@@ -37,11 +37,25 @@ ColumnLayout {
     readonly property int historyChromeHeight: headerHeight + spacing + dndHeight + spacing
     readonly property int minimumSectionHeight: historyChromeHeight + emptyHeight
     // Empty history keeps its compact card. A nonempty history uses a
-    // stable card height regardless of individual card/group expansion.
-    // 444 logical px including the outer card's 24 px insets, measured
-    // proportionally from the owner's reference; clamp at the screen.
+    // stable card height regardless of individual card/group expansion,
+    // sized cleanly without excessive empty void under single notifications.
     readonly property int preferredSectionHeight: notificationModel.count > 0
-        ? Math.max(minimumSectionHeight, 420) : minimumSectionHeight
+        ? Math.max(minimumSectionHeight, 284) : minimumSectionHeight
+
+    function isSystemDaemon(appName, iconName) {
+        const rawName = String(appName || "").trim().toLowerCase();
+        const rawIcon = String(iconName || "").trim().toLowerCase();
+        return rawName === "kded" || rawName === "kded5" || rawName === "kded6"
+            || rawName === "kde daemon" || rawName === "plasmashell"
+            || rawIcon === "kded" || rawIcon === "kded5" || rawIcon === "kded6"
+            || rawIcon === "show_table_column";
+    }
+
+    function displaySenderName(appName, iconName) {
+        if (isSystemDaemon(appName, iconName))
+            return i18n("System");
+        return appName || i18n("Notification");
+    }
     property int modelRevision: 0
     readonly property bool hasClearable: {
         const revision = modelRevision;
@@ -319,18 +333,42 @@ ColumnLayout {
                     spacing: 6
 
                     Kirigami.Icon {
+                        id: requestedAppIcon
+                        visible: false
+                        width: ClockMetrics.appLogoIconSize
+                        height: ClockMetrics.appLogoIconSize
+                        source: !card.inGroup && !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
+                            ? String(card.model.applicationIconName || "") : ""
+                        fallback: ""
+                    }
+                    Kirigami.Icon {
+                        id: systemFallbackAppIcon
+                        visible: false
+                        width: ClockMetrics.appLogoIconSize
+                        height: ClockMetrics.appLogoIconSize
+                        source: "preferences-system"
+                        fallback: ""
+                    }
+                    Kirigami.Icon {
+                        id: appLogoIcon
                         objectName: "wmNotificationAppIcon"
                         Layout.preferredWidth: ClockMetrics.appLogoIconSize
                         Layout.preferredHeight: Layout.preferredWidth
-                        source: card.model.applicationIconName || dndToggle.resolveNativeIcon("notifications-symbolic")
+                        readonly property bool useRequested: String(requestedAppIcon.source).length > 0 && requestedAppIcon.valid
+                        readonly property bool useSystemThemeIcon: !useRequested && systemFallbackAppIcon.valid
+                        readonly property string nativeFallbackSource: dndToggle.resolveNativeIcon("settings-symbolic")
+                            || dndToggle.resolveNativeIcon("notifications-symbolic")
+                        source: useRequested ? requestedAppIcon.source
+                            : (useSystemThemeIcon ? "preferences-system" : nativeFallbackSource)
                         fallback: ""
-                        visible: !card.inGroup && String(source).length > 0
+                        visible: !card.inGroup && String(source).length > 0 && valid
                         roundToIconSize: false
-                        isMask: !card.model.applicationIconName
+                        isMask: !useRequested && !useSystemThemeIcon
+                        color: palette.text
                     }
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: card.inGroup ? "" : (card.model.applicationName || i18n("Notification"))
+                        text: card.inGroup ? "" : history.displaySenderName(card.model.applicationName, card.model.applicationIconName)
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: palette.text
@@ -410,7 +448,7 @@ ColumnLayout {
                                 Layout.preferredHeight: 20
                                 missingIconText: card.bodyExpanded ? i18n("Less") : i18n("More")
                                 quiet: true
-                                visible: !!card.model.body
+                                visible: !card.isGroup && (summaryLabel.truncated || bodyLabel.truncated || card.bodyExpanded)
                                 text: card.bodyExpanded ? i18n("Show fewer") : i18n("Show more")
                                 nativeIconName: card.bodyExpanded ? "go-up-symbolic" : "go-down-symbolic"
                                 display: PlasmaComponents.AbstractButton.IconOnly
@@ -433,6 +471,7 @@ ColumnLayout {
                         }
 
                         PlasmaComponents.Label {
+                            id: summaryLabel
                             Layout.fillWidth: true
                             text: card.model.summary || ""
                             textFormat: Text.PlainText
@@ -446,6 +485,7 @@ ColumnLayout {
                         }
 
                         PlasmaComponents.Label {
+                            id: bodyLabel
                             Layout.fillWidth: true
                             text: card.model.body || ""
                             textFormat: Text.StyledText

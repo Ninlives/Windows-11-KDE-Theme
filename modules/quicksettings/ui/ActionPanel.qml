@@ -25,7 +25,7 @@ ColumnLayout {
 
     property real uiScale: Plasmoid.configuration.scale / 100
     property real availableHeight: Infinity
-    property color shellAccent: Kirigami.Theme.highlightColor
+    property color shellAccent: ColorType.shellAccentSource(Kirigami.Theme.focusColor, Kirigami.Theme.highlightColor)
     property bool acrylic: false
 
     // Outer spacing includes the native KSVG dialog frame when present.
@@ -421,7 +421,7 @@ ColumnLayout {
                 radius: TrayMetrics.quickTileRadius(actionPanel.uiScale)
                 color: "transparent"
                 border.width: 2
-                border.color: Kirigami.Theme.highlightColor
+                border.color: actionPanel.shellAccent
                 z: 1
             }
 
