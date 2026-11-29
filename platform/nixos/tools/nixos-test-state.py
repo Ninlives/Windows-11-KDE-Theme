@@ -48,10 +48,40 @@ KONSOLE_LAUNCHER = "windowsmodern-konsole.desktop"
 KONSOLE_SYSTEM_LAUNCHER = "org.kde.konsole.desktop"
 DOLPHIN_LAUNCHER = "windowsmodern-dolphin.desktop"
 DOLPHIN_SYSTEM_LAUNCHER = "org.kde.dolphin.desktop"
-KWIN_CORNERS_REL = Path("qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so")
+KWIN_EFFECTS_REL_DIR = Path("qt-6/plugins/kwin/effects/plugins")
+KWIN_CORNERS_PREFIX = "kwin_effect_windowsmodern_corners"
+KWIN_CORNERS_REL = KWIN_EFFECTS_REL_DIR / (KWIN_CORNERS_PREFIX + ".so")
 
-def kwin_corners_target():
-    return (DATA.parent / "lib" / KWIN_CORNERS_REL).absolute()
+def kwin_effects_dir():
+    return (DATA.parent / "lib" / KWIN_EFFECTS_REL_DIR).absolute()
+
+def kwin_corners_effect_id(token=None):
+    if token:
+        clean = str(token).strip().lower()
+        if len(clean) >= 16 and all(c in "0123456789abcdef" for c in clean[:16]):
+            return f"{KWIN_CORNERS_PREFIX}_{clean[:16]}"
+    return KWIN_CORNERS_PREFIX
+
+def kwin_corners_target(token=None):
+    return (kwin_effects_dir() / (kwin_corners_effect_id(token) + ".so")).absolute()
+
+def is_kwin_corners_plugin(path):
+    path = Path(path).absolute()
+    if path.parent != kwin_effects_dir():
+        return False
+    name = path.name
+    if name == KWIN_CORNERS_PREFIX + ".so":
+        return True
+    if name.startswith(KWIN_CORNERS_PREFIX + "_") and name.endswith(".so"):
+        suffix = name[len(KWIN_CORNERS_PREFIX) + 1 : -3]
+        return len(suffix) == 16 and all(c in "0123456789abcdef" for c in suffix)
+    return False
+
+def existing_kwin_corners_plugins():
+    eff_dir = kwin_effects_dir()
+    if not eff_dir.is_dir() or eff_dir.is_symlink():
+        return []
+    return sorted(p.absolute() for p in eff_dir.iterdir() if is_kwin_corners_plugin(p))
 
 def exists(path):
     return path.exists() or path.is_symlink()
@@ -65,13 +95,13 @@ def validate(path, *, allow_corners_parent=False):
         if APP_STATE.is_symlink():
             raise RuntimeError("Refusing to write through managed state directory: " + str(APP_STATE))
         return path
-    corners_dst = kwin_corners_target()
+    eff_dir = kwin_effects_dir()
     local_root = DATA.parent
-    if path == corners_dst or (
+    if is_kwin_corners_plugin(path) or (
         allow_corners_parent
         and path.is_relative_to(local_root)
         and path != local_root
-        and corners_dst.is_relative_to(path)
+        and eff_dir.is_relative_to(path)
     ):
         if local_root.is_symlink():
             raise RuntimeError("Refusing to write through managed directory: " + str(local_root))
@@ -238,9 +268,15 @@ def plan(root, state, profile):
     qt_prefix = "lib/qt-6/plugins"
     if (profile / "wm-qt-plugin-prefix").is_file():
         qt_prefix = (profile / "wm-qt-plugin-prefix").read_text(encoding="utf-8").strip() or qt_prefix
+    corners_token = ""
+    if (profile / "wm-token-roundedcorners").is_file():
+        corners_token = (profile / "wm-token-roundedcorners").read_text(encoding="utf-8").strip()
     corners_so = profile / qt_prefix / "kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
     if corners_so.is_file():
-        result[kwin_corners_target()] = corners_so.resolve()
+        # Stage under a content-addressed filename so kwin_wayland's Qt QLibraryStore
+        # (which caches loaded plugins by file path for the entire Wayland session)
+        # always dlopens the exact current build without requiring session logout.
+        result[kwin_corners_target(corners_token)] = corners_so.resolve()
     for name in ("org.kde.haruna.desktop", "org.kde.kwrite.desktop", "org.kde.kate.desktop",
                  "kvantummanager.desktop"):
         desktop = profile / "share/applications" / name
@@ -519,7 +555,7 @@ def all_targets(mapping):
         DATA / "windows-modern/backup/app-appearance.json",
         DATA / "windows-modern/transparency-off",
         kwin_corners_target(),
-    ] + [DATA / "locale" / lang / "LC_MESSAGES" / (domain + ".mo")
+    ] + existing_kwin_corners_plugins() + [DATA / "locale" / lang / "LC_MESSAGES" / (domain + ".mo")
          for lang in LANGUAGES for domain in DOMAINS]
 
 def package_entries(path):
@@ -615,6 +651,19 @@ def main():
                                 DATA / "applications" / DOLPHIN_LAUNCHER):
                 raise RuntimeError("Installed Windows Modern Explorer launcher differs from test runtime")
             print("Verified Windows Modern Explorer launcher")
+        qt_prefix = "lib/qt-6/plugins"
+        if (args.profile / "wm-qt-plugin-prefix").is_file():
+            qt_prefix = (args.profile / "wm-qt-plugin-prefix").read_text(encoding="utf-8").strip() or qt_prefix
+        corners_so = args.profile / qt_prefix / "kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
+        if corners_so.is_file() and (args.profile / "wm-token-roundedcorners").is_file():
+            corners_token = (args.profile / "wm-token-roundedcorners").read_text(encoding="utf-8").strip()
+            expected_dst = kwin_corners_target(corners_token)
+            if not same_payload(corners_so.resolve(), expected_dst):
+                raise RuntimeError("Installed KWin corners plugin differs from test runtime: " + str(expected_dst))
+            extra_corners = [p for p in existing_kwin_corners_plugins() if p != expected_dst]
+            if extra_corners:
+                raise RuntimeError("Stale KWin corners plugin files remain: " + ", ".join(map(str, extra_corners)))
+            print(f"Verified KWin corners plugin: {expected_dst.name}")
         return
     if args.action == "restore-upgrade":
         if args.upgrade_backup is None:
@@ -654,6 +703,9 @@ def main():
     snapshot(backup, targets)
     for path in compiled_overrides() + retired_global_themes() + obsolete:
         remove(validate(path))
+    for stale_corners in existing_kwin_corners_plugins():
+        if stale_corners not in mapping:
+            remove(validate(stale_corners))
     if args.upgrade_backup is not None:
         original_entries = json.loads((backup / "manifest.json").read_text()).get("entries", {})
         for retired_launcher in (

@@ -367,6 +367,7 @@ WindowsModernCornersEffect::WindowsModernCornersEffect()
             [this](const KConfigGroup &group, const QByteArrayList &) {
                 if (group.name() == u"Plugins"_s) {
                     reloadAppearanceTokens();
+                    refreshModalSmokeStates();
                     if (KWin::effects) {
                         KWin::effects->addRepaintFull();
                     }
@@ -489,6 +490,9 @@ void WindowsModernCornersEffect::reloadAppearanceTokens()
     auto kwinCfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::CascadeConfig);
     const KConfigGroup plugins(kwinCfg, QStringLiteral("Plugins"));
     m_blurEnabled = plugins.readEntry(QStringLiteral("blurEnabled"), true);
+    // KWin 6.8 ships the scripted "dialogparent" effect enabled by default; only engage our
+    // compositor Smoke fallback when KWin's built-in dialogparent effect is disabled.
+    m_smokeFallbackEnabled = !plugins.readEntry(QStringLiteral("dialogparentEnabled"), true);
     m_transparencyEnabled = !transparencyMarkerDisabled();
 
     // Exact Windows 11 26H2 neutral window frame strokes (shared with core/materials/window-frames.py).
@@ -660,15 +664,17 @@ void WindowsModernCornersEffect::refreshModalSmokeStates()
     }
 
     QSet<KWin::EffectWindow *> dimmedParents;
-    const auto all = KWin::effects->stackingOrder();
-    for (KWin::EffectWindow *w : all) {
-        if (!w || w->isDeleted() || w->isMinimized() || !w->isVisible() || !w->isModal()) {
-            continue;
-        }
-        const auto parents = w->mainWindows();
-        for (KWin::EffectWindow *parent : parents) {
-            if (parent && !parent->isDeleted() && parent != w) {
-                dimmedParents.insert(parent);
+    if (m_smokeFallbackEnabled) {
+        const auto all = KWin::effects->stackingOrder();
+        for (KWin::EffectWindow *w : all) {
+            if (!w || w->isDeleted() || w->isMinimized() || !w->isVisible() || !w->isModal()) {
+                continue;
+            }
+            const auto parents = w->mainWindows();
+            for (KWin::EffectWindow *parent : parents) {
+                if (parent && !parent->isDeleted() && parent != w) {
+                    dimmedParents.insert(parent);
+                }
             }
         }
     }
@@ -1415,8 +1421,19 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         if (!ensureBackdropScratch(dstW, dstH)) {
             return;
         }
-        if (!m_backdropFbo->blitFromRenderTarget(
-                renderTarget, viewport, blitLogical, KWin::Rect(0, 0, dstW, dstH))) {
+        // KWin::GLFramebuffer::blitFromFramebuffer invokes glBlitFramebuffer without disabling
+        // GL_SCISSOR_TEST; on partial-damage repaints KWin's screen-space glScissor would clip
+        // destination Rect(0, 0, dstW, dstH) in m_backdropFbo and leave stale pixels behind.
+        const GLboolean scissorBeforeBlit = glIsEnabled(GL_SCISSOR_TEST);
+        if (scissorBeforeBlit) {
+            glDisable(GL_SCISSOR_TEST);
+        }
+        const bool blitOk = m_backdropFbo->blitFromRenderTarget(
+            renderTarget, viewport, blitLogical, KWin::Rect(0, 0, dstW, dstH));
+        if (scissorBeforeBlit) {
+            glEnable(GL_SCISSOR_TEST);
+        }
+        if (!blitOk) {
             return;
         }
         sourceTex = m_backdropTex.get();

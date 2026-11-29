@@ -299,16 +299,12 @@ void main(void)
     vec2 safeUv = clamp(texcoord0, u_acrylicUvClamp.xy, u_acrylicUvClamp.zw);
     vec4 rawTex = texture(sampler, safeUv);
 
-    vec3 backdropLin;
-    if (u_acrylicParams.z > 0.5) {
-        backdropLin = srgbToLinear(clamp(rawTex.rgb, 0.0, 1.0));
-    } else {
-        vec4 nits = encodingToNits(vec4(rawTex.rgb, 1.0),
-                                   destinationNamedTransferFunction,
-                                   destinationTransferFunctionParams.x,
-                                   destinationTransferFunctionParams.y);
-        backdropLin = clamp(nits.rgb / max(destinationReferenceLuminance, 1.0), 0.0, 1.0);
-    }
+    vec4 nits = encodingToNits(vec4(rawTex.rgb, 1.0),
+                               sourceNamedTransferFunction,
+                               sourceTransferFunctionParams.x,
+                               sourceTransferFunctionParams.y);
+    float refNits = max(sourceReferenceLuminance, 1.0);
+    vec3 backdropLin = clamp(nits.rgb / refNits, 0.0, 1.0);
 
     // Direct2D D2D1_BLEND_MODE_LUMINOSITY in scRGB linear light + convex Tint + monochrome Grain.
     vec3 tintLin = srgbToLinear(clamp(u_acrylicTint.rgb, 0.0, 1.0));
@@ -318,11 +314,11 @@ void main(void)
     vec3 lumLin = clipColor(backdropLin + (targetLum - bLum));
 
     vec3 lumSrgb = linearToSrgb(lumLin);
-    vec3 outRgb = mix(lumSrgb, clamp(u_acrylicTint.rgb, 0.0, 1.0), u_acrylicTint.a);
-    outRgb = clamp(outRgb + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
+    vec3 outSrgb = mix(lumSrgb, clamp(u_acrylicTint.rgb, 0.0, 1.0), u_acrylicTint.a);
+    outSrgb = clamp(outSrgb + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
 
-    vec4 result = vec4(outRgb * mask, mask) * modulation;
-    result = encodingToNits(result, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
+    vec3 outLin = srgbToLinear(outSrgb) * refNits;
+    vec4 result = vec4(outLin * mask, mask) * modulation;
     result.rgb = (colorimetryTransform * vec4(result.rgb, 1.0)).rgb;
     result.rgb = doTonemapping(result.rgb);
     result = nitsToDestinationEncoding(result);
@@ -392,7 +388,9 @@ CornersShaderManager::~CornersShaderManager() = default;
 
 bool CornersShaderManager::isValid() const
 {
-    return m_windowShader != nullptr;
+    return m_windowShader != nullptr
+        && m_shadowShader != nullptr
+        && m_acrylicShader != nullptr;
 }
 
 KWin::GLShader *CornersShaderManager::windowShader() const
@@ -574,9 +572,11 @@ void CornersShaderManager::drawAcrylicRect(
     m_acrylicShader->setUniform(KWin::GLShader::IntUniform::Sampler, 0);
     m_acrylicShader->setUniform(KWin::GLShader::Vec4Uniform::ModulationConstant,
                                 QVector4D(u.opacity, u.opacity, u.opacity, u.opacity));
+    const auto dstColor = targetColorspace ? targetColorspace : KWin::ColorDescription::sRGB;
+    const auto srcColor = u.backdropIsSrgb ? KWin::ColorDescription::sRGB : dstColor;
     m_acrylicShader->setColorspaceUniforms(
-        KWin::ColorDescription::sRGB,
-        targetColorspace ? targetColorspace : KWin::ColorDescription::sRGB,
+        srcColor,
+        dstColor,
         KWin::RenderingIntent::Perceptual);
     m_acrylicShader->setUniform(m_acrylicLocBox, u.boxCenterAndHalfExtentsPx);
     m_acrylicShader->setUniform(m_acrylicLocRadius, u.cornerRadiusPx);

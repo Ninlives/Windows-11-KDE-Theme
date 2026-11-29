@@ -3,6 +3,8 @@
 """Reject stale or mixed Plasma plugin mappings, even with identical filenames."""
 import argparse
 from pathlib import Path
+import re
+import subprocess
 import sys
 
 
@@ -47,6 +49,7 @@ def main():
     p.add_argument("--menu-token")
     p.add_argument("--corners", type=Path)
     p.add_argument("--corners-token")
+    p.add_argument("--corners-effect-id")
     p.add_argument("--pid", type=int)
     p.add_argument("--quiet", action="store_true")
     args = p.parse_args()
@@ -73,7 +76,27 @@ def main():
         if args.corners:
             # KWin effect plugins load inside kwin_wayland, not plasmashell (--pid).
             resolved_corners = verify_plugin(args.corners, args.corners_token, None)
-            if not args.quiet:
+            if maps is not None and args.corners_effect_id:
+                loaded_out = subprocess.check_output(
+                    ["busctl", "--user", "get-property", "org.kde.KWin", "/Effects",
+                     "org.kde.kwin.Effects", "loadedEffects"],
+                    text=True,
+                )
+                active_corners = re.findall(r'"(kwin_effect_windowsmodern_corners[_0-9a-f]*)"', loaded_out)
+                stale = [c for c in active_corners if c != args.corners_effect_id]
+                if stale:
+                    raise RuntimeError(f"Stale KWin corners effect still loaded: {stale}")
+                supp_out = subprocess.check_output(
+                    ["busctl", "--user", "call", "org.kde.KWin", "/Effects",
+                     "org.kde.kwin.Effects", "isEffectSupported", "s", args.corners_effect_id],
+                    text=True,
+                ).strip()
+                if supp_out == "b true" and args.corners_effect_id not in active_corners:
+                    raise RuntimeError(f"New KWin corners effect not loaded: {args.corners_effect_id}")
+                if not args.quiet:
+                    state_lbl = "LOADED" if args.corners_effect_id in active_corners else "UNSUPPORTED-FALLBACK"
+                    print(f"roundedcorners {state_lbl} ({args.corners_effect_id}): {resolved_corners}")
+            elif not args.quiet:
                 print(f"roundedcorners BUILT: {resolved_corners}")
     except (OSError, ValueError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)

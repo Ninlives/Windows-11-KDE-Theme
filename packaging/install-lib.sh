@@ -701,25 +701,36 @@ kwin_reconfigure() {
 # hint for the panel edge. Use KWin's native effect, including on Wayland,
 # rather than moving shell-role windows from QML. Honor explicit user
 # choices (including disabled animations).
-kwin_corners_effect_installed() {
-    local p sys_qt
+kwin_corners_effect_id() {
+    local d p sys_qt
     sys_qt="$(bash "$SRC_DIR/scripts/qt-plugin-dir.sh" 2>/dev/null || echo /usr/lib64/qt6/plugins)"
-    for p in \
-        "$sys_qt/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
-        "$HOME/.local/lib/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
-        "$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so" \
-        "$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"; do
-        [ -s "$p" ] && return 0
+    for d in \
+        "$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins" \
+        "$HOME/.local/lib/qt6/plugins/kwin/effects/plugins" \
+        "$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins" \
+        "$sys_qt/kwin/effects/plugins"; do
+        [ -d "$d" ] || continue
+        for p in "$d"/kwin_effect_windowsmodern_corners*.so; do
+            if [ -s "$p" ]; then
+                basename "$p" .so
+                return 0
+            fi
+        done
     done
     return 1
 }
 
+kwin_corners_effect_installed() {
+    kwin_corners_effect_id >/dev/null 2>&1
+}
+
 post_kwin_effects() {
     command -v kreadconfig6 &>/dev/null || return 0
-    local changed=0
-    if kwin_corners_effect_installed &&
-       [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" ]; then
-        kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
+    local changed=0 corners_id=""
+    corners_id="$(kwin_corners_effect_id 2>/dev/null || true)"
+    if [ -n "$corners_id" ] &&
+       [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key "${corners_id}Enabled")" ]; then
+        kwriteconfig6 --file kwinrc --group Plugins --key "${corners_id}Enabled" true
         changed=1
     fi
     if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key windowapertureEnabled)" ]; then
@@ -759,9 +770,11 @@ post_kwin_effects() {
     if [ "$changed" -eq 1 ]; then
         kwin_reconfigure
     fi
-    if kwin_corners_effect_installed && command -v dbus-send &>/dev/null; then
+    if [ -n "$corners_id" ] && command -v dbus-send &>/dev/null; then
         dbus-send --session --type=method_call --dest=org.kde.KWin /Effects \
-            org.kde.kwin.Effects.loadEffect string:kwin_effect_windowsmodern_corners 2>/dev/null || true
+            org.kde.kwin.Effects.unloadEffect string:kwin_effect_windowsmodern_corners 2>/dev/null || true
+        dbus-send --session --type=method_call --dest=org.kde.KWin /Effects \
+            org.kde.kwin.Effects.loadEffect "string:$corners_id" 2>/dev/null || true
     fi
 }
 

@@ -36,12 +36,20 @@ install_rounded_corners_effect() {
             dst_dir="$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins"
         fi
     fi
-    local dst="$dst_dir/kwin_effect_windowsmodern_corners.so"
-    if fetch_prebuilt_plugin kwin_effect_windowsmodern_corners "$dst"; then
-        chmod 755 "$dst" 2>/dev/null || true
+    local stage_tmp
+    stage_tmp="$(mktemp)"
+    if fetch_prebuilt_plugin kwin_effect_windowsmodern_corners "$stage_tmp"; then
+        local h16 dst
+        h16="$(sha256sum "$stage_tmp" | cut -c1-16)"
+        mkdir -p "$dst_dir"
+        rm -f "$dst_dir"/kwin_effect_windowsmodern_corners*.so
+        dst="$dst_dir/kwin_effect_windowsmodern_corners_${h16}.so"
+        install -Dm755 "$stage_tmp" "$dst"
+        rm -f -- "$stage_tmp"
         step "Window rounded corners (KWin compositor effect — prebuilt)"
         return 0
     fi
+    rm -f -- "$stage_tmp"
     if ! command -v cmake &>/dev/null; then
         warn "cmake not found — keeping Aurorae top corners + shadow fallback."
         return 0
@@ -52,7 +60,11 @@ install_rounded_corners_effect() {
        cmake --build "$build_tmp" --parallel "$(nproc 2>/dev/null || echo 2)" >/dev/null 2>&1; then
         built_so="$(find "$build_tmp" -name 'kwin_effect_windowsmodern_corners.so' -print -quit)"
         if [ -n "$built_so" ] && [ -s "$built_so" ]; then
+            local h16 dst
+            h16="$(sha256sum "$built_so" | cut -c1-16)"
             mkdir -p "$dst_dir"
+            rm -f "$dst_dir"/kwin_effect_windowsmodern_corners*.so
+            dst="$dst_dir/kwin_effect_windowsmodern_corners_${h16}.so"
             install -Dm755 "$built_so" "$dst"
             step "Window rounded corners (KWin compositor effect)"
         fi

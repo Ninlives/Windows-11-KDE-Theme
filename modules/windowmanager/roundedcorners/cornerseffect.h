@@ -133,6 +133,7 @@ private:
     bool m_darkMode = true;
     bool m_transparencyEnabled = true;
     bool m_blurEnabled = true;
+    bool m_smokeFallbackEnabled = false;
     bool m_borderUsesAccent = false;
     bool m_taskbarUsesAccent = false;
     bool m_wallpaperDirty = true;

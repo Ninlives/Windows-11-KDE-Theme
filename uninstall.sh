@@ -85,12 +85,21 @@ detect_systray_so_dir() {
 }
 
 reset_kwin_borders() {
-    if command -v dbus-send &>/dev/null; then
+    if command -v busctl &>/dev/null; then
+        for eff in $(busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects 2>/dev/null | grep -oE 'kwin_effect_windowsmodern_corners[_0-9a-f]*' || true) kwin_effect_windowsmodern_corners; do
+            busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "$eff" >/dev/null 2>&1 || true
+        done
+    elif command -v dbus-send &>/dev/null; then
         dbus-send --session --type=method_call --dest=org.kde.KWin /Effects \
             org.kde.kwin.Effects.unloadEffect string:kwin_effect_windowsmodern_corners 2>/dev/null || true
     fi
     if command -v kwriteconfig6 &>/dev/null; then
         kwriteconfig6 --file kwinrc --group "Plugins" --key "kwin_effect_windowsmodern_cornersEnabled" --delete 2>/dev/null || true
+        if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc" ]; then
+            for key in $(grep -oE '^kwin_effect_windowsmodern_corners[_0-9a-f]*Enabled' "${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc" 2>/dev/null || true); do
+                kwriteconfig6 --file kwinrc --group "Plugins" --key "$key" --delete 2>/dev/null || true
+            done
+        fi
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "BorderSize" "Normal"
         kwriteconfig6 --file kwinrc --group "org.kde.kdecoration2" --key "BorderSizeAuto" "true"
         kwriteconfig6 --file kwinrc --group "TabBox" --key "MultiScreenMode" "0"
@@ -132,10 +141,10 @@ uninstall_component() {
             rm_path "$AURORAE_DIR/__aurorae__svg__Windows-modern"*
             local qt_plug_dir
             qt_plug_dir="$(bash "$SCRIPT_DIR/scripts/qt-plugin-dir.sh" 2>/dev/null || echo /usr/lib64/qt6/plugins)"
-            rm_path "$qt_plug_dir/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
-            rm_path "$HOME/.local/lib/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
-            rm_path "$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
-            rm_path "$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners.so"
+            rm_path "$qt_plug_dir/kwin/effects/plugins/kwin_effect_windowsmodern_corners"*.so
+            rm_path "$HOME/.local/lib/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners"*.so
+            rm_path "$HOME/.local/lib64/qt6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners"*.so
+            rm_path "$HOME/.local/lib/qt-6/plugins/kwin/effects/plugins/kwin_effect_windowsmodern_corners"*.so
             # A stored Windows ramp belongs only to these installed schemes.
             # Never modify KDE's native accent preference during removal.
             lock_appearance_writes || return 1

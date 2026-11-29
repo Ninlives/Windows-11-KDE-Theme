@@ -73,6 +73,25 @@ class Permissions(unittest.TestCase):
         self.assertFalse(corners.exists())
         self.assertFalse((wm.DATA.parent / "lib").exists())
 
+        tok_a = "0123456789abcdef" * 4
+        tok_b = "fedcba9876543210" * 4
+        corners_a = wm.kwin_corners_target(tok_a)
+        corners_b = wm.kwin_corners_target(tok_b)
+        self.assertNotEqual(corners_a, corners_b)
+        hashed_backup = self.root / "corners-hashed-backup"
+        wm.snapshot(hashed_backup, [corners_a])
+        wm.replace(plugin_src, corners_a, writable=True)
+        wm.snapshot(hashed_backup, [corners_b] + wm.existing_kwin_corners_plugins())
+        for stale in wm.existing_kwin_corners_plugins():
+            if stale != corners_b:
+                wm.remove(wm.validate(stale))
+        wm.replace(plugin_src, corners_b, writable=True)
+        self.assertFalse(corners_a.exists())
+        self.assertTrue(corners_b.is_file())
+        wm.restore(hashed_backup)
+        self.assertFalse(corners_b.exists())
+        self.assertFalse((wm.DATA.parent / "lib").exists())
+
     def test_transparency_marker_original_backup_is_preserved(self):
         marker = wm.DATA / "windows-modern/transparency-off"
         marker.parent.mkdir()

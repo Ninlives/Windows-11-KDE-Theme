@@ -347,11 +347,24 @@ start_shell() {
     wait_shell
 }
 stop_shell() { systemctl --user stop "$SERVICE"; }
+unload_corners_effects() {
+    local eff
+    for eff in $(busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects 2>/dev/null | grep -oE 'kwin_effect_windowsmodern_corners[_0-9a-f]*' || true) kwin_effect_windowsmodern_corners; do
+        busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "$eff" >/dev/null 2>&1 || true
+    done
+}
+strip_corners_plugin_keys() {
+    [ -f "$CONFIG/kwinrc" ] && [ ! -L "$CONFIG/kwinrc" ] || return 0
+    local key
+    for key in $(grep -oE '^kwin_effect_windowsmodern_corners[_0-9a-f]*Enabled' "$CONFIG/kwinrc" 2>/dev/null || true); do
+        kwriteconfig6 --file kwinrc --group Plugins --key "$key" --delete >/dev/null 2>&1 || true
+    done
+}
 unload_scripts() {
     for id in org.kde.windowsmodern.osd org.kde.windowsmodern.snapkeys org.kde.windowsmodern.snaplayouts; do
         busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting unloadScript s "$id" >/dev/null 2>&1 || true
     done
-    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || true
+    unload_corners_effects
 }
 restore_original() {
     local result=0
@@ -477,6 +490,7 @@ restore_previous_version() {
     case "$old" in /nix/store/*) ;; *) return 1 ;; esac
     oldpython="$old/bin/python3"
     [ -x "$oldpython" ] || return 1
+    unload_corners_effects
     stop_shell || return 1
     if [ -f "$d/previous/manifest.json" ]; then
         "$oldpython" "$ROOT/scripts/nixos-test-state.py" restore-upgrade --root "$ROOT" --state "$STATE" --profile "$old" --upgrade-backup "$d/previous" || { start_shell || true; return 1; }
@@ -488,6 +502,16 @@ restore_previous_version() {
     restore_env "$d/previous-env" || result=1
     kbuildsycoca6 --noincremental >/dev/null || result=1
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null || result=1
+    if [ -f "$old/wm-token-roundedcorners" ]; then
+        local old_ctok old_cid
+        old_ctok="$(cat "$old/wm-token-roundedcorners" 2>/dev/null || true)"
+        if [ "${#old_ctok}" -ge 16 ]; then
+            old_cid="kwin_effect_windowsmodern_corners_${old_ctok:0:16}"
+            if [ "$(kreadconfig6 --file kwinrc --group Plugins --key "${old_cid}Enabled")" != "false" ]; then
+                busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s "$old_cid" >/dev/null 2>&1 || true
+            fi
+        fi
+    fi
     start_shell || result=1
     [ "$result" -eq 0 ] || return 1
     if [ -f "$old/wm-build-token" ]; then
@@ -782,6 +806,7 @@ tray_token="$(cat "$PROFILE/wm-token-systemtray")"
 tasks_token="$(cat "$PROFILE/wm-token-icontasks")"
 menu_token="$(cat "$PROFILE/wm-token-contextmenu")"
 corners_token="$(cat "$PROFILE/wm-token-roundedcorners")"
+corners_id="kwin_effect_windowsmodern_corners_${corners_token:0:16}"
 verify_args=(--tray-token "$tray_token" --tasks-token "$tasks_token" --tray "$tray" --tasks "$tasks" --menu "$menu" --menu-token "$menu_token" --corners "$corners" --corners-token "$corners_token")
 "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}"
 printf '系统托盘源码及 ABI 标识：%s\n任务栏源码及 ABI 标识：%s\n窗口圆角源码及 ABI 标识：%s\n' "$tray_token" "$tasks_token" "$corners_token"
@@ -922,7 +947,19 @@ else
 fi
 echo "正在自动备份原始桌面配置和将被替换的资源……"
 wm_progress 68 "$(wm_msg p_stage)"
-busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || true
+corners_user_disabled=0
+if [ "$upgrading" -eq 1 ] && [ -f "$CONFIG/kwinrc" ]; then
+    if [ "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" = "false" ]; then
+        corners_user_disabled=1
+    else
+        for prev_ckey in $(grep -oE '^kwin_effect_windowsmodern_corners_[0-9a-f]{16}Enabled' "$CONFIG/kwinrc" 2>/dev/null || true); do
+            if [ "$(kreadconfig6 --file kwinrc --group Plugins --key "$prev_ckey")" = "false" ]; then
+                corners_user_disabled=1
+            fi
+        done
+    fi
+fi
+unload_corners_effects
 stop_shell
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" install --root "$ROOT" --state "$STATE" --profile "$PROFILE" "${upgrade_args[@]}"
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" verify-sources --root "$ROOT" --state "$STATE" --profile "$PROFILE" --before-materials
@@ -1017,7 +1054,8 @@ for dir in "$ROOT"/plasma/kwinscripts/*/; do
     kwriteconfig6 --file kwinrc --group Plugins --key "$(basename "$dir")Enabled" true
 done
 kwriteconfig6 --file kwinrc --group Plugins --key minimizeallEnabled true
-kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
+strip_corners_plugin_keys
+kwriteconfig6 --file kwinrc --group Plugins --key "${corners_id}Enabled" true
 kwriteconfig6 --file spectaclerc --group General --key useReleaseToCapture true
 kwriteconfig6 --file spectaclerc --group General --key autoSaveImage true
 kwriteconfig6 --file spectaclerc --group General --key clipboardGroup PostScreenshotCopyImage
@@ -1054,8 +1092,11 @@ else
     esac
     # Do not apply global theme defaults or reset wallpaper, shortcuts,
     # pinned apps, layout or the user's light/dark preference on upgrade.
-    if [ -z "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" ]; then
-        kwriteconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled true
+    strip_corners_plugin_keys
+    if [ "$corners_user_disabled" -eq 1 ]; then
+        kwriteconfig6 --file kwinrc --group Plugins --key "${corners_id}Enabled" false
+    else
+        kwriteconfig6 --file kwinrc --group Plugins --key "${corners_id}Enabled" true
     fi
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
 fi
@@ -1090,9 +1131,12 @@ fi
     "$PYTHON" "$ROOT/scripts/theme/window-frames.py" "${material_args[@]}"
 )
 busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
-if [ "$(kreadconfig6 --file kwinrc --group Plugins --key kwin_effect_windowsmodern_cornersEnabled)" != "false" ]; then
-    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s kwin_effect_windowsmodern_corners >/dev/null 2>&1 || \
+live_verify_extra=()
+if [ "$corners_user_disabled" -eq 0 ]; then
+    unload_corners_effects
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects loadEffect s "$corners_id" >/dev/null 2>&1 || \
         echo "提示：KWin 窗口圆角插件将在下次登录或合成器重载后激活（当前自动保持 Aurorae 圆角与阴影安全回退）。"
+    live_verify_extra=(--corners-effect-id "$corners_id")
 fi
 
 # Install just the new native clipboard binding on both fresh installs and
@@ -1129,18 +1173,18 @@ verify_panel_layout
 verified=0
 for _ in {1..20}; do
     pid="$(systemctl --user show "$SERVICE" -p MainPID --value)"
-    if "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" --pid "$pid" --quiet 2>/dev/null; then
+    if "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" "${live_verify_extra[@]}" --pid "$pid" --quiet 2>/dev/null; then
         verified=1
         break
     fi
     sleep 1
 done
 [ "$verified" -eq 1 ] || {
-    "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" --pid "$pid"
+    "$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" "${live_verify_extra[@]}" --pid "$pid"
     echo "Plasma 未加载本次构建，拒绝报告安装成功。" >&2
     false
 }
-"$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" --pid "$pid"
+"$PYTHON" "$ROOT/scripts/verify-nixos-runtime.py" "${verify_args[@]}" "${live_verify_extra[@]}" --pid "$pid"
 "$PYTHON" "$ROOT/scripts/nixos-test-state.py" verify-sources --root "$ROOT" --state "$STATE" --profile "$PROFILE"
 # A correctly mapped ELF may still fail to instantiate its QML entrypoint.
 # Inspect only this new shell PID in this boot, never a previous installation.
