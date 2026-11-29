@@ -1,0 +1,16 @@
+{
+  "light": {
+    "file": "Microsoft_Store_logo_dark.svg",
+    "timestamp": "2025-09-15T18:19:42Z",
+    "sha1": "48395b228d8c6ea1f14b822983a8616ca8df1718",
+    "size": 3139,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Microsoft_Store_logo_dark.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  },
+  "dark": {
+    "file": "Microsoft_Store_logo_light.svg",
+    "timestamp": "2025-09-15T18:21:15Z",
+    "sha1": "03236e6395bae62e7ac766e2652b435e30ecbbd2",
+    "size": 2536,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Microsoft_Store_logo_light.svg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original"
+  }
+}

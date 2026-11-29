@@ -315,15 +315,17 @@ if [[ "$OWNER" -eq 1 ]]; then
 fi
 # The full archive is self-contained for offline Store icon installation.
 python3 "$SCRIPT_DIR/store-artwork.py" prepare "$DIST_DIR/.store-artwork" --bundled "$SRC_DIR/bundled-store-artwork"
-if [[ "$OWNER" -eq 1 ]]; then
-    store_stage="$owner_work/store"
-else
-    store_stage="$(mktemp -d)"
+if ! git -C "$SRC_DIR" ls-tree -d "$build_revision" bundled-store-artwork | grep -q .; then
+    if [[ "$OWNER" -eq 1 ]]; then
+        store_stage="$owner_work/store"
+    else
+        store_stage="$(mktemp -d)"
+    fi
+    mkdir -p "$store_stage/KDE-Windows-Modern-${FULL_VER}"
+    cp -a "$DIST_DIR/.store-artwork" "$store_stage/KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork"
+    (cd "$store_stage" && zip -qry "$FULL_OUT" "KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork")
+    rm -rf "$store_stage"
 fi
-mkdir -p "$store_stage/KDE-Windows-Modern-${FULL_VER}"
-cp -a "$DIST_DIR/.store-artwork" "$store_stage/KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork"
-(cd "$store_stage" && zip -qry "$FULL_OUT" "KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork")
-rm -rf "$store_stage"
 if [[ "$OWNER" -eq 1 ]]; then
     # Never report a stripped integration archive as a full owner package.
     if ! python3 "$SCRIPT_DIR/verify-owner-bundle.py" "$build_revision" "$FULL_OUT"; then

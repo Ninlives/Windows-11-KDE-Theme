@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -113,19 +114,30 @@ def verify(directory):
 
 
 def prepare(directory, bundled=None):
-    if bundled is not None and (bundled / "manifest.json").is_file():
-        verify(bundled)
-        if bundled.resolve() != directory.resolve():
+    root = Path(__file__).resolve().parents[1]
+    xdg_data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    candidates = []
+    if bundled is not None:
+        candidates.append(Path(bundled))
+    candidates.extend((
+        directory,
+        root / "bundled-store-artwork",
+        root / "dist/.store-artwork",
+        xdg_data / "windows-modern/store-artwork",
+    ))
+    for candidate in candidates:
+        if not (candidate / "manifest.json").is_file():
+            continue
+        try:
+            verify(candidate)
+        except (OSError, ValueError, KeyError, TypeError, ET.ParseError):
+            continue
+        if candidate.resolve() != directory.resolve():
             directory.mkdir(parents=True, exist_ok=True)
             for name in ["manifest.json", *(entry[0] for entry in SOURCES.values())]:
-                shutil.copyfile(bundled / name, directory / name)
+                shutil.copyfile(candidate / name, directory / name)
         verify(directory)
         return
-    try:
-        verify(directory)
-        return
-    except (OSError, ValueError, KeyError, TypeError, ET.ParseError):
-        pass
     directory.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:
         stage = Path(tmp)
