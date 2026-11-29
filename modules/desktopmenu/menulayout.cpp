@@ -11,6 +11,7 @@
 #include <QIcon>
 #include <QImageReader>
 #include <QKeySequence>
+#include <QMargins>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
@@ -328,8 +329,6 @@ public:
         if (element == PE_FrameMenu)
             return;
         if (element == PE_PanelMenu) {
-            painter->save();
-            painter->setRenderHint(QPainter::Antialiasing, true);
             const QRectF bounds = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
             QPainterPath path;
             path.addRoundedRect(bounds, 8.0, 8.0);
@@ -341,8 +340,14 @@ public:
                 ? QColor(255, 255, 255, m_translucent ? 32 : 24)
                 : QColor(0, 0, 0, 24);
 
+            painter->save();
+            // Clear the full backingstore rect (with 2px guard for 150% fractional
+            // device-pixel rounding) without antialiasing so the trailing half-pixel
+            // scanline never retains an opaque QPalette::Window line outside the corner.
+            painter->setRenderHint(QPainter::Antialiasing, false);
             painter->setCompositionMode(QPainter::CompositionMode_Source);
-            painter->fillRect(option->rect, Qt::transparent);
+            painter->fillRect(option->rect.adjusted(-2, -2, 2, 2), Qt::transparent);
+            painter->setRenderHint(QPainter::Antialiasing, true);
             painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
             painter->fillPath(path, surface);
             painter->setPen(QPen(border, 1.0));
@@ -706,6 +711,9 @@ void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark, bool translucent
         menu->setProperty("wmDesktopMenuOriginalStyle", menu->styleSheet());
         menu->setProperty("wmDesktopMenuOriginalPalette", QVariant::fromValue(menu->palette()));
         menu->setProperty("wmDesktopMenuOriginalMinWidth", menu->minimumWidth());
+        menu->setProperty("wmDesktopMenuOriginalMargins", QVariant::fromValue(menu->contentsMargins()));
+        menu->setProperty("wmDesktopMenuOriginalNoSystemBg",
+                          menu->testAttribute(Qt::WA_NoSystemBackground));
         if (!menu->property("wmDesktopMenuPretranslucent").toBool()) {
             menu->setProperty("wmDesktopMenuOriginalTranslucent",
                               menu->testAttribute(Qt::WA_TranslucentBackground));
@@ -718,17 +726,31 @@ void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark, bool translucent
     menu->setProperty("wmDesktopMenuTranslucent", translucent);
 
     menu->setAttribute(Qt::WA_TranslucentBackground, true);
+    menu->setAttribute(Qt::WA_NoSystemBackground, true);
     if (!menu->isVisible())
         menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
     if (!menu->styleSheet().isEmpty())
         menu->setStyleSheet(QString());
 
+    auto *customStyle = dynamic_cast<DesktopMenuStyle *>(menu->style());
+    if (!customStyle) {
+        customStyle = new DesktopMenuStyle(dark, translucent, menu);
+        // Setting DesktopMenuStyle before/during polish also unpolishes any
+        // global Kvantum style and detaches its inset BlurHelper filter.
+        menu->setStyle(customStyle);
+    } else {
+        customStyle->setAppearance(dark, translucent);
+    }
+    menu->setContentsMargins(0, 0, 0, 0);
+
     QPalette palette = menu->palette();
     const QColor bg(dark ? "#202020" : "#F9F9F9");
+    const QColor windowFill = translucent ? QColor(Qt::transparent) : bg;
     const QColor fg(dark ? "#FFFFFF" : "#1B1B1B");
     const QColor accent = palette.color(QPalette::Highlight);
-    for (const auto role : {QPalette::Window, QPalette::Base, QPalette::Button})
-        palette.setColor(role, bg);
+    palette.setColor(QPalette::Window, windowFill);
+    palette.setColor(QPalette::Base, windowFill);
+    palette.setColor(QPalette::Button, bg);
     for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         palette.setColor(role, fg);
     menu->setPalette(palette);
@@ -737,13 +759,6 @@ void DesktopMenuLayout::applyAppearance(QMenu *menu, bool dark, bool translucent
         for (auto *action : menu->actions()) setMenuActionIcon(action, dark, accent);
     }
 
-    auto *customStyle = dynamic_cast<DesktopMenuStyle *>(menu->style());
-    if (!customStyle) {
-        customStyle = new DesktopMenuStyle(dark, translucent, menu);
-        menu->setStyle(customStyle);
-    } else {
-        customStyle->setAppearance(dark, translucent);
-    }
     menu->setMinimumWidth(212);
     menu->updateGeometry();
     menu->update();
@@ -755,6 +770,8 @@ void DesktopMenuLayout::restoreAppearance(QMenu *menu)
     const auto previousSheet = menu->property("wmDesktopMenuOriginalStyle").toString();
     const auto palette = menu->property("wmDesktopMenuOriginalPalette").value<QPalette>();
     const int previousMinWidth = menu->property("wmDesktopMenuOriginalMinWidth").toInt();
+    const QMargins previousMargins = menu->property("wmDesktopMenuOriginalMargins").value<QMargins>();
+    const bool previousNoSystemBg = menu->property("wmDesktopMenuOriginalNoSystemBg").toBool();
     const bool previousTranslucent = menu->property("wmDesktopMenuOriginalTranslucent").toBool();
     const bool previousNoShadow = menu->property("wmDesktopMenuOriginalNoShadow").toBool();
     for (auto *action : menu->actions()) {
@@ -773,10 +790,14 @@ void DesktopMenuLayout::restoreAppearance(QMenu *menu)
     menu->setProperty("wmDesktopMenuOriginalStyle", QVariant());
     menu->setProperty("wmDesktopMenuOriginalPalette", QVariant());
     menu->setProperty("wmDesktopMenuOriginalMinWidth", QVariant());
+    menu->setProperty("wmDesktopMenuOriginalMargins", QVariant());
+    menu->setProperty("wmDesktopMenuOriginalNoSystemBg", QVariant());
     menu->setProperty("wmDesktopMenuOriginalTranslucent", QVariant());
     menu->setProperty("wmDesktopMenuOriginalNoShadow", QVariant());
     menu->setProperty("wmDesktopMenuPretranslucent", QVariant());
     menu->setMinimumWidth(previousMinWidth);
+    menu->setContentsMargins(previousMargins);
+    menu->setAttribute(Qt::WA_NoSystemBackground, previousNoSystemBg);
     menu->setAttribute(Qt::WA_TranslucentBackground, previousTranslucent);
     if (!menu->isVisible())
         menu->setWindowFlag(Qt::NoDropShadowWindowHint, previousNoShadow);

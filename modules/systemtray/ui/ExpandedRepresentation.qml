@@ -104,14 +104,24 @@ Item {
         if (customCard && popupDialog.visible) {
             applySplitBlur();
             splitBlurTimer.restart();
+            splitBlurSettle.restart();
+            if (container && typeof container.triggerOpportunisticWifiScan === "function")
+                container.triggerOpportunisticWifiScan();
         } else {
             splitBlurTimer.stop();
-            splitAcrylic = false;
+            splitBlurSettle.stop();
+            if (!allowSplitAcrylic || !customCard)
+                splitAcrylic = false;
         }
     }
     Timer {
         id: splitBlurTimer
         interval: 16
+        onTriggered: popup.applySplitBlur()
+    }
+    Timer {
+        id: splitBlurSettle
+        interval: 48
         onTriggered: popup.applySplitBlur()
     }
     onSeparatedMediaChanged: scheduleSplitBlur()

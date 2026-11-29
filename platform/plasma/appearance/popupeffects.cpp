@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include <QDir>
+#include <QEvent>
 #include <QFileInfo>
 #include <QPainterPath>
 #include <QQuickItem>
@@ -12,6 +13,7 @@
 #include <QRegion>
 #include <QSet>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include <KConfig>
 #include <KConfigGroup>
@@ -92,17 +94,24 @@ void PopupEffects::setNotificationPopupSlide(QQuickItem *content)
     }
 }
 
-bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
-                                   qreal radius, bool enabled)
+bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
 {
-    auto *window = content ? content->window() : nullptr;
     if (!window || !window->isVisible()) {
         return false;
     }
+    const auto it = m_trackedWindows.constFind(window);
+    if (it == m_trackedWindows.constEnd() || !it->enabled) {
+        KWindowEffects::enableBlurBehind(window, false);
+        return false;
+    }
+    QQuickItem *first = it->first.data();
+    QQuickItem *second = it->second.data();
+    const qreal radius = it->radius;
+
     // Honor both the Windows Modern transparency-off marker and the actual
     // compositor/user blur setting. Never advertise Acrylic when disabled.
     KConfig config(QStringLiteral("kwinrc"), KConfig::NoGlobals);
-    enabled = enabled && transparencyEffectsEnabled()
+    bool enabled = transparencyEffectsEnabled()
         && KConfigGroup(&config, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
         && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     const QRect windowRect(QPoint(0, 0), window->size());
@@ -154,4 +163,99 @@ bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQu
     enabled = enabled && !mask.isEmpty();
     KWindowEffects::enableBlurBehind(window, enabled, enabled ? mask : QRegion());
     return enabled;
+}
+
+void PopupEffects::scheduleReassert(QQuickWindow *window)
+{
+    auto it = m_trackedWindows.find(window);
+    if (it == m_trackedWindows.end() || !it->enabled || it->reassertQueued) {
+        return;
+    }
+    it->reassertQueued = true;
+    QPointer<QQuickWindow> guarded(window);
+    QTimer::singleShot(0, this, [this, guarded]() {
+        auto *win = guarded.data();
+        if (!win) {
+            return;
+        }
+        auto entry = m_trackedWindows.find(win);
+        if (entry == m_trackedWindows.end()) {
+            return;
+        }
+        entry->reassertQueued = false;
+        if (entry->enabled && win->isVisible()) {
+            applyTrackedBlur(win);
+        }
+    });
+}
+
+bool PopupEffects::eventFilter(QObject *watched, QEvent *event)
+{
+    auto *window = qobject_cast<QQuickWindow *>(watched);
+    if (window && m_trackedWindows.contains(window)) {
+        switch (event->type()) {
+        case QEvent::Show:
+        case QEvent::Resize:
+        case QEvent::Expose:
+        case QEvent::PlatformSurface: {
+            // libplasma's DialogPrivate::updateTheme clears KWindowEffects blur
+            // on NoBackground dialogs during Show/Resize/Expose. Re-apply right
+            // after the event completes and once more after Wayland configure.
+            scheduleReassert(window);
+            if (event->type() == QEvent::Show || event->type() == QEvent::Resize) {
+                QPointer<QQuickWindow> guarded(window);
+                QTimer::singleShot(32, this, [this, guarded]() {
+                    if (auto *win = guarded.data(); win && win->isVisible() && m_trackedWindows.contains(win)) {
+                        applyTrackedBlur(win);
+                    }
+                });
+            }
+            break;
+        }
+        case QEvent::Hide:
+            KWindowEffects::enableBlurBehind(window, false);
+            break;
+        default:
+            break;
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+bool PopupEffects::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
+                                     qreal radius, bool enabled)
+{
+    auto *window = content ? content->window() : nullptr;
+    if (!window) {
+        return false;
+    }
+    if (!enabled) {
+        if (m_trackedWindows.remove(window) > 0) {
+            window->removeEventFilter(this);
+        }
+        if (window->isVisible()) {
+            KWindowEffects::enableBlurBehind(window, false);
+        }
+        return false;
+    }
+    const bool alreadyTracked = m_trackedWindows.contains(window);
+    TrackedBlur &entry = m_trackedWindows[window];
+    entry.content = content;
+    entry.first = first;
+    entry.second = second;
+    entry.radius = radius;
+    entry.enabled = true;
+    if (!alreadyTracked) {
+        window->installEventFilter(this);
+        connect(window, &QObject::destroyed, this, [this, window]() {
+            m_trackedWindows.remove(window);
+        });
+    }
+    if (!window->isVisible()) {
+        scheduleReassert(window);
+        return false;
+    }
+    const bool applied = applyTrackedBlur(window);
+    scheduleReassert(window);
+    return applied;
 }

@@ -18,9 +18,10 @@ OLD_DOLPHIN_BLOBS = {
     "91f0611fac219f896ab231ec7b6e3864edbf94af",
 }
 STOCK_DOLPHIN_TOOLBAR_ACTIONS = {
-    "go_back", "go_forward", "go_up", "redisplay", "stop", "icons", "compact",
-    "details", "url_navigators", "split_view", "split_stash", "toggle_search",
-    "toggle_filter", "hamburger_menu",
+    "go_back", "go_forward", "go_up", "go_home", "redisplay", "stop", "icons",
+    "compact", "details", "view_mode", "view_settings", "url_navigators",
+    "split_view", "split_stash", "toggle_search", "toggle_filter",
+    "edit_cut", "edit_copy", "edit_paste", "new_tab", "hamburger_menu",
 }
 MISSING = "__windows_modern_missing_7b6801__"
 

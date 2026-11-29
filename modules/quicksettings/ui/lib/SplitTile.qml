@@ -23,6 +23,11 @@ ColumnLayout {
     readonly property real uiScale: TrayMetrics.quickTileScale(buttonHeight)
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool acrylic: !!(orderView && orderView.acrylic)
+    property bool suppressColorAnim: false
+    onAcrylicChanged: {
+        suppressColorAnim = true;
+        Qt.callLater(() => { suppressColorAnim = false; });
+    }
     readonly property bool mirroredLayout: LayoutMirroring.enabled
     readonly property int captionHeight: TrayMetrics.quickTileCaptionHeight(uiScale, captionMetrics.lineSpacing)
     FontMetrics { id: captionMetrics; font: caption.font }
@@ -114,7 +119,10 @@ ColumnLayout {
             bottomRightRadius: topRightRadius
             color: ColorType.quickTileFill(tile.dark, tile.active,
                 toggleMA.containsMouse, toggleMA.containsPress, tile.accent, tile.acrylic)
-            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on color {
+                enabled: !tile.suppressColorAnim
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
         }
         Rectangle {
             id: detailsBrush
@@ -131,10 +139,14 @@ ColumnLayout {
             border.color: tile.fg
             color: ColorType.quickTileFill(tile.dark, tile.active,
                 arrowMA.containsMouse, arrowMA.containsPress, tile.accent, tile.acrylic)
-            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on color {
+                enabled: !tile.suppressColorAnim
+                ColorAnimation { duration: Kirigami.Units.shortDuration }
+            }
         }
 
         Behavior on color {
+            enabled: !tile.suppressColorAnim
             ColorAnimation {
                 duration: Kirigami.Units.shortDuration
             }

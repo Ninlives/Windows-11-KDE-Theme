@@ -110,7 +110,7 @@ Item {
             compare(Tools.actionIconRole({actionId: "editApplication"}), "document-edit-symbolic");
             compare(Tools.actionIconRole({actionId: "manageApplication"}), "edit-delete-symbolic");
             compare(Tools.actionIconRole({actionId: "_kicker_forgetRecentDocuments"}), "list-remove-symbolic");
-            compare(Tools.actionIconRole({actionId: "_kicker_jumpListAction", icon: "krunner"}), "search-symbolic");
+            compare(Tools.actionIconRole({actionId: "_kicker_jumpListAction", icon: "krunner"}), "plasma-search-symbolic");
             compare(Tools.actionIconRole({actionId: "_kicker_recentDocument", icon: "image-x-generic"}), "");
 
             menu.open([
@@ -123,7 +123,7 @@ Item {
             const jumpRow = popup.contentItem.itemAtIndex(0);
             const docRow = popup.contentItem.itemAtIndex(1);
             const unpinRow = popup.contentItem.itemAtIndex(2);
-            compare(findChild(jumpRow, "wmStartActionGlyph").roleName, "search-symbolic");
+            compare(findChild(jumpRow, "wmStartActionGlyph").roleName, "plasma-search-symbolic");
             compare(findChild(docRow, "wmStartRecentDocumentIcon").visible, true);
             compare(findChild(unpinRow, "wmStartActionGlyph").roleName, "window-unpin-symbolic");
             menu.close();

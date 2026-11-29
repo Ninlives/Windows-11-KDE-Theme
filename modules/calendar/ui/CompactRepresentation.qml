@@ -144,10 +144,12 @@ MouseArea {
         }
         onWidthChanged: if (visible) {
             applyNotificationSlide();
+            if (clockPopupContent) clockPopupContent.scheduleSplitBlur();
             clockGeometryProbe.restart();
         }
         onHeightChanged: if (visible) {
             applyNotificationSlide();
+            if (clockPopupContent) clockPopupContent.scheduleSplitBlur();
             clockGeometryProbe.restart();
         }
 
@@ -189,7 +191,7 @@ MouseArea {
     readonly property int leadingInset: 6
     readonly property int trailingInset: showBell ? 2 : Kirigami.Units.smallSpacing
     readonly property int bellCellWidth: 28
-    readonly property int bellIconSize: Math.max(1, Math.min(16, Math.floor(panelHeight)))
+    readonly property int bellIconSize: Math.max(1, Math.min(18, Math.floor(panelHeight)))
     implicitWidth: panelContent.implicitWidth + leadingInset + trailingInset
     implicitHeight: panelWindow && panelWindow.height > 0 ? Math.min(panelWindow.height, 48) : 40
     Layout.minimumWidth: implicitWidth

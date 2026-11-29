@@ -32,36 +32,14 @@ Item {
     property MenuRepresentation dashWindow: null
     property real logoScale: 1
 
-    // Defer popup mapping/unmapping by a few VSync frames on Meta/keyboard
-    // activation so the taskbar panel commits the inward press animation
-    // before synchronous Wayland popup surface setup runs on the GUI thread.
-    Timer {
-        id: keyboardToggleTimer
-        interval: 55
-        repeat: false
-        onTriggered: {
-            if (root.dashWindow)
-                root.dashWindow.toggleMenu();
-        }
-    }
-
     // Pointer release already owns its rebound. Keyboard, Meta-key and
-    // accessibility activation synthesize a crisp press/rebound cycle.
+    // accessibility activation play the render-thread StartDark pulse
+    // immediately without stalling popup open behind a timer.
     function activateStart(pointerActivation = false) {
         if (!dashWindow) return;
-        if (pointerActivation) {
-            if (keyboardToggleTimer.running)
-                keyboardToggleTimer.stop();
+        if (pointerActivation || Kirigami.Units.shortDuration <= 0) {
             dashWindow.toggleMenu();
             return;
-        }
-        if (Kirigami.Units.shortDuration <= 0) {
-            dashWindow.toggleMenu();
-            return;
-        }
-        if (keyboardToggleTimer.running) {
-            keyboardToggleTimer.stop();
-            dashWindow.toggleMenu();
         }
         if (root.useDefaultLogo) {
             startLogo.triggerKeyPulse();
@@ -71,7 +49,10 @@ Item {
             settleMotion.stop();
             keyboardMotion.restart();
         }
-        keyboardToggleTimer.restart();
+        Qt.callLater(() => {
+            if (root.dashWindow)
+                root.dashWindow.toggleMenu();
+        });
     }
     NumberAnimation {
         id: pressMotion

@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QColor>
 #include <QContextMenuEvent>
+#include <QCursor>
 #include <QBoxLayout>
 #include <QDebug>
 #include <QDockWidget>
@@ -24,10 +25,13 @@
 #include <QMouseEvent>
 #include <QPoint>
 #include <QPlatformSurfaceEvent>
+#include <QProxyStyle>
 #include <QStyle>
+#include <QStyleFactory>
 #include <QStyleHints>
 #include <QSizePolicy>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPalette>
 #include <QPixmap>
 #include <QPointer>
@@ -48,10 +52,14 @@ namespace
 constexpr int GripSize = 4; // Logical pixels; Qt handles output scaling.
 constexpr int FrameBorder = 1;
 constexpr int CaptionWidth = 46;
-constexpr int CaptionHeight = 34;
-constexpr int NewTabWidth = 30;
+constexpr int CaptionHeight = 39;
+constexpr int CaptionButtonHeight = 34;
+constexpr int TabTopMargin = 7;
+constexpr int TabHeight = 32;
+constexpr int TabLeadMargin = 8;
+constexpr int NewTabWidth = 32;
 constexpr int NewDividerWidth = 1;
-constexpr int ProfilesWidth = 24;
+constexpr int ProfilesWidth = 28;
 constexpr int NewControlsWidth = NewTabWidth + NewDividerWidth + ProfilesWidth + 4;
 constexpr auto ToggleName = "wmKonsoleChromeToggle";
 const std::array<Qt::Edges, 8> Edges = {
@@ -118,6 +126,7 @@ public:
         for (auto *button : m_bar->findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly)) {
             if (rendererFor(button)) {
                 button->installEventFilter(this);
+                alignCloseButton(button);
                 button->update();
             }
         }
@@ -138,6 +147,12 @@ public:
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
+        if (event->type() == QEvent::Move || event->type() == QEvent::Resize
+            || event->type() == QEvent::Show) {
+            if (auto *button = qobject_cast<QAbstractButton *>(watched); rendererFor(button))
+                alignCloseButton(button);
+            return QObject::eventFilter(watched, event);
+        }
         if (event->type() != QEvent::Paint)
             return QObject::eventFilter(watched, event);
         auto *button = qobject_cast<QAbstractButton *>(watched);
@@ -149,24 +164,40 @@ protected:
         const int current = m_bar->currentIndex();
         const bool activeTab = current >= 0 && (m_bar->tabButton(current, QTabBar::LeftSide) == button
             || m_bar->tabButton(current, QTabBar::RightSide) == button);
+        const bool isClose = button->inherits("CloseButton");
+        const bool hoveredOrDown = button->isEnabled() && (button->underMouse() || button->isDown());
         QColor foreground(m_dark || activeTab ? QStringLiteral("#F3F3F3") : QStringLiteral("#1A1A1A"));
+        if (isClose && !hoveredOrDown && !activeTab)
+            foreground.setAlpha(185);
         QPainter painter(button);
-        if (button->isEnabled() && (button->underMouse() || button->isDown())) {
+        if (hoveredOrDown) {
             QColor overlay = foreground;
-            overlay.setAlpha(button->isDown() ? 42 : 25);
+            overlay.setAlpha(button->isDown() ? 42 : 26);
             painter.setRenderHint(QPainter::Antialiasing);
             painter.setPen(Qt::NoPen);
             painter.setBrush(overlay);
-            painter.drawRoundedRect(button->rect().adjusted(1, 1, -1, -1), 3, 3);
+            painter.drawRoundedRect(button->rect().adjusted(1, 1, -1, -1), 4, 4);
         }
         if (!button->isEnabled())
             foreground.setAlpha(100);
+        const int glyphSize = isClose ? 8 : 10;
         paintNativeGlyph(painter, button, *renderer,
-                         qMin(12, qMin(button->width(), button->height())), foreground);
+                         qMin(glyphSize, qMin(button->width(), button->height())), foreground);
         return true;
     }
 
 private:
+    void alignCloseButton(QAbstractButton *button) const
+    {
+        if (!m_bar || !button || !button->inherits("CloseButton"))
+            return;
+        if (m_bar->height() < TabTopMargin + TabHeight - 2)
+            return;
+        const int targetY = TabTopMargin + (TabHeight - button->height()) / 2;
+        if (button->y() != targetY)
+            button->move(button->x(), targetY);
+    }
+
     QSvgRenderer *rendererFor(QAbstractButton *button)
     {
         if (!m_bar || !button || button->parentWidget() != m_bar.data())
@@ -197,20 +228,24 @@ private:
 class CaptionButton final : public QAbstractButton
 {
 public:
+    enum class SplitSide { None, Leading, Trailing };
+
     CaptionButton(const QString &name, const QString &glyph, QWidget *parent,
                   bool close = false, const QString &alternate = {}, bool compact = false,
-                  int width = CaptionWidth)
+                  int width = CaptionWidth, int glyphSize = 10, SplitSide side = SplitSide::None)
         : QAbstractButton(parent)
         , m_close(close)
         , m_compact(compact)
+        , m_glyphSize(glyphSize)
+        , m_splitSide(side)
         , m_alternateName(alternate)
     {
         setFixedWidth(width);
         if (compact)
-            setFixedHeight(24);
+            setFixedHeight(28);
         else
-            setMinimumHeight(24);
-        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+            setFixedHeight(CaptionButtonHeight);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         setFocusPolicy(Qt::TabFocus);
         setAttribute(Qt::WA_Hover);
         setLabel(name);
@@ -224,7 +259,7 @@ public:
         }
     }
 
-    QSize sizeHint() const override { return {minimumWidth(), m_compact ? 24 : CaptionHeight}; }
+    QSize sizeHint() const override { return {minimumWidth(), m_compact ? 28 : CaptionButtonHeight}; }
 
     bool valid() const
     {
@@ -248,6 +283,15 @@ public:
         update();
     }
 
+    void setAppearance(const QColor &background, const QColor &foreground)
+    {
+        if (m_bg == background && m_fg == foreground)
+            return;
+        m_bg = background;
+        m_fg = foreground;
+        update();
+    }
+
 protected:
     bool event(QEvent *event) override
     {
@@ -268,9 +312,9 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter painter(this);
-        const QColor background = palette().color(QPalette::Button);
-        QColor foreground = palette().color(QPalette::ButtonText);
-        if (!m_compact)
+        const QColor background = m_bg.isValid() ? m_bg : palette().color(QPalette::Window);
+        QColor foreground = m_fg.isValid() ? m_fg : palette().color(QPalette::ButtonText);
+        if (!m_compact && background.isValid() && background.alpha() > 0)
             painter.fillRect(rect(), background);
         if (underMouse() || isDown()) {
             if (m_close) {
@@ -278,22 +322,46 @@ protected:
                 foreground = Qt::white;
             } else {
                 QColor overlay = foreground;
-                overlay.setAlpha(isDown() ? 42 : 25);
+                overlay.setAlpha(isDown() ? 38 : 22);
                 if (m_compact) {
                     painter.setRenderHint(QPainter::Antialiasing);
                     painter.setPen(Qt::NoPen);
                     painter.setBrush(overlay);
-                    painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 4, 4);
+                    const QRectF r = QRectF(rect()).adjusted(0.5, 1.0, -0.5, -1.0);
+                    const bool rtl = layoutDirection() == Qt::RightToLeft;
+                    const bool flatRight = (m_splitSide == SplitSide::Leading && !rtl)
+                        || (m_splitSide == SplitSide::Trailing && rtl);
+                    const bool flatLeft = (m_splitSide == SplitSide::Trailing && !rtl)
+                        || (m_splitSide == SplitSide::Leading && rtl);
+                    QPainterPath path;
+                    if (!flatLeft && !flatRight) {
+                        path.addRoundedRect(r, 4.0, 4.0);
+                    } else {
+                        const qreal rad = 4.0;
+                        const qreal tl = flatLeft ? 0.0 : rad;
+                        const qreal bl = flatLeft ? 0.0 : rad;
+                        const qreal tr = flatRight ? 0.0 : rad;
+                        const qreal br = flatRight ? 0.0 : rad;
+                        path.moveTo(r.left() + tl, r.top());
+                        path.lineTo(r.right() - tr, r.top());
+                        if (tr > 0) path.quadTo(r.right(), r.top(), r.right(), r.top() + tr);
+                        path.lineTo(r.right(), r.bottom() - br);
+                        if (br > 0) path.quadTo(r.right(), r.bottom(), r.right() - br, r.bottom());
+                        path.lineTo(r.left() + bl, r.bottom());
+                        if (bl > 0) path.quadTo(r.left(), r.bottom(), r.left(), r.bottom() - bl);
+                        path.lineTo(r.left(), r.top() + tl);
+                        if (tl > 0) path.quadTo(r.left(), r.top(), r.left() + tl, r.top());
+                        path.closeSubpath();
+                    }
+                    painter.drawPath(path);
                 } else {
                     painter.fillRect(rect(), overlay);
                 }
             }
         }
 
-        // Rasterize the original path at the widget's device scale, then tint
-        // its alpha mask. No theme lookup, no drawn substitute glyph.
         paintNativeGlyph(painter, this, m_useAlternate ? m_alternate : m_primary,
-                         m_compact ? 12 : 12, foreground);
+                         m_glyphSize, foreground);
         if (hasFocus()) {
             painter.setPen(foreground);
             painter.drawRect(rect().adjusted(1, 1, -2, -2));
@@ -303,10 +371,144 @@ protected:
 private:
     QSvgRenderer m_primary;
     QSvgRenderer m_alternate;
+    QColor m_bg;
+    QColor m_fg;
     bool m_close;
     bool m_compact;
+    int m_glyphSize;
+    SplitSide m_splitSide;
     QString m_alternateName;
     bool m_useAlternate = false;
+};
+
+// Transparent-for-mouse-events WinUI TabViewItem decorator: bridges the 1px
+// pane join beneath the active tab, paints 4px outward bottom concave fillets
+// where the selected #0C0C0C tab meets the tab strip, and draws subtle 1px
+// separators between unselected tabs.
+class ActiveTabFilletOverlay final : public QWidget
+{
+public:
+    explicit ActiveTabFilletOverlay(QWidget *parent)
+        : QWidget(parent)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        setAttribute(Qt::WA_NoSystemBackground, true);
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+    void sync(QTabWidget *tabs, QTabBar *bar, bool dark, bool enabled)
+    {
+        m_tabs = tabs;
+        m_bar = bar;
+        m_dark = dark;
+        if (!enabled || !tabs || !bar || !bar->isVisibleTo(tabs)) {
+            hide();
+            return;
+        }
+        const QRect barRect(bar->mapTo(tabs, QPoint(0, 0)), bar->size());
+        const QRect desired(0, 0, tabs->width(), qMax(barRect.bottom() + 3, CaptionHeight + 2));
+        if (geometry() != desired)
+            setGeometry(desired);
+        show();
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        if (!m_tabs || !m_bar || m_bar->count() <= 0)
+            return;
+        const QRect barRect(m_bar->mapTo(m_tabs.data(), QPoint(0, 0)), m_bar->size());
+        if (!barRect.isValid())
+            return;
+
+        QPainter painter(this);
+        const int current = m_bar->currentIndex();
+        const qreal bottom = barRect.bottom() + 1.0;
+
+        // Subtle 1px separators between adjacent unselected tabs (WinUI TabView).
+        if (m_bar->count() > 1) {
+            const QColor sepColor = m_dark ? QColor(255, 255, 255, 28) : QColor(0, 0, 0, 24);
+            const QPoint localCursor = m_bar->mapFromGlobal(QCursor::pos());
+            const int hovered = m_bar->rect().contains(localCursor) ? m_bar->tabAt(localCursor) : -1;
+            for (int i = 0; i + 1 < m_bar->count(); ++i) {
+                if (i == current || i + 1 == current || i == hovered || i + 1 == hovered)
+                    continue;
+                if (!m_bar->isTabVisible(i) || !m_bar->isTabVisible(i + 1))
+                    continue;
+                const QRect t = m_bar->tabRect(i).translated(barRect.topLeft());
+                const int sepX = m_tabs->layoutDirection() == Qt::RightToLeft ? t.left() : t.right();
+                const int topY = t.top() + TabTopMargin + 7;
+                const int sepH = qMax(10, t.height() - TabTopMargin - 14);
+                painter.fillRect(QRect(sepX, topY, 1, sepH), sepColor);
+            }
+        }
+
+        if (current < 0 || !m_bar->isTabVisible(current))
+            return;
+        const QRect rawTab = m_bar->tabRect(current).translated(barRect.topLeft());
+        // QTabBar::tab uses 1px horizontal margin (TabLeadMargin on first tab in LTR / last in RTL).
+        const bool rtl = m_tabs->layoutDirection() == Qt::RightToLeft;
+        const int leadMargin = (current == 0) ? TabLeadMargin : 1;
+        const qreal tabLeft = rawTab.left() + (rtl ? 1 : leadMargin);
+        const qreal tabRight = rawTab.right() + 1 - (rtl ? leadMargin : 1);
+        if (tabRight <= tabLeft)
+            return;
+
+        const QColor paneColor(QStringLiteral("#0C0C0C"));
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.fillRect(QRectF(tabLeft, bottom - 2.0, tabRight - tabLeft, 3.0), paneColor);
+
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(paneColor);
+        constexpr qreal r = 4.0;
+        if (tabLeft >= r) {
+            QPainterPath leftFillet;
+            leftFillet.moveTo(tabLeft - r, bottom);
+            leftFillet.lineTo(tabLeft + 0.5, bottom);
+            leftFillet.lineTo(tabLeft + 0.5, bottom - r);
+            leftFillet.quadTo(tabLeft, bottom, tabLeft - r, bottom);
+            leftFillet.closeSubpath();
+            painter.drawPath(leftFillet);
+        }
+        if (tabRight + r <= width()) {
+            QPainterPath rightFillet;
+            rightFillet.moveTo(tabRight - 0.5, bottom - r);
+            rightFillet.lineTo(tabRight - 0.5, bottom);
+            rightFillet.lineTo(tabRight + r, bottom);
+            rightFillet.quadTo(tabRight, bottom, tabRight, bottom - r);
+            rightFillet.closeSubpath();
+            painter.drawPath(rightFillet);
+        }
+    }
+
+private:
+    QPointer<QTabWidget> m_tabs;
+    QPointer<QTabBar> m_bar;
+    bool m_dark = true;
+};
+
+// Qt's QCommonStyle::drawControl(CE_TabBarTabLabel) hardcodes Qt::AlignCenter
+// when painting tab titles, ignoring stylesheet text-align. Wrapping QTabBar's
+// base style left-aligns the tab title directly after the 16x16 profile icon
+// (or right-aligns in RTL), matching Windows Terminal's WinUI TabViewItem.
+class TabBarLeftStyle final : public QProxyStyle
+{
+public:
+    TabBarLeftStyle()
+        : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion")))
+    {
+    }
+
+    void drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &pal,
+                      bool enabled, const QString &text, QPalette::ColorRole textRole) const override
+    {
+        const bool rtl = painter && painter->layoutDirection() == Qt::RightToLeft;
+        flags = (flags & ~Qt::AlignHorizontal_Mask) | (rtl ? Qt::AlignRight : Qt::AlignLeft);
+        const QRect padded = rtl ? rect.adjusted(0, 0, -5, 0) : rect.adjusted(5, 0, 0, 0);
+        QProxyStyle::drawItemText(painter, padded, flags, pal, enabled, text, textRole);
+    }
 };
 
 class WindowChrome final : public QObject
@@ -452,6 +654,10 @@ protected:
             }
         }
 
+        if (watched == m_bar.data() && (type == QEvent::HoverMove || type == QEvent::Leave)) {
+            if (m_fillets)
+                m_fillets->update();
+        }
         // A native tab geometry or settings update may recreate corner
         // widgets. Coalesce it into one post-layout refresh.
         if (watched == m_window.data() || watched == m_tabs.data() || watched == m_bar.data()
@@ -503,6 +709,8 @@ private:
         }
         if (bar != m_bar.data()) {
             if (m_bar) {
+                if (m_tabBarStyle)
+                    m_bar->setStyle(nullptr);
                 m_bar->removeEventFilter(this);
                 disconnect(m_bar.data(), nullptr, this, nullptr);
             }
@@ -558,16 +766,21 @@ private:
 
     bool isDragSurface(QObject *watched, const QPoint &pos) const
     {
-        if (watched == m_drag.data() || watched == m_reserve.data())
+        if (watched == m_drag.data() || watched == m_reserve.data() || watched == m_captionSpacer.data())
             return true;
+        if (watched == m_captionOverlay.data())
+            return !m_captionOverlay->childAt(pos);
         if (!m_bar || !m_tabs)
             return false;
-        if (watched == m_bar.data())
-            return m_bar->rect().contains(pos) && m_bar->tabAt(pos) < 0 && !m_bar->childAt(pos);
+        if (watched == m_bar.data()) {
+            if (!m_bar->rect().contains(pos) || m_bar->childAt(pos))
+                return false;
+            return m_bar->tabAt(pos) < 0 || pos.y() < TabTopMargin;
+        }
         if (watched != m_tabs.data())
             return false;
         const QRect barRect(m_bar->mapTo(m_tabs.data(), QPoint(0, 0)), m_bar->size());
-        return pos.y() >= barRect.top() && pos.y() <= barRect.bottom() && !m_tabs->childAt(pos);
+        return pos.y() >= 0 && pos.y() <= barRect.bottom() && !m_tabs->childAt(pos);
     }
 
     void showWindowMenu(const QPoint &position)
@@ -636,6 +849,8 @@ private:
             m_nativeNew->menu()->close();
         if (m_corner)
             m_corner->removeEventFilter(this);
+        delete m_fillets.data();
+        delete m_captionOverlay.data();
         delete m_newGroup.data();
         delete m_strip.data(); // Never delete upstream controls.
         if (m_ownedCorner && m_tabs && m_corner) {
@@ -647,13 +862,19 @@ private:
         }
         m_ownedCorner = false;
         m_cornerWasHidden = false;
+        m_fillets = nullptr;
+        m_captionOverlay = nullptr;
+        m_captionSpacer = nullptr;
         m_newGroup = nullptr;
+        m_newTab = nullptr;
         m_newDivider = nullptr;
         m_profiles = nullptr;
         m_reserve = nullptr;
         m_strip = nullptr;
         m_drag = nullptr;
+        m_minimize = nullptr;
         m_maximize = nullptr;
+        m_close = nullptr;
         m_corner = nullptr;
         restoreNativeNewButton();
     }
@@ -662,7 +883,8 @@ private:
     {
         QWidget *corner = m_tabs->cornerWidget(Qt::TopRightCorner);
         auto *left = m_tabs->cornerWidget(Qt::TopLeftCorner);
-        if (m_strip && m_newGroup && m_nativeNew && corner && corner == m_corner.data()
+        if (m_strip && m_newGroup && m_captionOverlay && m_fillets && m_nativeNew
+            && corner && corner == m_corner.data()
             && (!left || left == m_nativeNew.data())) {
             if (corner->isHidden())
                 corner->show();
@@ -715,26 +937,47 @@ private:
         drag->setToolTip(tr("Drag window"));
         drag->installEventFilter(this);
         row->addWidget(drag);
-        auto *minimize = new CaptionButton(tr("Minimize"), QStringLiteral("window-minimize-symbolic"), strip);
-        auto *maximize = new CaptionButton(tr("Maximize"), QStringLiteral("window-maximize-symbolic"), strip,
-                                           false, QStringLiteral("window-restore-symbolic"));
-        auto *close = new CaptionButton(tr("Close"), QStringLiteral("window-close-symbolic"), strip, true);
+
+        // Keep layout reservation in QTabWidget's corner while parenting the
+        // painted caption buttons directly to m_tabs so they span y=0..stripBottom
+        // without QTabWidget's corner top-offset gap or Kvantum Button patch.
+        auto *captionSpacer = new QWidget(strip);
+        captionSpacer->setFixedWidth(3 * CaptionWidth);
+        captionSpacer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
+        captionSpacer->installEventFilter(this);
+        row->addWidget(captionSpacer);
+
+        auto *captionOverlay = new QWidget(m_tabs.data());
+        captionOverlay->setAutoFillBackground(true);
+        auto *captionRow = new QHBoxLayout(captionOverlay);
+        captionRow->setContentsMargins(0, 0, 0, 0);
+        captionRow->setSpacing(0);
+        auto *minimize = new CaptionButton(tr("Minimize"), QStringLiteral("window-minimize-symbolic"),
+                                           captionOverlay, false, QString(), false, CaptionWidth, 10);
+        auto *maximize = new CaptionButton(tr("Maximize"), QStringLiteral("window-maximize-symbolic"),
+                                           captionOverlay, false, QStringLiteral("window-restore-symbolic"),
+                                           false, CaptionWidth, 10);
+        auto *close = new CaptionButton(tr("Close"), QStringLiteral("window-close-symbolic"),
+                                        captionOverlay, true, QString(), false, CaptionWidth, 10);
 
         auto *group = new QWidget(m_tabs.data());
         group->setFixedWidth(NewControlsWidth);
         group->setAutoFillBackground(true);
         auto *buttons = new QHBoxLayout(group);
-        buttons->setContentsMargins(2, 4, 2, 0);
+        buttons->setContentsMargins(2, 1, 2, 1);
         buttons->setSpacing(0);
         auto *newTab = new CaptionButton(tr("New tab"), QStringLiteral("tab-new-symbolic"), group,
-                                         false, QString(), true, NewTabWidth);
+                                         false, QString(), true, NewTabWidth, 10,
+                                         CaptionButton::SplitSide::Leading);
         auto *divider = new QWidget(group);
-        divider->setFixedSize(NewDividerWidth, 14);
+        divider->setFixedSize(NewDividerWidth, 16);
         divider->setAutoFillBackground(true);
         auto *profiles = new CaptionButton(tr("Open profiles and containers"), QStringLiteral("go-down-symbolic"),
-                                           group, false, QString(), true, ProfilesWidth);
+                                           group, false, QString(), true, ProfilesWidth, 9,
+                                           CaptionButton::SplitSide::Trailing);
         if (!minimize->valid() || !maximize->valid() || !close->valid()
             || !newTab->valid() || !profiles->valid()) {
+            delete captionOverlay;
             delete group;
             delete strip;
             if (ownedCorner) {
@@ -746,10 +989,12 @@ private:
             return false;
         }
         for (auto *button : {minimize, maximize, close})
-            row->addWidget(button);
+            captionRow->addWidget(button, 0, Qt::AlignTop);
+        captionOverlay->installEventFilter(this);
         buttons->addWidget(newTab, 0, Qt::AlignVCenter);
         buttons->addWidget(divider, 0, Qt::AlignVCenter);
         buttons->addWidget(profiles, 0, Qt::AlignVCenter);
+        auto *fillets = new ActiveTabFilletOverlay(m_tabs.data());
         connect(minimize, &QAbstractButton::clicked, m_window.data(), &QWidget::showMinimized);
         connect(maximize, &QAbstractButton::clicked, this, [this] { toggleMaximized(); });
         connect(close, &QAbstractButton::clicked, this, [this] { m_window->close(); });
@@ -765,14 +1010,20 @@ private:
         });
         maximize->installEventFilter(this);
         layout->addWidget(strip);
+        m_fillets = fillets;
+        m_captionOverlay = captionOverlay;
+        m_captionSpacer = captionSpacer;
         m_strip = strip;
         m_drag = drag;
+        m_minimize = minimize;
         m_maximize = maximize;
+        m_close = close;
         m_corner = corner;
         m_ownedCorner = ownedCorner;
         m_cornerWasHidden = cornerWasHidden;
         m_reserve = reserve;
         m_newGroup = group;
+        m_newTab = newTab;
         m_newDivider = divider;
         m_profiles = profiles;
         m_nativeNew = nativeNew;
@@ -785,7 +1036,7 @@ private:
 
     bool placeNewControls()
     {
-        if (!m_reserve || !m_newGroup || !m_bar || !m_tabs || !m_strip)
+        if (!m_reserve || !m_newGroup || !m_captionOverlay || !m_bar || !m_tabs || !m_strip)
             return false;
         const QRect reserved(m_reserve->mapTo(m_tabs.data(), QPoint(0, 0)), m_reserve->size());
         const QRect stripRect(m_strip->mapTo(m_tabs.data(), QPoint(0, 0)), m_strip->size());
@@ -799,6 +1050,9 @@ private:
             || stripRect.width() < NewControlsWidth + 40 + 3 * CaptionWidth
             || !barRect.isValid() || barRect.intersected(stripRect).width() > 2) {
             m_newGroup->hide();
+            m_captionOverlay->hide();
+            if (m_fillets)
+                m_fillets->hide();
             return false;
         }
 
@@ -827,22 +1081,37 @@ private:
         }
 
         int x = slot.left();
-        const int candidate = last + 2;
+        const int candidate = last + 4;
         // In document mode the tab bar often spans the empty area. Only
         // use that area if the complete group fits before the reservation.
         if (!scrolling && candidate >= logicalBar.left()
             && candidate + NewControlsWidth <= slot.left())
             x = candidate;
+        const int stripBottom = qMax(barRect.bottom() + 1, CaptionHeight);
+        const int newTop = qMax(0, stripBottom - TabHeight);
         const QRect desired = QStyle::visualRect(direction, bounds,
-            QRect(x, slot.top(), NewControlsWidth, slot.height()));
-        if (!bounds.contains(desired)) {
+            QRect(x, newTop, NewControlsWidth, TabHeight));
+        const QRect captionDesired = QStyle::visualRect(direction, bounds,
+            QRect(bounds.width() - 3 * CaptionWidth, 0, 3 * CaptionWidth, stripBottom));
+        if (!bounds.contains(desired) || !bounds.contains(captionDesired)) {
             m_newGroup->hide();
+            m_captionOverlay->hide();
+            if (m_fillets)
+                m_fillets->hide();
             return false;
+        }
+        if (m_fillets) {
+            m_fillets->sync(m_tabs.data(), m_bar.data(), darkChrome(), !m_appliedStyle.isEmpty());
+            m_fillets->raise();
         }
         if (m_newGroup->geometry() != desired)
             m_newGroup->setGeometry(desired);
         m_newGroup->show();
         m_newGroup->raise();
+        if (m_captionOverlay->geometry() != captionDesired)
+            m_captionOverlay->setGeometry(captionDesired);
+        m_captionOverlay->show();
+        m_captionOverlay->raise();
         return true;
     }
 
@@ -874,8 +1143,18 @@ private:
     void restoreStyle()
     {
         m_tabGlyphs.clear();
+        if (m_bar && m_savedIconSize.isValid()) {
+            m_bar->setIconSize(m_savedIconSize);
+            m_savedIconSize = QSize();
+        }
+        if (m_fillets)
+            m_fillets->hide();
         if (m_tabs && !m_appliedStyle.isEmpty() && m_tabs->styleSheet() == m_appliedStyle)
             m_tabs->setStyleSheet(m_originalStyle);
+        if (m_bar && m_tabBarStyle)
+            m_bar->setStyle(nullptr);
+        delete m_tabBarStyle.data();
+        m_tabBarStyle = nullptr;
         m_appliedStyle.clear();
         m_originalStyle.clear();
     }
@@ -897,31 +1176,86 @@ private:
             restoreStyle();
             return;
         }
+        if (m_bar) {
+            if (!m_savedIconSize.isValid())
+                m_savedIconSize = m_bar->iconSize();
+            if (m_bar->iconSize() != QSize(16, 16))
+                m_bar->setIconSize(QSize(16, 16));
+            if (!m_tabBarStyle) {
+                m_tabBarStyle = new TabBarLeftStyle();
+                m_tabBarStyle->setParent(this);
+                m_bar->setStyle(m_tabBarStyle.data());
+            }
+        }
+        // Emulate WinUI TabViewWidthMode="Equal" (TabViewItemMaxWidth = 240 DIP)
+        // so single/few tabs match Windows Terminal's 240 DIP width and shrink
+        // evenly before triggering scroll buttons.
+        const int reservedRight = NewControlsWidth + 40 + 3 * CaptionWidth;
+        const int avail = qMax(160, (m_tabs ? m_tabs->width() : 800) - reservedRight - 14);
+        const int tabCount = qMax(1, m_bar ? m_bar->count() : 1);
+        const int tabContentWidth = qBound(88, avail / tabCount - 20, 214);
+        const bool rtl = m_tabs && m_tabs->layoutDirection() == Qt::RightToLeft;
+        const QString leadProp = rtl ? QStringLiteral("margin-right") : QStringLiteral("margin-left");
+
         QString style = m_originalStyle;
         style.replace(QStringLiteral("QTabWidget {\n    background: #0C0C0C;"),
-                      QStringLiteral("QTabWidget {\n    background: #202020;"));
+                      QStringLiteral("QTabWidget {\n    background: #2E2E2E;"));
+        style.replace(QStringLiteral("QTabWidget::pane {\n    border: none;\n    background: #0C0C0C;"),
+                      QStringLiteral("QTabWidget::pane {\n    border: none;\n    top: 0px;\n    margin: 0px;\n    background: #0C0C0C;"));
         style.replace(QStringLiteral("QTabBar {\n    background: #2D2D2D;"),
-                      QStringLiteral("QTabBar {\n    background: #202020;"));
-        style.replace(QStringLiteral("min-width: 180px;"), QStringLiteral("min-width: 148px;"));
-        style.replace(QStringLiteral("max-width: 232px;"), QStringLiteral("max-width: 236px;"));
-        style.replace(QStringLiteral("min-height: 34px;"), QStringLiteral("min-height: 28px;"));
-        style.replace(QStringLiteral("padding: 4px 12px;"), QStringLiteral("padding: 2px 10px;"));
-        style.replace(QStringLiteral("margin: 4px 1px 0px;"), QStringLiteral("margin: 6px 1px 0px 6px;"));
+                      QStringLiteral("QTabBar {\n    background: #2E2E2E;"));
+        style.replace(QStringLiteral("min-width: 180px;"),
+                      QStringLiteral("min-width: %1px;").arg(tabContentWidth));
+        style.replace(QStringLiteral("max-width: 232px;"),
+                      QStringLiteral("max-width: %1px;").arg(qMax(tabContentWidth, 214)));
+        style.replace(QStringLiteral("min-height: 34px;"),
+                      QStringLiteral("min-height: %1px;\n    max-height: %1px;\n    font-size: 12px;").arg(TabHeight));
+        style.replace(QStringLiteral("padding: 4px 12px;"),
+                      QStringLiteral("padding: 0px 8px 0px 10px;"));
+        style.replace(QStringLiteral("margin: 4px 1px 0px;"),
+                      QStringLiteral("margin: %1px 1px 0px 1px;\n}\nQTabBar::tab:first {\n    %2: %3px;\n}\nQTabBar::tab:only-one {\n    %2: %3px;").arg(TabTopMargin).arg(leadProp).arg(TabLeadMargin));
         style.replace(QStringLiteral("QTabBar::tab:!selected:hover {\n    background: #3A3A3A;"),
-                      QStringLiteral("QTabBar::tab:!selected:hover {\n    background: #2D2D2D;"));
+                      QStringLiteral("QTabBar::tab:!selected:hover {\n    background: #383838;"));
+        style.replace(
+            QStringLiteral("QTabBar::close-button {\n"
+                           "    subcontrol-position: right;\n"
+                           "    width: 14px;\n"
+                           "    height: 14px;\n"
+                           "    margin-right: 4px;\n"
+                           "}\n"
+                           "QTabBar::close-button:hover {\n"
+                           "    background: #454545;\n"
+                           "    border-radius: 3px;\n"
+                           "}"),
+            QStringLiteral("QTabBar::close-button {\n"
+                           "    subcontrol-position: right;\n"
+                           "    width: 24px;\n"
+                           "    height: 20px;\n"
+                           "    margin-right: 6px;\n"
+                           "    border-radius: 4px;\n"
+                           "}\n"
+                           "QTabBar::close-button:hover {\n"
+                           "    background: transparent;\n"
+                           "}"));
         if (!dark) {
             // The active Campbell tab stays joined to its dark terminal.
-            style.replace(QStringLiteral("#202020"), QStringLiteral("#F3F3F3"));
-            style.replace(QStringLiteral("#2D2D2D"), QStringLiteral("#E5E5E5"));
-            style.replace(QStringLiteral("#CCCCCC"), QStringLiteral("#444444"));
-            style.replace(QStringLiteral("#3A3A3A"), QStringLiteral("#E4E4E4"));
-            style.replace(QStringLiteral("#454545"), QStringLiteral("#D8D8D8"));
+            style.replace(QStringLiteral("#2E2E2E"), QStringLiteral("#E8E8E8"));
+            style.replace(QStringLiteral("#2D2D2D"), QStringLiteral("#E8E8E8"));
+            style.replace(QStringLiteral("#CCCCCC"), QStringLiteral("#3B3B3B"));
+            style.replace(QStringLiteral("#383838"), QStringLiteral("#DCDCDC"));
+            style.replace(QStringLiteral("#3A3A3A"), QStringLiteral("#DCDCDC"));
+            style.replace(QStringLiteral("#454545"), QStringLiteral("#D0D0D0"));
             style.replace(QStringLiteral("#F2F2F2"), QStringLiteral("#1A1A1A"));
             style.replace(QStringLiteral("#FFFFFF"), QStringLiteral("#1A1A1A"));
         }
         m_appliedStyle = style;
-        if (current != style)
+        if (current != style) {
             m_tabs->setStyleSheet(style);
+            if (m_bar)
+                m_bar->updateGeometry();
+            if (m_tabs->layout())
+                m_tabs->layout()->activate();
+        }
     }
 
     void updateStrip()
@@ -934,29 +1268,48 @@ private:
         else
             m_tabGlyphs.clear();
         QPalette colors = m_bar->palette();
+        QColor stripBg = colors.color(QPalette::Button);
+        QColor stripFg = colors.color(QPalette::ButtonText);
         if (themeStyle() && !m_appliedStyle.isEmpty()) {
-            const QColor background(dark ? QStringLiteral("#202020") : QStringLiteral("#F3F3F3"));
-            const QColor foreground(dark ? QStringLiteral("#F2F2F2") : QStringLiteral("#1A1A1A"));
-            colors.setColor(QPalette::Button, background);
-            colors.setColor(QPalette::Window, background);
-            colors.setColor(QPalette::ButtonText, foreground);
+            stripBg = QColor(dark ? QStringLiteral("#2E2E2E") : QStringLiteral("#E8E8E8"));
+            stripFg = QColor(dark ? QStringLiteral("#F3F3F3") : QStringLiteral("#1A1A1A"));
+            if (m_window && !m_window->isActiveWindow())
+                stripFg.setAlpha(150);
+            colors.setColor(QPalette::Button, stripBg);
+            colors.setColor(QPalette::Window, stripBg);
+            colors.setColor(QPalette::ButtonText, stripFg);
         } else {
-            colors.setColor(QPalette::Window, colors.color(QPalette::Button));
+            colors.setColor(QPalette::Window, stripBg);
         }
-        if (m_strip->palette() != colors)
-            m_strip->setPalette(colors);
-        if (m_newGroup->palette() != colors)
-            m_newGroup->setPalette(colors);
+        for (QWidget *surface : {m_strip.data(), m_drag.data(), m_reserve.data(),
+                                 m_captionSpacer.data(), m_captionOverlay.data(), m_newGroup.data()}) {
+            if (surface && surface->palette() != colors)
+                surface->setPalette(colors);
+        }
+        for (CaptionButton *btn : {m_minimize.data(), m_maximize.data(), m_close.data()}) {
+            if (btn)
+                btn->setAppearance(stripBg, stripFg);
+        }
+        const QColor compactFg(dark ? QStringLiteral("#F3F3F3") : QStringLiteral("#1A1A1A"));
+        for (CaptionButton *btn : {m_newTab.data(), m_profiles.data()}) {
+            if (btn)
+                btn->setAppearance(Qt::transparent, compactFg);
+        }
         if (m_newDivider) {
             QPalette divPalette = m_newDivider->palette();
             divPalette.setColor(QPalette::Window,
-                dark ? QColor(255, 255, 255, 30) : QColor(0, 0, 0, 28));
+                dark ? QColor(255, 255, 255, 44) : QColor(0, 0, 0, 34));
             if (m_newDivider->palette() != divPalette)
                 m_newDivider->setPalette(divPalette);
         }
+        if (m_fillets)
+            m_fillets->sync(m_tabs.data(), m_bar.data(), dark, !m_appliedStyle.isEmpty());
         if (m_window) {
             QPalette winPal = m_window->palette();
-            const QColor frameColor(dark ? QStringLiteral("#333333") : QStringLiteral("#CFCFCF"));
+            const bool activeWin = m_window->isActiveWindow();
+            const QColor frameColor(dark
+                ? (activeWin ? QStringLiteral("#343434") : QStringLiteral("#262626"))
+                : QStringLiteral("#CFCFCF"));
             if (winPal.color(QPalette::Window) != frameColor) {
                 winPal.setColor(QPalette::Window, frameColor);
                 m_window->setPalette(winPal);
@@ -1129,15 +1482,23 @@ private:
     bool m_cornerWasHidden = false;
     QPointer<QWidget> m_strip;
     QPointer<QWidget> m_drag;
+    QPointer<QWidget> m_captionSpacer;
+    QPointer<QWidget> m_captionOverlay;
+    QPointer<ActiveTabFilletOverlay> m_fillets;
+    QPointer<TabBarLeftStyle> m_tabBarStyle;
+    QPointer<CaptionButton> m_minimize;
     QPointer<CaptionButton> m_maximize;
+    QPointer<CaptionButton> m_close;
     QPointer<QWidget> m_reserve;
     QPointer<QWidget> m_newGroup;
+    QPointer<CaptionButton> m_newTab;
     QPointer<QWidget> m_newDivider;
     QPointer<CaptionButton> m_profiles;
     QPointer<QToolButton> m_nativeNew;
     QPointer<QObject> m_dragOwner;
     Qt::MouseButton m_dragButton = Qt::NoButton;
     QPoint m_pressPosition;
+    QSize m_savedIconSize;
     QString m_originalStyle;
     QString m_appliedStyle;
     bool m_moveStarted = false;

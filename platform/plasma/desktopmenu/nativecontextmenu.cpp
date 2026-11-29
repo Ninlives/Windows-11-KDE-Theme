@@ -23,9 +23,11 @@
 #include <QMetaObject>
 #include <QPainterPath>
 #include <QPalette>
+#include <QPointer>
 #include <QRegion>
 #include <QStandardPaths>
 #include <QSurfaceFormat>
+#include <QTimer>
 #include <QUrl>
 #include <QWindow>
 #include <memory>
@@ -105,6 +107,46 @@ public:
                               undo, terminalAvailable() ? &m_openTerminal : nullptr);
     }
 protected:
+    static void syncMenuAppearance(QMenu *menu)
+    {
+        if (!menu || !qApp) return;
+        // Desktop surfaces follow the Plasma theme, even when Qt apps
+        // still use their previous Kvantum palette after a live switch.
+        const KConfig plasmaConfig(QStringLiteral("plasmarc"), KConfig::CascadeConfig);
+        const auto name = KConfigGroup(&plasmaConfig, QStringLiteral("Theme")).readEntry("name", QString());
+        const KConfig globalConfig(QStringLiteral("kdeglobals"), KConfig::CascadeConfig);
+        const auto scheme = KConfigGroup(&globalConfig, QStringLiteral("General")).readEntry("ColorScheme", QString());
+        const bool dark = DesktopMenuLayout::darkMode(name, scheme,
+            qApp->palette().color(QPalette::Window).lightness() < 128);
+        const KConfig kwinConfig(QStringLiteral("kwinrc"), KConfig::CascadeConfig);
+        const bool blurPlugin = KConfigGroup(&kwinConfig, QStringLiteral("Plugins"))
+                                    .readEntry("blurEnabled", true);
+        const bool translucent = PopupEffects::transparencyEffectsEnabled()
+            && blurPlugin && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+        DesktopMenuLayout::applyAppearance(menu, dark, translucent);
+    }
+
+    static void updateMenuBlur(QMenu *menu)
+    {
+        if (!menu || !menu->isVisible()) return;
+        QWindow *win = menu->windowHandle();
+        if (!win) return;
+        QSurfaceFormat fmt = win->format();
+        if (fmt.alphaBufferSize() < 8) {
+            fmt.setAlphaBufferSize(8);
+            win->setFormat(fmt);
+        }
+        const bool translucent = menu->property("wmDesktopMenuTranslucent").toBool();
+        if (translucent && menu->width() > 2 && menu->height() > 2) {
+            QPainterPath path;
+            path.addRoundedRect(QRectF(0.5, 0.5, menu->width() - 1.0, menu->height() - 1.0), 7.5, 7.5);
+            KWindowEffects::enableBlurBehind(win, true,
+                QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill));
+        } else {
+            KWindowEffects::enableBlurBehind(win, false);
+        }
+    }
+
     bool eventFilter(QObject *object, QEvent *event) override
     {
         auto *menu = qobject_cast<QMenu *>(object);
@@ -112,17 +154,9 @@ protected:
             if ((event->type() == QEvent::Polish || event->type() == QEvent::PolishRequest
                  || event->type() == QEvent::WinIdChange || event->type() == QEvent::PlatformSurface)
                 && m_layout.ownsMenu(menu)) {
-                if (!menu->property("wmDesktopMenuPretranslucent").toBool()
-                    && !menu->property("wmDesktopMenuStyled").toBool()) {
-                    menu->setProperty("wmDesktopMenuOriginalTranslucent",
-                                      menu->testAttribute(Qt::WA_TranslucentBackground));
-                    menu->setProperty("wmDesktopMenuOriginalNoShadow",
-                                      menu->windowFlags().testFlag(Qt::NoDropShadowWindowHint));
-                    menu->setProperty("wmDesktopMenuPretranslucent", true);
-                }
-                menu->setAttribute(Qt::WA_TranslucentBackground, true);
-                if (!menu->isVisible())
-                    menu->setWindowFlag(Qt::NoDropShadowWindowHint, true);
+                // Install DesktopMenuStyle before Qt invokes QStyle::polish(menu)
+                // so Kvantum never attaches its inset BlurHelper filter or margins.
+                syncMenuAppearance(menu);
                 if (QWindow *win = menu->windowHandle()) {
                     QSurfaceFormat fmt = win->format();
                     if (fmt.alphaBufferSize() < 8) {
@@ -134,40 +168,16 @@ protected:
                 if (QWindow *win = menu->windowHandle())
                     KWindowEffects::enableBlurBehind(win, false);
                 DesktopMenuLayout::restoreAppearance(menu);
-            } else if ((event->type() == QEvent::Show || event->type() == QEvent::Resize)
+            } else if ((event->type() == QEvent::Show || event->type() == QEvent::Resize
+                        || event->type() == QEvent::Expose)
                        && m_layout.ownsMenu(menu)) {
-                if (event->type() == QEvent::Show) {
-                    // Desktop surfaces follow the Plasma theme, even when Qt apps
-                    // still use their previous Kvantum palette after a live switch.
-                    const KConfig plasmaConfig(QStringLiteral("plasmarc"), KConfig::CascadeConfig);
-                    const auto name = KConfigGroup(&plasmaConfig, QStringLiteral("Theme")).readEntry("name", QString());
-                    const KConfig globalConfig(QStringLiteral("kdeglobals"), KConfig::CascadeConfig);
-                    const auto scheme = KConfigGroup(&globalConfig, QStringLiteral("General")).readEntry("ColorScheme", QString());
-                    const bool dark = DesktopMenuLayout::darkMode(name, scheme,
-                        qApp->palette().color(QPalette::Window).lightness() < 128);
-                    const KConfig kwinConfig(QStringLiteral("kwinrc"), KConfig::CascadeConfig);
-                    const bool blurPlugin = KConfigGroup(&kwinConfig, QStringLiteral("Plugins"))
-                                                .readEntry("blurEnabled", true);
-                    const bool translucent = PopupEffects::transparencyEffectsEnabled()
-                        && blurPlugin && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
-                    DesktopMenuLayout::applyAppearance(menu, dark, translucent);
-                }
-                if (QWindow *win = menu->windowHandle()) {
-                    QSurfaceFormat fmt = win->format();
-                    if (fmt.alphaBufferSize() < 8) {
-                        fmt.setAlphaBufferSize(8);
-                        win->setFormat(fmt);
-                    }
-                    const bool translucent = menu->property("wmDesktopMenuTranslucent").toBool();
-                    if (translucent && menu->width() > 2 && menu->height() > 2) {
-                        QPainterPath path;
-                        path.addRoundedRect(QRectF(0.5, 0.5, menu->width() - 1.0, menu->height() - 1.0), 7.5, 7.5);
-                        KWindowEffects::enableBlurBehind(win, true,
-                            QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill));
-                    } else {
-                        KWindowEffects::enableBlurBehind(win, false);
-                    }
-                }
+                if (event->type() == QEvent::Show)
+                    syncMenuAppearance(menu);
+                updateMenuBlur(menu);
+                QPointer<QMenu> guarded(menu);
+                QTimer::singleShot(0, menu, [guarded]() {
+                    updateMenuBlur(guarded.data());
+                });
             }
         }
         return Plasma::ContainmentActions::eventFilter(object, event);

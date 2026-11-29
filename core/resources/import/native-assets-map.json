@@ -180,7 +180,7 @@
     "e73f": "actions/view-restore actions/view-restore-symbolic",
     "e740": "actions/view-fullscreen actions/view-fullscreen-symbolic",
     "e71d": "actions/view-list-icons actions/view-list-icons-symbolic categories/applications-all categories/applications-all-symbolic actions/applications-all-symbolic",
-    "e765": "status/input-keyboard-symbolic devices/input-keyboard-symbolic devices/input-keyboard status/keyboard-layout status/keyboard-layout-symbolic apps/preferences-desktop-keyboard apps/preferences-desktop-keyboard-symbolic categories/preferences-desktop-keyboard categories/preferences-desktop-keyboard-symbolic",
+    "e765": "status/input-keyboard-symbolic devices/input-keyboard-symbolic devices/input-keyboard status/keyboard-layout status/keyboard-layout-symbolic apps/preferences-desktop-keyboard apps/preferences-desktop-keyboard-symbolic categories/preferences-desktop-keyboard categories/preferences-desktop-keyboard-symbolic apps/fcitx apps/fcitx-symbolic categories/fcitx categories/fcitx-symbolic apps/org.fcitx.fcitx5",
     "e92e": "devices/input-keyboard-virtual-symbolic status/input-keyboard-virtual-on status/input-keyboard-virtual-on-symbolic apps/input-keyboard-virtual apps/input-keyboard-virtual-symbolic devices/input-keyboard-virtual",
     "e756": "actions/utilities-terminal-symbolic actions/utilities-terminal actions/system-run",
     "e707": "status/location-active-symbolic status/location-active",
@@ -305,7 +305,9 @@
     "e9ca": "status/temperature-normal status/temperature-normal-symbolic",
     "e968": "apps/preferences-system-network-sharing apps/preferences-system-network-sharing-symbolic categories/preferences-system-network-sharing categories/preferences-system-network-sharing-symbolic",
     "e8a7": "actions/wm-show-more-options-symbolic",
-    "ecc8": "actions/wm-context-new-symbolic"
+    "ecc8": "actions/wm-context-new-symbolic",
+    "e8d7": "apps/kwallet apps/kwalletmanager apps/kwalletmanager-symbolic categories/kwalletmanager categories/kwalletmanager-symbolic",
+    "ec46": "actions/lighttable actions/lighttable-symbolic apps/lighttable apps/lighttable-symbolic categories/lighttable categories/lighttable-symbolic"
   },
   "wallpapers": [
     [
@@ -497,6 +499,7 @@
     "e8af",
     "e8b1",
     "e8d2",
+    "e8d7",
     "e8dc",
     "e8dd",
     "e8e2",
@@ -517,6 +520,7 @@
     "e9ca",
     "ec25",
     "ec27",
+    "ec46",
     "ec49",
     "ec4a",
     "ec4f",

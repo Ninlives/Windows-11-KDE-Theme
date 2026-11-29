@@ -23,6 +23,11 @@ ColumnLayout {
     readonly property real uiScale: TrayMetrics.quickTileScale(buttonHeight)
     readonly property bool dark: ColorType.isDark(Kirigami.Theme.backgroundColor)
     readonly property bool acrylic: !!(orderView && orderView.acrylic)
+    property bool suppressColorAnim: false
+    onAcrylicChanged: {
+        suppressColorAnim = true;
+        Qt.callLater(() => { suppressColorAnim = false; });
+    }
     readonly property int captionHeight: TrayMetrics.quickTileCaptionHeight(uiScale, captionMetrics.lineSpacing)
     FontMetrics { id: captionMetrics; font: caption.font }
     readonly property int orderIndex: orderView ? orderView.visibleKeys.indexOf(orderKey) : -1
@@ -93,6 +98,7 @@ ColumnLayout {
         color: ColorType.quickTileFill(tile.dark, tile.active, ma.containsMouse, ma.containsPress, tile.accent, tile.acrylic)
 
         Behavior on color {
+            enabled: !tile.suppressColorAnim
             ColorAnimation {
                 duration: Kirigami.Units.shortDuration
             }

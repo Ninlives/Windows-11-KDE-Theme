@@ -59,18 +59,28 @@ FocusScope {
         if (clockApplet && clockApplet.flyoutOpen && splitBlurProvider) {
             applySplitBlur();
             blurUpdate.restart();
+            blurSettle.restart();
         } else {
             blurUpdate.stop();
-            splitAcrylic = false;
+            blurSettle.stop();
+            if (!allowSplitAcrylic)
+                splitAcrylic = false;
         }
     }
 
-    // Re-run after layout settles so both cards keep exact window-local geometry.
+    // Re-run after layout and Wayland popup mapping settle so both cards keep blur.
     Timer {
         id: blurUpdate
         interval: 16
         onTriggered: expandedRoot.applySplitBlur()
     }
+    Timer {
+        id: blurSettle
+        interval: 48
+        onTriggered: expandedRoot.applySplitBlur()
+    }
+    onWidthChanged: scheduleSplitBlur()
+    onHeightChanged: scheduleSplitBlur()
     onSplitBlurProviderChanged: {
         if (!splitBlurProvider && splitAcrylic && clockApplet && clockApplet.flyoutOpen)
             clockApplet.closeFlyout();

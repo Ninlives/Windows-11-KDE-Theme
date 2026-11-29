@@ -33,7 +33,8 @@ AbstractItem {
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
         font.family: Kirigami.Theme.defaultFont.family
-        font.pixelSize: Math.max(10, Math.min(13, taskIcon.iconContainer.height - 2))
+        // Match Windows 11 26H2 CJK IME tray indicator ink (~15 DIP / 23px at 150%).
+        font.pixelSize: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height * 1.125)))
     }
 
     Kirigami.Icon {

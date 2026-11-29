@@ -97,7 +97,8 @@ ContainmentItem {
     readonly property bool showPanelBatteryPercentage: !vertical
         && Plasmoid.configuration.showBatteryPercentage && panelBatteryPercentKnown
     readonly property int batteryGlyphSize: vertical
-        ? Math.max(1, Math.min(coreItemSize, Math.floor(width / 1.25))) : coreItemSize
+        ? Math.max(1, Math.min(coreItemSize, Math.floor(width / 1.25)))
+        : Math.max(1, Math.min(Math.max(1, Math.floor(height)), Math.round(coreItemSize * 1.125)))
     readonly property int batteryPercentageWidth: Math.ceil(batteryPercentMetrics.advanceWidth)
     readonly property int batteryContentWidth: panelHasBattery
         ? Math.ceil(batteryGlyphSize * 1.25) + (showPanelBatteryPercentage ? 3 + batteryPercentageWidth : 0)

@@ -194,8 +194,12 @@ AbstractItem {
         id: statusGlyphLoader
         parent: plasmoidContainer.iconContainer
         anchors.centerIn: parent
-        width: parent.width
-        height: parent.height
+        readonly property int visibleGlyphSize: Math.max(1, Math.min(
+            Math.max(1, Math.floor(plasmoidContainer.height)),
+            Math.round(parent.height * 1.125)))
+        width: plasmoidContainer.inVisibleLayout && plasmoidContainer.itemId !== "org.kde.plasma.battery"
+            ? visibleGlyphSize : parent.width
+        height: plasmoidContainer.inVisibleLayout ? visibleGlyphSize : parent.height
         active: plasmoidContainer.itemId === "org.kde.plasma.networkmanagement"
             || plasmoidContainer.itemId === "org.kde.plasma.volume"
             || (plasmoidContainer.itemId === "org.kde.plasma.battery" && plasmoidContainer.trayRoot.panelHasBattery)
@@ -296,7 +300,8 @@ AbstractItem {
     Component {
         id: batteryGlyph
         Components.Battery {
-            glyphSize: plasmoidContainer.trayRoot.batteryGlyphSize
+            glyphSize: plasmoidContainer.inVisibleLayout
+                ? plasmoidContainer.trayRoot.batteryGlyphSize : statusGlyphLoader.height
             showPercentage: plasmoidContainer.inVisibleLayout && plasmoidContainer.trayRoot.showPanelBatteryPercentage
             percentageWidth: plasmoidContainer.trayRoot.batteryPercentageWidth
             labelPixelSize: 12

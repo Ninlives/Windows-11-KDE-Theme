@@ -14,6 +14,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
+import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.plasmoid
 
 import "components" as Components
@@ -23,6 +24,27 @@ QQC2.StackView {
     required property Item trayRoot
     required property SystemTrayState trayState
     property color shellAccent: Kirigami.Theme.highlightColor
+
+    // Keep one warm NetworkModel across Quick Settings opens so entering the
+    // Wi-Fi detail page renders cached access points immediately without a
+    // cold D-Bus enumeration stall.
+    PlasmaNM.NetworkModel { id: sharedNetworkModel }
+    PlasmaNM.Handler { id: sharedNetworkHandler }
+    PlasmaNM.AvailableDevices { id: sharedAvailableDevices }
+    PlasmaNM.EnabledConnections { id: sharedEnabledConnections }
+    property double lastOpportunisticScanMs: 0
+    function triggerOpportunisticWifiScan() {
+        if (!sharedAvailableDevices.wirelessDeviceAvailable
+            || !sharedEnabledConnections.wirelessHwEnabled
+            || !sharedEnabledConnections.wirelessEnabled) {
+            return;
+        }
+        const now = Date.now();
+        if (now - lastOpportunisticScanMs >= 6000) {
+            lastOpportunisticScanMs = now;
+            sharedNetworkHandler.requestScan();
+        }
+    }
 
     Layout.minimumWidth: Kirigami.Units.gridUnit * 12
     Layout.minimumHeight: Kirigami.Units.gridUnit * 12
@@ -166,6 +188,7 @@ QQC2.StackView {
         id: networkPageComp
         Components.NetworkPage {
             shellAccent: mainStack.shellAccent
+            sharedModel: sharedNetworkModel
             onBack: mainStack.trayState.setActiveApplet(null)
         }
     }

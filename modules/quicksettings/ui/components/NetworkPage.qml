@@ -30,9 +30,16 @@ Lib.DetailPage {
     PlasmaNM.AvailableDevices { id: availableDevices }
     PlasmaNM.EnabledConnections { id: enabledConnections }
 
+    property var sharedModel: null
+    Loader {
+        id: fallbackNetworkModel
+        active: !page.sharedModel
+        sourceComponent: PlasmaNM.NetworkModel {}
+    }
+
     PlasmaNM.AppletProxyModel {
         id: appletProxyModel
-        sourceModel: PlasmaNM.NetworkModel {}
+        sourceModel: page.sharedModel ? page.sharedModel : fallbackNetworkModel.item
     }
 
     readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable
@@ -48,8 +55,41 @@ Lib.DetailPage {
     }
 
     Lib.NetworkSelection { id: selection }
-    onWifiOnChanged: selection.reset()
-    onVisibleChanged: if (!visible) selection.reset()
+    onWifiOnChanged: {
+        selection.reset();
+        if (wifiOn && visible) {
+            handler.requestScan();
+            fastScanRetry1.restart();
+            fastScanRetry2.restart();
+        } else {
+            fastScanRetry1.stop();
+            fastScanRetry2.stop();
+        }
+    }
+    onVisibleChanged: {
+        if (!visible) {
+            selection.reset();
+            fastScanRetry1.stop();
+            fastScanRetry2.stop();
+        } else if (wifiOn && listView.count === 0) {
+            fastScanRetry1.restart();
+        }
+    }
+
+    // When Wi-Fi is freshly enabled or the list is still warming up, retry
+    // shortly after radio bring-up instead of waiting the full 10.2s interval.
+    Timer {
+        id: fastScanRetry1
+        interval: 750
+        repeat: false
+        onTriggered: if (page.wifiOn && page.visible) handler.requestScan()
+    }
+    Timer {
+        id: fastScanRetry2
+        interval: 2200
+        repeat: false
+        onTriggered: if (page.wifiOn && page.visible) handler.requestScan()
+    }
 
     Timer {
         interval: 10200

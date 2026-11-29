@@ -234,8 +234,11 @@ class SystemIconRolesTests(unittest.TestCase):
             "e771": ["apps/preferences-desktop-plasma-theme", "apps/preferences-desktop-plasma-theme-symbolic", "apps/preferences-desktop-theme-applications", "apps/preferences-desktop-theme-applications-symbolic", "apps/preferences-desktop-theme-windowdecorations", "apps/preferences-desktop-theme-windowdecorations-symbolic"],
             "e839": ["apps/preferences-system-network-connection", "apps/preferences-system-network-connection-symbolic"],
             "e774": ["apps/preferences-system-network-proxy", "apps/preferences-system-network-proxy-symbolic"],
+            "e765": ["apps/fcitx", "apps/fcitx-symbolic", "categories/fcitx", "categories/fcitx-symbolic", "apps/org.fcitx.fcitx5"],
+            "e8d7": ["apps/kwallet", "apps/kwalletmanager", "apps/kwalletmanager-symbolic", "categories/kwalletmanager", "categories/kwalletmanager-symbolic"],
+            "ec46": ["actions/lighttable", "actions/lighttable-symbolic", "apps/lighttable", "categories/lighttable"],
         }
-        for preserved_brand in ("fcitx", "kwalletmanager", "kwin", "wayland", "xorg"):
+        for preserved_brand in ("kwin", "wayland", "xorg"):
             self.assertFalse(any(path.split("/")[-1] in (preserved_brand, preserved_brand + "-symbolic")
                                  for names in MAPPING["icons"].values()
                                  for path in names.split()))

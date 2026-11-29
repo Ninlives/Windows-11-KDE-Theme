@@ -126,6 +126,8 @@ Item {
         categoryKey = bucket.key;
         categoryTitle = bucket.label;
         categoryChild = bucket.entries;
+        categoryGrid.currentIndex = -1;
+        categoryGrid.forceActiveFocus();
         Qt.callLater(function() {
             if (!allAppsPage.inCategory || !allAppsPage.visible) return;
             categoryGrid.currentIndex = -1;
@@ -462,6 +464,12 @@ Item {
             }
         }
 
+        Keys.onEscapePressed: event => {
+            if (allAppsPage.inCategory) {
+                event.accepted = true;
+                allAppsPage.backToCategories();
+            }
+        }
         Keys.onLeftPressed: event => {
             if (allAppsPage.inCategory) {
                 event.accepted = true;
@@ -618,4 +626,10 @@ Item {
         }
     }
 
+    Keys.onEscapePressed: event => {
+        if (allAppsPage.inCategory) {
+            event.accepted = true;
+            allAppsPage.backToCategories();
+        }
+    }
 }
