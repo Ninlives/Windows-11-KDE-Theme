@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Switch appearance only. Never apply a global theme or reset a layout here.
 set -euo pipefail

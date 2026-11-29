@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
 #  Windows Modern — unified installer
 #

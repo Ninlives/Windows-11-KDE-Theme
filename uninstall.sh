@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
 #  uninstall.sh — remove all Windows Modern components
 #

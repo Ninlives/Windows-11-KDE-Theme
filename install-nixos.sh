@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Reversible, full desktop test install on NixOS. No nixos-rebuild, sudo or
 # modifications to configuration.nix / Home Manager / the running system profile.
