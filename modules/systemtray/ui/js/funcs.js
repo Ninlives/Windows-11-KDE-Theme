@@ -22,13 +22,22 @@ function toggleDnd(settings, durationMs = 365 * 24 * 60 * 60 * 1000, now = Date.
     settings.save();
 }
 
-function volIconName(volume, muted) {
-    var percent = volume / 65536;
-    if (percent <= 0.0 || muted) {
+// 26H2 SystemTray.dll @ 0x180120dc9 / @ 0x180122baf:
+// disabled -> U+EA85, muted -> U+E74F, unmuted 0% -> U+E992 (+ EBC5),
+// 1..33% -> U+E993 (+ EBC5), 34..66% -> U+E994 (+ EBC5), 67..100% -> U+E995.
+function volIconName(volume, muted, available = true) {
+    if (!available) {
+        return "audio-volume-disabled-symbolic";
+    }
+    if (muted) {
         return "audio-volume-muted-symbolic";
-    } else if (percent <= 0.25) {
+    }
+    var percent = Math.round((volume / 65536) * 100);
+    if (percent <= 0) {
+        return "audio-volume-off-symbolic";
+    } else if (percent <= 33) {
         return "audio-volume-low-symbolic";
-    } else if (percent <= 0.75) {
+    } else if (percent <= 66) {
         return "audio-volume-medium-symbolic";
     }
     return "audio-volume-high-symbolic";
@@ -85,6 +94,8 @@ function inputMethodLabel(id, iconName, tooltip) {
     if (/english|英语|英語|英文/i.test(name) ||
         /(?:^|-)keyboard-us(?:$|-)/i.test(icon)) return "英";
     if (!icon || /^input-keyboard(?:-symbolic)?$/.test(icon)) return "";
+    if (/(?:^|-)(?:hangul|korean)(?:$|-)/i.test(icon)) return "한";
+    if (/(?:^|-)(?:mozc|anthy|kkc|skk|hiragana)(?:$|-)/i.test(icon)) return "あ";
     if (/^(?:fcitx-)?rime(?:-symbolic)?$/.test(icon)) return "中";
     if (/(?:^|-)(?:pinyin|chewing|cangjie|wubi|zhuyin|bopomofo|shuangpin|chinese)(?:$|-)/i.test(icon)) return "中";
     return "";

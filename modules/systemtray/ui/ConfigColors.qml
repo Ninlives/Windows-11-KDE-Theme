@@ -146,7 +146,7 @@ KCMUtils.SimpleKCM {
                     if (Array.isArray(parsed.swatch_grid) && parsed.swatch_grid.length === 6)
                         colorsPage.swatchGrid = parsed.swatch_grid;
                 } catch (e) {
-                    colorsPage.statusError = i18n("Could not read Windows Modern color status.");
+                    colorsPage.statusError = i18n("Could not read Windows 11 color status.");
                 }
             } else {
                 colorsPage.refreshStatus();
@@ -161,7 +161,7 @@ KCMUtils.SimpleKCM {
             Layout.fillWidth: true
             visible: !colorsPage.scriptAvailable || !colorsPage.activePackage
             type: Kirigami.MessageType.Warning
-            text: i18n("Apply the shared Windows Modern global theme first to manage Windows 11 appearance modes and accent ramps.")
+            text: i18n("Apply the Windows 11 global theme first to manage Windows 11 appearance modes and accent ramps.")
         }
 
         Kirigami.InlineMessage {

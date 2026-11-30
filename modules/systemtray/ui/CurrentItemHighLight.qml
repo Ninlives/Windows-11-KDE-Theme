@@ -102,16 +102,10 @@ KSvg.FrameSvgItem {
     }
 
     function updateHighlightedItem() {
-        const applet = currentItemHighLight.trayState.activeApplet;
-        // Home surfaces have their own button highlights; never highlight
-        // the entire tray when Quick Settings or overflow is open.
-        if (currentItemHighLight.trayState.expanded && applet && applet.parent && applet.parent.inVisibleLayout) {
-            changeHighlightedItem(applet.parent.container, /*forceEdgeHighlight*/false);
-            currentItemHighLight.opacity = 1;
-        } else {
-            highlightedItem = null;
-            currentItemHighLight.opacity = 0;
-        }
+        // Visible panel items draw their own 26H2 TaskbarTheme Secondary/Primary/Tertiary
+        // 4px-rounded tile in AbstractItem.qml; never draw a KDE tabbar underline over them.
+        highlightedItem = null;
+        currentItemHighLight.opacity = 0;
     }
 
     function changeHighlightedItem(nextItem, forceEdgeHighlight) {

@@ -20,6 +20,32 @@ function coreIconSize(thickness, scaleToFit) {
     return iconSize(thickness, scaleToFit);
 }
 
+// KDE Kirigami SVG rasterization optical calibration:
+// - Pictograms (Wi-Fi 0.703em, Volume 0.843em, Battery 0.62em body) carry internal
+//   side/vertical bearings inside Microsoft's 2048-unit em-box; 1.125x of the 16 DIP
+//   slot (18 DIP -> 27px cell, ~20-21px ink at 150%) matches Win11 26H2 DirectWrite.
+// - Full-em CJK IME indicators (SegoeIcons U+E982 "中" = 0.938em, U+E983 "英" = 0.875em,
+//   U+E986 "あ" = 1.000em) have zero internal top/bottom icon padding; 15/16 (0.9375x ->
+//   15 DIP -> 22.5px cell, ~20-21px ink at 150%) aligns CJK optical height 1:1 with
+//   Wi-Fi, Volume, and Battery across 100%/125%/150%/200% DPI without state-change shifts.
+function panelStatusGlyphExtent(slotSize, maxExtent) {
+    const base = Math.max(1, Math.round(slotSize * 1.125));
+    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
+    return Math.max(1, Math.min(Math.max(1, Math.floor(maxExtent)), base));
+}
+
+function panelImeGlyphExtent(slotSize, maxExtent) {
+    const base = Math.max(11, Math.round(slotSize * 0.9375));
+    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
+    return Math.max(1, Math.min(Math.max(1, Math.floor(maxExtent)), base));
+}
+
+function panelImeFontPixelSize(slotSize, maxExtent) {
+    const base = Math.max(10, Math.round(slotSize * 0.875));
+    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
+    return Math.max(8, Math.min(Math.max(8, Math.floor(maxExtent)), base));
+}
+
 // Match the visible size of the normalized imports (~23/24) without
 // enlarging already-full artwork. The cap preserves intentional shapes and
 // prevents tiny/broken glyphs from producing oversized canvases.
@@ -43,10 +69,12 @@ function networkReferenceName(name) {
     const n = String(name || "");
     if (/^network-wireless-(?:connected-)?[0-9]+-symbolic$/.test(n))
         return "network-wireless-symbolic";
-    if (/^network-wireless-[0-9]+-locked-symbolic$/.test(n))
+    if (/^network-wireless-(?:connected-)?[0-9]+-locked-symbolic$/.test(n))
         return "network-wireless-100-locked-symbolic";
-    if (/^network-wireless-[0-9]+-limited-symbolic$/.test(n))
+    if (/^network-wireless-(?:connected-)?[0-9]+-limited-symbolic$/.test(n))
         return "network-wireless-100-limited-symbolic";
+    if (/^network-mobile-[0-9]+(?:-[a-z0-9]+)?-symbolic$/.test(n))
+        return "network-mobile-100-symbolic";
     return n;
 }
 

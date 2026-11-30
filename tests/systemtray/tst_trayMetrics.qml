@@ -90,6 +90,20 @@ TestCase {
         for (const scale of [1, 1.25, 1.5, 1.75, 2]) {
             compare(logical * scale, 16 * scale);
             compare(Metrics.coreCellLength(logical, logical, 2) * scale, 24 * scale);
+            // Status pictograms (Wi-Fi 0.703em, Volume 0.843em @ 18 DIP) and full-em CJK
+            // IME indicators (中 0.938em, 英 0.875em @ 15 DIP) share ~13.5-14.2 DIP ink height.
+            const statusSlot = Metrics.panelStatusGlyphExtent(logical, 48);
+            const imeSlot = Metrics.panelImeGlyphExtent(logical, 48);
+            const imeFont = Metrics.panelImeFontPixelSize(logical, 48);
+            compare(statusSlot, 18);
+            compare(imeSlot, 15);
+            compare(imeFont, 14);
+            const wifiInkPx = statusSlot * 0.703125 * scale;
+            const volInkPx = statusSlot * 0.842773 * scale;
+            const zhInkPx = imeSlot * 0.9375 * scale;
+            const enInkPx = imeSlot * 0.875 * scale;
+            verify(Math.abs(zhInkPx - volInkPx) <= 1.2 * scale);
+            verify(Math.abs(enInkPx - wifiInkPx) <= 1.0 * scale);
         }
     }
     function test_groupSymmetricPaddingAndCenter() {

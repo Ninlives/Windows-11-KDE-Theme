@@ -20,6 +20,7 @@ import org.kde.plasma.private.battery as BatteryBackend
 import org.kde.plasma.private.batterymonitor as BatteryMonitor
 import "js/trayMetrics.js" as TrayMetrics
 import "js/controlMetrics.js" as ControlMetrics
+import "js/colorType.js" as ColorType
 import "js/funcs.js" as Funcs
 import "js/popupGeometry.js" as PopupGeometry
 import "components" as Components
@@ -36,10 +37,13 @@ ContainmentItem {
     readonly property var panelWindow: root.Window.window
     readonly property rect panelGeometry: panelWindow
         ? Qt.rect(panelWindow.x, panelWindow.y, panelWindow.width, panelWindow.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect effectiveScreenGeometry: PopupGeometry.resolveScreenGeometry(
+        panelWindow, Plasmoid.containment, Plasmoid.screenGeometry)
     readonly property real panelExtent: Math.max(0, vertical
         ? (panelGeometry.width || root.width) : (panelGeometry.height || root.height))
     onPanelGeometryChanged: {
-        if (dialog && dialog.visible) systemTrayState.expanded = false;
+        if ((dialog && dialog.visible) || (overflowDialog && overflowDialog.visible))
+            systemTrayState.expanded = false;
         if (runLoader.item) runLoader.item.close();
     }
 
@@ -100,16 +104,19 @@ ContainmentItem {
     readonly property bool panelPowerSaver: panelPowerProfiles.activeProfile === "power-saver"
     readonly property bool showPanelBatteryPercentage: !vertical
         && Plasmoid.configuration.showBatteryPercentage && panelBatteryPercentKnown
+    // KDE Kirigami SVG rasterization optical calibration: render 18 DIP (22.5x18 DIP
+    // rectangular cell at Sysbatt.ttf's 1.25:1 ratio, 27px height at 150%) so tray
+    // ink matches Windows 11 26H2 DirectWrite glyphs without appearing undersized.
     readonly property int batteryGlyphSize: vertical
         ? Math.max(1, Math.min(coreItemSize, Math.floor(width / 1.25)))
-        : Math.max(1, Math.min(Math.max(1, Math.floor(height)), Math.round(coreItemSize * 1.125)))
+        : TrayMetrics.panelStatusGlyphExtent(coreItemSize, height)
     readonly property int batteryPercentageWidth: Math.ceil(batteryPercentMetrics.advanceWidth)
     readonly property int batteryContentWidth: panelHasBattery
         ? Math.ceil(batteryGlyphSize * 1.25) + (showPanelBatteryPercentage ? 3 + batteryPercentageWidth : 0)
         : coreItemSize
 
     readonly property alias visibleLayout: tasksGrid
-    readonly property alias hiddenLayout: expandedRepresentation.hiddenLayout
+    readonly property alias hiddenLayout: overflowItemsView.layout
     readonly property bool oneRowOrColumn: true
 
     readonly property alias hiddenModel: hiddenModel
@@ -243,7 +250,7 @@ ContainmentItem {
 
         SystemTrayState {
             id: systemTrayState
-            popupVisible: dialog.visible
+            popupVisible: dialog.visible || overflowDialog.visible
             onHostExpansionRequested: value => { root.expanded = value; }
         }
 
@@ -337,13 +344,14 @@ ContainmentItem {
                     width: hoverRect.width
                     height: hoverRect.height
                     radius: ControlMetrics.controlCornerRadius
-                    readonly property color inkColor: root.darkPanel ? "#FFFFFF" : "#000000"
-                    readonly property real fillAlpha: root.pressedQuickSetting !== null
-                        ? (root.darkPanel ? 10 / 255 : 6 / 255)
-                        : (root.darkPanel ? 0.06 : 0.035)
-                    color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, fillAlpha)
+                    readonly property bool isGroupActive: systemTrayState.quickSettingsOpen
+                    readonly property bool isGroupHovered: root.hoveredQuickSetting !== null
+                    readonly property bool isGroupPressed: root.pressedQuickSetting !== null
+                    color: ControlMetrics.taskbarTileFill(
+                        root.darkPanel, isGroupActive, isGroupHovered, isGroupPressed, false)
                     border.width: 1
-                    border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.03)
+                    border.color: ControlMetrics.taskbarTileStroke(
+                        root.darkPanel, isGroupActive, isGroupHovered, isGroupPressed, false)
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                 }
             }
@@ -497,14 +505,38 @@ ContainmentItem {
         Timer {
             id: expandedSync
             interval: 100
-            onTriggered: if (!dialog.visible) systemTrayState.expanded = false;
+            onTriggered: if (!dialog.visible && !overflowDialog.visible) systemTrayState.expanded = false;
+        }
+
+        function syncTrayPopups() {
+            const wantOverflow = systemTrayState.overflowOpen;
+            const wantMain = systemTrayState.expanded && !wantOverflow;
+            if (!wantMain && dialog.visible)
+                dialog.openForState();
+            if (!wantOverflow && overflowDialog.visible)
+                overflowDialog.openForState();
+            if (wantMain)
+                dialog.openForState();
+            if (wantOverflow)
+                overflowDialog.openForState();
         }
 
         // Dialog's default property is its single QQuickItem mainItem.
         // Nonvisual helpers belong to the owning item, not that property.
         Connections {
             target: systemTrayState
-            function onExpandedChanged() { dialog.openForState(); }
+            function onExpandedChanged() { syncTrayPopups(); }
+            function onOverflowOpenChanged() { syncTrayPopups(); }
+        }
+        Connections {
+            target: Plasmoid
+            ignoreUnknownSignals: true
+            function onPopupBlurPreferencesChanged() {
+                if (overflowDialog.visible) {
+                    overflowContent.splitAcrylic = false;
+                    overflowContent.applyOverflowBlur(true, false);
+                }
+            }
         }
         Timer {
             id: geometryProbe
@@ -552,6 +584,185 @@ ContainmentItem {
             onTargetChanged: Qt.callLater(sync)
         }
 
+        Item {
+            id: overflowPopupAnchor
+            parent: expander.visible ? expander : root
+            width: expander.visible ? expander.width : 0
+            height: expander.visible ? expander.height : 0
+
+            function sync() {
+                const target = expander.visible ? expander : null;
+                if (!target || !target.Window.window) return;
+                const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                    : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                    : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                    : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+                const pos = target.mapToGlobal(0, 0);
+                const offset = PopupGeometry.normalOffset(edge, root.panelGeometry,
+                    {x: pos.x, y: pos.y, width: target.width, height: target.height});
+                x = offset.x;
+                y = offset.y;
+            }
+        }
+
+        // Dedicated native popup for the Windows 11 overflow grid ("^") so switching
+        // between Quick Settings (Win+A) and Show Hidden Icons never shares or steals
+        // a closing Wayland surface.
+        PlasmaCore.Dialog {
+            id: overflowDialog
+            objectName: "overflowPopupWindow"
+            type: PlasmaCore.Dialog.AppletPopup
+            flags: Qt.Dialog
+            visualParent: overflowPopupAnchor
+            location: Plasmoid.location
+            floating: PopupGeometry.popupGap()
+            backgroundHints: PlasmaCore.Dialog.NoBackground
+            readonly property bool coordinatedPopup: typeof Plasmoid.prepareShellPopup === "function"
+            hideOnWindowDeactivate: !coordinatedPopup && !Plasmoid.configuration.pin
+            property bool wmKeepOnDeactivate: Plasmoid.configuration.pin
+            visible: false
+            function closeCoordinatedPopup() {
+                if (systemTrayState.overflowOpen)
+                    systemTrayState.expanded = false;
+            }
+            function applyPanelSlide() {
+                if (typeof Plasmoid.setPanelPopupSlide !== "function")
+                    return;
+                const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                    : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                    : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                    : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+                const offset = PopupGeometry.panelSlideOffset(
+                    edge, root.effectiveScreenGeometry, root.panelGeometry, root.panelExtent);
+                Plasmoid.setPanelPopupSlide(overflowContent, Plasmoid.location, offset);
+            }
+            function openForState() {
+                if (systemTrayState.overflowOpen) {
+                    if (!visualParent || !visualParent.Window.window || !expander.visible
+                            || visualParent.width <= 0 || visualParent.height <= 0) {
+                        systemTrayState.expanded = false;
+                        return;
+                    }
+                    overflowPopupAnchor.sync();
+                    expandedSync.stop();
+                    if (coordinatedPopup)
+                        Plasmoid.prepareShellPopup("tray", overflowDialog);
+                    applyPanelSlide();
+                    overflowContent.applyOverflowBlur(true, true);
+                    visible = true;
+                } else {
+                    applyPanelSlide();
+                    visible = false;
+                }
+            }
+            onWidthChanged: if (visible) applyPanelSlide()
+            onHeightChanged: if (visible) applyPanelSlide()
+            onVisibleChanged: {
+                if (!visible) {
+                    overflowContent.applyOverflowBlur(false, false);
+                    expandedSync.restart();
+                } else {
+                    expandedSync.stop();
+                    applyPanelSlide();
+                    overflowContent.applyOverflowBlur(true, false);
+                    overflowDialog.requestActivate();
+                    Qt.callLater(() => {
+                        overflowItemsView.layout.forceActiveFocus();
+                        overflowContent.applyOverflowBlur(true, false);
+                    });
+                }
+            }
+            mainItem: Item {
+                id: overflowContent
+                readonly property rect screenRect: root.effectiveScreenGeometry
+                readonly property int availableWidth: PopupGeometry.availableExtent(
+                    screenRect.width, root.vertical ? root.panelExtent : 0, 24, 720)
+                readonly property int availableHeight: PopupGeometry.availableExtent(
+                    screenRect.height, root.vertical ? 0 : root.panelExtent, 24, 720)
+                readonly property real uiScale: Math.max(0.35, Math.min(Plasmoid.configuration.scale / 100,
+                    availableWidth / TrayMetrics.standardFlyoutWidth,
+                    availableHeight / TrayMetrics.quickDetailMinimumHeight))
+                readonly property int popupWidth: TrayMetrics.flyoutWidth(availableWidth, uiScale, true, 0, false)
+                readonly property var overflowMetrics: TrayMetrics.overflowGeometry(
+                    popupWidth, availableHeight, uiScale, root.hiddenModel ? root.hiddenModel.count : 0)
+                readonly property int popupHeight: Math.max(1, Math.min(availableHeight, overflowMetrics.height))
+                readonly property bool allowSplitAcrylic: (Plasmoid.containmentDisplayHints
+                    & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) === 0
+                readonly property bool darkPopup: ColorType.isDark(Kirigami.Theme.backgroundColor)
+                property bool splitAcrylic: false
+
+                implicitWidth: popupWidth
+                implicitHeight: popupHeight
+                width: implicitWidth
+                height: implicitHeight
+                Layout.minimumWidth: popupWidth
+                Layout.preferredWidth: popupWidth
+                Layout.maximumWidth: popupWidth
+                Layout.minimumHeight: popupHeight
+                Layout.preferredHeight: popupHeight
+                Layout.maximumHeight: popupHeight
+
+                function applyOverflowBlur(force = false, preOpen = false) {
+                    void force;
+                    if (!overflowDialog.visible && !preOpen) {
+                        if (!allowSplitAcrylic) {
+                            splitAcrylic = false;
+                            Plasmoid.setSplitPopupBlur(overflowContent, overflowSurface, overflowSurface, overflowSurface.radius, false);
+                        }
+                        return;
+                    }
+                    splitAcrylic = Plasmoid.setSplitPopupBlur(overflowContent,
+                        overflowSurface, overflowSurface, overflowSurface.radius, allowSplitAcrylic);
+                }
+                onWidthChanged: if (overflowDialog.visible) applyOverflowBlur(false, false)
+                onHeightChanged: if (overflowDialog.visible) applyOverflowBlur(false, false)
+                onAllowSplitAcrylicChanged: {
+                    if (!allowSplitAcrylic) splitAcrylic = false;
+                    applyOverflowBlur(true, false);
+                }
+
+                Rectangle {
+                    id: overflowSurface
+                    objectName: "wmOverflowCard"
+                    anchors.fill: parent
+                    radius: Math.max(4, Math.round(ControlMetrics.overlayCornerRadius * overflowContent.uiScale))
+                    color: ColorType.cardFill(overflowContent.darkPopup, overflowContent.splitAcrylic)
+                    border.width: 1
+                    border.color: ColorType.cardBorder(overflowContent.darkPopup)
+                    z: -1
+                }
+
+                HiddenItemsView {
+                    id: overflowItemsView
+                    anchors.fill: parent
+                    anchors.margins: overflowContent.overflowMetrics.inset
+                    trayRoot: root
+                    trayState: systemTrayState
+                    overflowModel: root.hiddenModel
+                    preloadHost: preloadedStorage
+                    popupContentItem: expandedRepresentation
+                    metrics: overflowContent.overflowMetrics
+                    visible: overflowItemsView.layout.itemCount > 0
+                    onVisibleChanged: {
+                        if (visible) {
+                            layout.forceActiveFocus();
+                            systemTrayState.oldVisualIndex = systemTrayState.newVisualIndex = -1;
+                        }
+                    }
+                }
+
+                Keys.onEscapePressed: event => {
+                    systemTrayState.expanded = false;
+                    if (typeof Plasmoid.restoreShellPopupFocus === "function")
+                        Plasmoid.restoreShellPopupFocus();
+                    event.accepted = true;
+                }
+
+                LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+                LayoutMirroring.childrenInherit: true
+            }
+        }
+
         // One shell-role popup, with independent card surfaces when a
         // media session is present. Dialog.NoBackground lets the actual
         // desktop remain visible between cards; no second focus window.
@@ -569,15 +780,27 @@ ContainmentItem {
             property bool wmKeepOnDeactivate: Plasmoid.configuration.pin
             visible: false
             function closeCoordinatedPopup() {
-                systemTrayState.expanded = false;
+                if (!systemTrayState.overflowOpen)
+                    systemTrayState.expanded = false;
             }
 
             // Dialog owns screen placement and frame margins. Explicit
             // content sizes are supplied by the representation itself.
             readonly property int wantedWidth: Math.ceil(expandedRepresentation.popupWidth + margins.left + margins.right)
             readonly property int wantedHeight: Math.ceil(expandedRepresentation.popupHeight + margins.top + margins.bottom)
+            function applyPanelSlide() {
+                if (typeof Plasmoid.setPanelPopupSlide !== "function")
+                    return;
+                const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                    : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                    : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                    : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+                const offset = PopupGeometry.panelSlideOffset(
+                    edge, root.effectiveScreenGeometry, root.panelGeometry, root.panelExtent);
+                Plasmoid.setPanelPopupSlide(expandedRepresentation, Plasmoid.location, offset);
+            }
             function openForState() {
-                if (systemTrayState.expanded) {
+                if (systemTrayState.expanded && !systemTrayState.overflowOpen) {
                     if (!visualParent || !visualParent.Window.window || !visualParent.visible
                             || visualParent.width <= 0 || visualParent.height <= 0) {
                         systemTrayState.expanded = false;
@@ -587,10 +810,13 @@ ContainmentItem {
                     expandedSync.stop();
                     if (coordinatedPopup)
                         Plasmoid.prepareShellPopup("tray", dialog);
+                    applyPanelSlide();
+                    expandedRepresentation.applySplitBlur(true, true);
                     visible = true;
                     geometryProbe.attempts = 0;
                     geometryProbe.restart();
                 } else {
+                    applyPanelSlide();
                     visible = false;
                 }
             }
@@ -598,6 +824,9 @@ ContainmentItem {
             backgroundHints: expandedRepresentation.customCard ? PlasmaCore.Dialog.NoBackground
                 : (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersOpaqueBackground)
                     ? PlasmaCore.Dialog.SolidBackground : PlasmaCore.Dialog.StandardBackground
+
+            onWidthChanged: if (visible) applyPanelSlide()
+            onHeightChanged: if (visible) applyPanelSlide()
 
             onVisibleChanged: {
                 if (!visible) {
@@ -608,9 +837,11 @@ ContainmentItem {
                     expandedSync.restart();
                 } else {
                     expandedSync.stop();
+                    applyPanelSlide();
+                    expandedRepresentation.scheduleSplitBlur(true);
                     dialog.requestActivate();
                     Qt.callLater(expandedRepresentation.focusCurrentPage);
-                    Qt.callLater(expandedRepresentation.scheduleSplitBlur);
+                    Qt.callLater(() => expandedRepresentation.scheduleSplitBlur(true));
                 }
             }
             mainItem: ExpandedRepresentation {

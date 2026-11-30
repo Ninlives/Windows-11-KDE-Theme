@@ -47,9 +47,9 @@ Lib.Page {
                 iconSource: {
                     switch (modelData) {
                     case "performance":
-                        return "emblem-favorite";
+                        return "battery-profile-performance-symbolic";
                     case "balanced":
-                        return "emblem-ok";
+                        return "battery-profile-balanced-symbolic";
                     case "power-saver":
                         return "battery-profile-powersave-symbolic";
                     default:

@@ -50,41 +50,29 @@ FocusScope {
     property bool allowSplitAcrylic: false
     property bool splitAcrylic: false
 
-    function applySplitBlur() {
-        expandedRoot.splitAcrylic = expandedRoot.clockApplet.flyoutOpen
-            && !!expandedRoot.splitBlurProvider
-            && expandedRoot.splitBlurProvider.setSplitPopupBlur(expandedRoot,
-                notificationPanel, calendarPanel, notificationPanel.radius,
-                expandedRoot.allowSplitAcrylic);
-        if (expandedRoot.clockApplet.flyoutOpen && expandedRoot.splitBlurProvider
-                && typeof expandedRoot.splitBlurProvider.setNotificationPopupSlide === "function")
-            expandedRoot.splitBlurProvider.setNotificationPopupSlide(expandedRoot);
+    function applySplitBlur(preOpen = false) {
+        if (!expandedRoot.splitBlurProvider) {
+            expandedRoot.splitAcrylic = false;
+            return;
+        }
+        expandedRoot.splitAcrylic = expandedRoot.splitBlurProvider.setSplitPopupBlur(
+            expandedRoot, notificationPanel, calendarPanel, notificationPanel.radius,
+            expandedRoot.allowSplitAcrylic && (expandedRoot.clockApplet.flyoutOpen || preOpen));
     }
 
-    function scheduleSplitBlur() {
-        if (!blurUpdate) return;
+    function scheduleSplitBlur(force = false) {
+        void force;
         if (clockApplet && clockApplet.flyoutOpen && splitBlurProvider) {
             applySplitBlur();
-            blurUpdate.restart();
-            blurSettle.restart();
-        } else {
-            blurUpdate.stop();
-            blurSettle.stop();
-            if (!allowSplitAcrylic)
-                splitAcrylic = false;
+        } else if (!allowSplitAcrylic || !(clockApplet && clockApplet.flyoutOpen)) {
+            splitAcrylic = false;
+            if (splitBlurProvider) {
+                splitBlurProvider.setSplitPopupBlur(
+                    expandedRoot, notificationPanel, calendarPanel, notificationPanel.radius, false);
+            }
         }
     }
 
-    Timer {
-        id: blurUpdate
-        interval: 16
-        onTriggered: expandedRoot.applySplitBlur()
-    }
-    Timer {
-        id: blurSettle
-        interval: 48
-        onTriggered: expandedRoot.applySplitBlur()
-    }
     onWidthChanged: scheduleSplitBlur()
     onHeightChanged: scheduleSplitBlur()
     onSplitBlurProviderChanged: {
@@ -94,7 +82,6 @@ FocusScope {
     }
     onAllowSplitAcrylicChanged: {
         if (!allowSplitAcrylic) {
-            blurUpdate.stop();
             splitAcrylic = false;
             if (clockApplet && clockApplet.flyoutOpen && splitBlurProvider) {
                 splitBlurProvider.setSplitPopupBlur(expandedRoot,

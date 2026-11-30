@@ -18,6 +18,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NotificationManager
 import "code/dateformat.js" as DateFormat
 import "code/panelCapabilities.js" as PanelCapabilities
+import "code/popupGeometry.js" as PopupGeometry
 
 PlasmoidItem {
     id: root
@@ -59,18 +60,8 @@ PlasmoidItem {
     readonly property var popupVerticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property var popupPanelWindow: panelPopup && panelPopup.visualParent
         ? panelPopup.visualParent.Window.window : null
-    readonly property var popupScreenGeometry: {
-        if (popupPanelWindow && popupPanelWindow.screen
-                && popupPanelWindow.screen.width > 0 && popupPanelWindow.screen.height > 0) {
-            return Qt.rect(popupPanelWindow.screen.virtualX, popupPanelWindow.screen.virtualY,
-                           popupPanelWindow.screen.width, popupPanelWindow.screen.height);
-        }
-        if (panelContainment && panelContainment.screenGeometry
-                && panelContainment.screenGeometry.width > 0 && panelContainment.screenGeometry.height > 0) {
-            return panelContainment.screenGeometry;
-        }
-        return Plasmoid.screenGeometry;
-    }
+    readonly property var popupScreenGeometry: PopupGeometry.resolveScreenGeometry(
+        popupPanelWindow, panelContainment, Plasmoid.screenGeometry)
     readonly property real popupPanelExtent: popupPanelWindow
         ? (popupVerticalPanel ? popupPanelWindow.width : popupPanelWindow.height)
         : panelPopup && panelPopup.visualParent

@@ -26,8 +26,8 @@ QtObject {
             hostExpansionRequested(expanded);
         }
     }
-    // Overflow and Quick Settings are distinct homes of the same native popup.
-    // Keep the originating home when navigating to a child applet page.
+    // Overflow and Quick Settings are distinct homes hosted by independent
+    // native popups so switching between them never steals a closing surface.
     property bool overflowMode: false
     property bool quickSettingsRoute: false
     readonly property bool overflowOpen: expanded && overflowMode && !activeApplet
@@ -42,11 +42,6 @@ QtObject {
                 Plasmoid.restoreShellPopupFocus();
             return;
         }
-        // Close the old native surface before changing the home and its
-        // visual parent. The newly mapped popup then uses the new anchor.
-        // This also handles a pending native deactivation before its sync.
-        if (expanded)
-            expanded = false;
         overflowMode = overflow;
         quickSettingsRoute = !overflow;
         setActiveApplet(null);

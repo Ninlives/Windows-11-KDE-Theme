@@ -30,7 +30,8 @@ ColumnLayout {
         enabled: section.hasMultiple
         iconSource: Funcs.volIconName(
             models.sinkAvailable ? models.sink.volume : 0,
-            models.sinkAvailable ? models.sink.muted : true
+            models.sinkAvailable ? models.sink.muted : true,
+            models.sinkAvailable
         )
         text: models.sinkAvailable ? models.sink.description : i18n("No output device")
         trailing: section.hasMultiple ? arrowComponent : null

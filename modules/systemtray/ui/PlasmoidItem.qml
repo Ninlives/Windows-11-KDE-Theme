@@ -194,9 +194,8 @@ AbstractItem {
         id: statusGlyphLoader
         parent: plasmoidContainer.iconContainer
         anchors.centerIn: parent
-        readonly property int visibleGlyphSize: Math.max(1, Math.min(
-            Math.max(1, Math.floor(plasmoidContainer.height)),
-            Math.round(parent.height)))
+        readonly property int visibleGlyphSize: TrayMetrics.panelStatusGlyphExtent(
+            parent.height, plasmoidContainer.height)
         width: plasmoidContainer.inVisibleLayout && plasmoidContainer.itemId !== "org.kde.plasma.battery"
             ? visibleGlyphSize : parent.width
         height: plasmoidContainer.inVisibleLayout ? visibleGlyphSize : parent.height
@@ -232,21 +231,33 @@ AbstractItem {
         }
     }
 
-    function panelGlyphFile(name) {
+    function panelGlyphFile(name, baseDir = "windows-modern/native-assets/icons/") {
         for (const context of ["status", "actions", "devices", "apps", "categories"]) {
             const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
-                "windows-modern/native-assets/icons/" + context + "/" + name + ".svg", StandardPaths.LocateFile);
-            if (String(file).length > 0) return file;
+                baseDir + context + "/" + name + ".svg", StandardPaths.LocateFile);
+            if (String(file).length > 0) return String(file);
         }
         return "";
     }
 
     function panelGlyph(name) {
-        const file = panelGlyphFile(name);
-        if (String(file).length > 0)
-            return file;
-        const fallback = panelGlyphFile(name.replace(/-symbolic$/, ""));
-        return String(fallback);
+        const plain = name.replace(/-symbolic$/, "");
+        const altPlain = plain.replace(/^network-wireless-connected-/, "network-wireless-");
+        const candidates = [name, plain];
+        if (altPlain !== plain) {
+            candidates.push(altPlain + "-symbolic", altPlain);
+        }
+        for (const cand of candidates) {
+            const nativeFile = panelGlyphFile(cand, "windows-modern/native-assets/icons/");
+            if (nativeFile.length > 0)
+                return nativeFile;
+        }
+        for (const cand of candidates) {
+            const themeFile = panelGlyphFile(cand, "icons/windows-modern/");
+            if (themeFile.length > 0)
+                return themeFile;
+        }
+        return name;
     }
 
     Component {
@@ -260,7 +271,14 @@ AbstractItem {
                     return icon.endsWith("-symbolic") ? icon : icon + "-symbolic";
                 }
                 source: plasmoidContainer.panelGlyph(iconName)
-                referenceSource: plasmoidContainer.panelGlyph(TrayMetrics.networkReferenceName(iconName))
+                referenceSource: {
+                    const refName = TrayMetrics.networkReferenceName(iconName);
+                    if (String(source).indexOf("windows-modern/native-assets/") === -1
+                            && refName === "network-wireless-symbolic") {
+                        return plasmoidContainer.panelGlyph("network-wireless-100");
+                    }
+                    return plasmoidContainer.panelGlyph(refName);
+                }
             }
         }
     }
@@ -291,9 +309,10 @@ AbstractItem {
         PanelStatusGlyph {
             readonly property var sink: plasmoidContainer.trayRoot.panelAudioSink
             readonly property bool available: !!sink && sink.name !== "auto_null"
-            readonly property bool muted: !available || sink.muted || sink.volume <= 0
-            source: plasmoidContainer.panelGlyph(Funcs.volIconName(available ? sink.volume : 0, muted))
-            referenceSource: muted ? source : plasmoidContainer.panelGlyph("audio-volume-high-symbolic")
+            readonly property bool muted: available ? !!sink.muted : true
+            readonly property string desiredRole: Funcs.volIconName(available ? sink.volume : 0, muted, available)
+            source: plasmoidContainer.panelGlyph(desiredRole) || plasmoidContainer.panelGlyph("audio-volume-muted-symbolic")
+            referenceSource: !available ? source : (plasmoidContainer.panelGlyph("audio-volume-high-symbolic") || source)
         }
     }
 

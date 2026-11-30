@@ -69,23 +69,28 @@ PlasmaCore.ToolTipArea {
     Rectangle {
         readonly property var hoverRect: TrayMetrics.itemHoverRect(
             tooltip.width, tooltip.height, tooltip.panelExtent, tooltip.vertical)
+        readonly property bool darkPanel: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+            === Kirigami.ColorUtils.Light
+        readonly property bool arrowActive: tooltip.trayState.overflowOpen
+        readonly property bool arrowHovered: arrowHover.hovered || tooltip.activeFocus
         x: hoverRect.x
         y: hoverRect.y
         width: hoverRect.width
         height: hoverRect.height
         radius: ControlMetrics.controlCornerRadius
-        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                       Kirigami.Theme.textColor.b, arrowTap.pressed ? 0.10 : 0.06)
-        visible: arrowHover.hovered || arrowTap.pressed || tooltip.trayState.overflowOpen || tooltip.activeFocus
+        visible: arrowHovered || arrowTap.pressed || arrowActive
+        color: ControlMetrics.taskbarTileFill(darkPanel, arrowActive, arrowHovered, arrowTap.pressed, false)
+        border.width: visible ? 1 : 0
+        border.color: ControlMetrics.taskbarTileStroke(darkPanel, arrowActive, arrowHovered, arrowTap.pressed, false)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
 
     HoverHandler { id: arrowHover }
 
     Kirigami.Icon {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: 0
-        // Imported Segoe Fluent U+E70E sits optically centered in its 24x24 canvas;
-        // match the unified 16 DIP tray system icon slot without vertical drift.
+        // SegoeIcons U+E70E occupies 0.75em width in its 2048 viewBox; a 16 DIP
+        // slot yields 12 DIP (18x10 physical px at 150%), centered on the panel midline.
         width: Math.max(12, tooltip.iconSize)
         height: width
 

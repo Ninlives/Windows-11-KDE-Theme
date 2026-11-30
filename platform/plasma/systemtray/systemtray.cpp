@@ -155,11 +155,23 @@ QRectF SystemTray::panelGlyphBounds(const QString &source)
     return bounds;
 }
 
-void SystemTray::setNotificationPopupSlide(QQuickItem *content)
+void SystemTray::setPanelPopupSlide(QQuickItem *content, int plasmaLocation, int offset)
+{
+    if (auto *host = ensurePopupHost()) {
+        QMetaObject::invokeMethod(host, "setPanelPopupSlide", Qt::DirectConnection,
+                                  Q_ARG(QQuickItem *, content),
+                                  Q_ARG(int, plasmaLocation),
+                                  Q_ARG(int, offset));
+    }
+}
+
+void SystemTray::setNotificationPopupSlide(QQuickItem *content, int offset, bool leftEdge)
 {
     if (auto *host = ensurePopupHost()) {
         QMetaObject::invokeMethod(host, "setNotificationPopupSlide", Qt::DirectConnection,
-                                  Q_ARG(QQuickItem *, content));
+                                  Q_ARG(QQuickItem *, content),
+                                  Q_ARG(int, offset),
+                                  Q_ARG(bool, leftEdge));
     }
 }
 

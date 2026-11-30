@@ -13,6 +13,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import "js/funcs.js" as Funcs
+import "js/trayMetrics.js" as TrayMetrics
 
 AbstractItem {
     id: taskIcon
@@ -42,7 +43,8 @@ AbstractItem {
             "windows-modern/native-assets/icons/status/" + languageGlyphRole + ".svg",
             StandardPaths.LocateFile))
         : ""
-    readonly property int languageBoxExtent: Math.max(12, Math.min(20, Math.round(taskIcon.iconContainer.height)))
+    readonly property int languageBoxExtent: TrayMetrics.panelImeGlyphExtent(
+        taskIcon.iconContainer.height, Math.min(taskIcon.width, taskIcon.height))
 
     Kirigami.Icon {
         parent: taskIcon.iconContainer
@@ -61,24 +63,29 @@ AbstractItem {
     Text {
         parent: taskIcon.iconContainer
         anchors.centerIn: parent
-        width: taskIcon.languageBoxExtent
-        height: width
+        width: taskIcon.width
+        height: taskIcon.height
         visible: taskIcon.languageLabel.length > 0 && taskIcon.languageGlyphSource.length === 0
         text: taskIcon.languageLabel
         textFormat: Text.PlainText
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
-        fontSizeMode: Text.Fit
-        minimumPixelSize: 10
+        fontSizeMode: Text.FixedSize
         color: Kirigami.Theme.textColor
         font.family: Kirigami.Theme.defaultFont.family
-        font.pixelSize: Math.max(12, Math.min(18, Math.round(taskIcon.iconContainer.height)))
+        font.weight: Font.Normal
+        font.pixelSize: TrayMetrics.panelImeFontPixelSize(
+            taskIcon.iconContainer.height, Math.min(taskIcon.width, taskIcon.height))
     }
 
     Kirigami.Icon {
         id: iconItem
         parent: taskIcon.iconContainer
-        anchors.fill: iconItem.parent
+        anchors.centerIn: iconItem.parent
+        readonly property int visibleSniExtent: TrayMetrics.panelStatusGlyphExtent(
+            iconItem.parent.height, Math.min(taskIcon.width, taskIcon.height))
+        width: taskIcon.inVisibleLayout ? visibleSniExtent : iconItem.parent.width
+        height: taskIcon.inVisibleLayout ? visibleSniExtent : iconItem.parent.height
         roundToIconSize: false
         visible: taskIcon.languageLabel.length === 0
 

@@ -160,8 +160,8 @@ PlasmaCore.ToolTipArea {
         && !!abstractItem.trayState.activeApplet
         && abstractItem.trayState.activeApplet.parent?.container === abstractItem
     readonly property bool showItemHoverTile: abstractItem.inHiddenLayout
-        || (abstractItem.inVisibleLayout && !abstractItem.groupedQuickSettings && !abstractItem.activePanelApplet
-            && (mouseArea.containsMouse || mouseArea.containsPress || iconContainer.activeFocus))
+        || (abstractItem.inVisibleLayout && !abstractItem.groupedQuickSettings
+            && (abstractItem.activePanelApplet || mouseArea.containsMouse || mouseArea.containsPress || iconContainer.activeFocus))
     Rectangle {
         readonly property var panelRect: TrayMetrics.itemHoverRect(
             abstractItem.width, abstractItem.height, abstractItem.trayRoot.panelExtent, abstractItem.trayRoot.vertical)
@@ -171,6 +171,8 @@ PlasmaCore.ToolTipArea {
         readonly property bool darkItem: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
                                          === Kirigami.ColorUtils.Light
         readonly property color inkColor: darkItem ? "#FFFFFF" : "#000000"
+        readonly property bool itemHovered: mouseArea.containsMouse || iconContainer.activeFocus || overflowKeyboardSelected
+        readonly property bool itemPressed: mouseArea.containsPress || abstractItem.effectivePressed
         visible: abstractItem.showItemHoverTile
         x: abstractItem.inHiddenLayout ? 0 : panelRect.x
         y: abstractItem.inHiddenLayout ? 0 : panelRect.y
@@ -179,16 +181,21 @@ PlasmaCore.ToolTipArea {
         radius: ControlMetrics.controlCornerRadius
         border.width: abstractItem.inHiddenLayout
             ? (mouseArea.containsMouse || overflowKeyboardSelected ? 1 : 0)
-            : (mouseArea.containsMouse || mouseArea.containsPress || iconContainer.activeFocus ? 1 : 0)
-        border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, abstractItem.inHiddenLayout ? 0.08 : 0.03)
+            : (abstractItem.activePanelApplet || itemHovered || itemPressed ? 1 : 0)
+        border.color: abstractItem.inHiddenLayout
+            ? Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.08)
+            : ControlMetrics.taskbarTileStroke(
+                darkItem, abstractItem.activePanelApplet, itemHovered, itemPressed, false)
         color: {
-            if (mouseArea.containsPress || abstractItem.effectivePressed)
-                return Qt.rgba(inkColor.r, inkColor.g, inkColor.b,
-                    abstractItem.inHiddenLayout ? 0.10 : (darkItem ? 10 / 255 : 6 / 255));
-            if (mouseArea.containsMouse || iconContainer.activeFocus || overflowKeyboardSelected)
-                return Qt.rgba(inkColor.r, inkColor.g, inkColor.b,
-                    abstractItem.inHiddenLayout ? 0.06 : (darkItem ? 0.06 : 0.035));
-            return "transparent";
+            if (abstractItem.inHiddenLayout) {
+                if (itemPressed)
+                    return Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.10);
+                if (itemHovered)
+                    return Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.06);
+                return "transparent";
+            }
+            return ControlMetrics.taskbarTileFill(
+                darkItem, abstractItem.activePanelApplet, itemHovered, itemPressed, false);
         }
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
         z: -1

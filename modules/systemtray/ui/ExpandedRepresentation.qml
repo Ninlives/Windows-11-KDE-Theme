@@ -36,8 +36,7 @@ Item {
 
     // Never derive the window's initial size from an effectively hidden
     // QQuickLayout. The native popup is sized before the window is mapped.
-    readonly property bool overflowHome: trayState.overflowMode && !trayState.activeApplet
-    readonly property rect screenRect: Plasmoid.screenGeometry || Qt.rect(0, 0, 0, 0)
+    readonly property rect screenRect: trayRoot.effectiveScreenGeometry
     readonly property int availableWidth: PopupGeometry.availableExtent(screenRect.width,
         trayRoot.vertical ? trayRoot.panelExtent : 0, 24, 720)
     readonly property int availableHeight: PopupGeometry.availableExtent(screenRect.height,
@@ -48,17 +47,14 @@ Item {
         availableWidth / (quickHome || quickDetail ? TrayMetrics.quickPanelWidth : TrayMetrics.standardFlyoutWidth),
         availableHeight / TrayMetrics.quickDetailMinimumHeight))
     readonly property bool quickHome: !trayState.activeApplet && !trayState.overflowMode
-    // One rounded settings card for home, overflow and all themed detail pages.
+    // One rounded settings card for home and all themed detail pages.
     // Never switch between KSVG frame insets and our card when navigating.
-    readonly property bool customCard: quickHome || themedActive || overflowHome
+    readonly property bool customCard: quickHome || themedActive
     readonly property bool quickDetail: themedActive && trayState.quickSettingsRoute
     readonly property int frameWidth: customCard ? 0 : Math.round(popupDialog.margins.left + popupDialog.margins.right)
     readonly property int frameHeight: customCard ? 0 : Math.round(popupDialog.margins.top + popupDialog.margins.bottom)
     readonly property int popupWidth: TrayMetrics.flyoutWidth(availableWidth, uiScale,
-        overflowHome, frameWidth, quickHome || quickDetail)
-    readonly property var overflowMetrics: TrayMetrics.overflowGeometry(popupWidth,
-        availableHeight - frameHeight, uiScale, trayRoot.hiddenModel ? trayRoot.hiddenModel.count : 0)
-    readonly property int overflowHeight: overflowMetrics.height
+        false, frameWidth, quickHome || quickDetail)
     Mpris.Mpris2Model { id: mediaModel }
     readonly property int mediaGap: Math.round(TrayMetrics.mediaCardGap * uiScale)
     readonly property int mediaHeight: Math.round(TrayMetrics.mediaCardHeight * uiScale)
@@ -70,8 +66,7 @@ Item {
         actionPanel.nominalHomeHeight, (quickDetail || (quickHome && !separatedMedia))
             ? Math.round(TrayMetrics.quickDetailMinimumHeight * uiScale) : 0)
     readonly property int popupHeight: Math.max(1, Math.min(availableHeight - frameHeight,
-        overflowHome ? overflowHeight
-        : quickHome || quickDetail ? quickCardHeight + (separatedMedia ? mediaGap + mediaHeight : 0)
+        quickHome || quickDetail ? quickCardHeight + (separatedMedia ? mediaGap + mediaHeight : 0)
         : Math.max(360, Kirigami.Units.gridUnit * 24)))
 
     implicitWidth: popupWidth
@@ -90,8 +85,8 @@ Item {
     readonly property bool allowSplitAcrylic: (Plasmoid.containmentDisplayHints
         & PlasmaCore.Types.ContainmentPrefersOpaqueBackground) === 0
 
-    function applySplitBlur(force = false) {
-        if (!popup.customCard || !popup.popupDialog.visible) {
+    function applySplitBlur(force = false, preOpen = false) {
+        if (!popup.customCard || (!popup.popupDialog.visible && !preOpen)) {
             popup.splitAcrylic = false;
             popup.lastSplitBlurSignature = "";
             return;
@@ -115,28 +110,16 @@ Item {
 
     function scheduleSplitBlur(force = false) {
         if (customCard && popupDialog.visible) {
-            applySplitBlur(force);
-            splitBlurTimer.restart();
-            splitBlurSettle.restart();
+            applySplitBlur(force, false);
             if (container && typeof container.triggerOpportunisticWifiScan === "function")
                 container.triggerOpportunisticWifiScan();
         } else {
-            splitBlurTimer.stop();
-            splitBlurSettle.stop();
             lastSplitBlurSignature = "";
-            if (!allowSplitAcrylic || !customCard)
+            if (!allowSplitAcrylic || !customCard) {
                 splitAcrylic = false;
+                Plasmoid.setSplitPopupBlur(popup, settingsSurface, settingsSurface, mediaCard.radius, false);
+            }
         }
-    }
-    Timer {
-        id: splitBlurTimer
-        interval: 16
-        onTriggered: popup.applySplitBlur()
-    }
-    Timer {
-        id: splitBlurSettle
-        interval: 48
-        onTriggered: popup.applySplitBlur()
     }
     onSeparatedMediaChanged: scheduleSplitBlur()
     onCustomCardChanged: scheduleSplitBlur()
@@ -155,7 +138,6 @@ Item {
     onWidthChanged: scheduleSplitBlur()
     onHeightChanged: scheduleSplitBlur()
 
-    property alias hiddenLayout: hiddenItemsView.layout
     property alias plasmoidContainer: container
 
     function resetQuickSettings() { actionPanel.resetScroll(); }
@@ -163,8 +145,6 @@ Item {
     function focusCurrentPage() {
         if (trayState.activeApplet) {
             container.forceActiveFocus();
-        } else if (overflowHome) {
-            hiddenItemsView.layout.forceActiveFocus();
         } else {
             actionPanel.forceActiveFocus();
         }
@@ -371,38 +351,13 @@ Item {
             }
         }
 
-        // The same popup hosts two separate homes: overflow OR Quick Settings.
+        // Quick Settings home (MediaCard + ActionPanel). Overflow uses its own native dialog.
         ColumnLayout {
             id: actionPanelMode
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: !popup.trayState.activeApplet
             spacing: 0
-
-            HiddenItemsView {
-                id: hiddenItemsView
-                trayRoot: popup.trayRoot
-                trayState: popup.trayState
-                overflowModel: popup.trayRoot.hiddenModel
-                preloadHost: popup.preloadHost
-                popupContentItem: popup
-                metrics: popup.overflowMetrics
-                Layout.fillWidth: true
-                Layout.minimumHeight: 0
-                Layout.preferredHeight: hiddenItemsView.contentRowsHeight
-                Layout.leftMargin: popup.overflowMetrics.inset
-                Layout.rightMargin: popup.overflowMetrics.inset
-                Layout.topMargin: popup.overflowMetrics.inset
-                Layout.bottomMargin: popup.overflowMetrics.inset
-                visible: popup.overflowHome && hiddenItemsView.layout.itemCount > 0
-                KeyNavigation.up: pinButton
-                onVisibleChanged: {
-                    if (visible) {
-                        layout.forceActiveFocus()
-                        popup.trayState.oldVisualIndex = popup.trayState.newVisualIndex = -1
-                    }
-                }
-            }
 
             Components.MediaCard {
                 id: mediaCard
@@ -428,7 +383,7 @@ Item {
                 Layout.preferredHeight: popup.quickCardHeight
                 Layout.minimumHeight: popup.quickCardHeight
                 Layout.maximumHeight: popup.quickCardHeight
-                visible: !popup.trayState.overflowMode
+                visible: !popup.trayState.activeApplet
                 ActionPanel {
                     id: actionPanel
                     anchors.fill: parent

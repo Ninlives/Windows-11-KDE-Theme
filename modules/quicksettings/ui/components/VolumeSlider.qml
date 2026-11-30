@@ -14,7 +14,7 @@ Lib.Slider {
     readonly property bool sinkAvailable: output.available && !!sink
 
     sliderAccessibleName: i18n("Volume")
-    iconSource: Funcs.volIconName(sinkAvailable ? (sink.volume ?? 0) : 0, sinkAvailable ? !!sink.muted : true)
+    iconSource: Funcs.volIconName(sinkAvailable ? (sink.volume ?? 0) : 0, sinkAvailable ? !!sink.muted : true, sinkAvailable)
     showArrow: true
     soundOutputDetails: true
     detailsAccessibleName: i18n("Sound output")
@@ -32,7 +32,8 @@ Lib.Slider {
     onMoved: function (v) {
         if (!sinkAvailable) return;
         sink.volume = v;
-        sink.muted = v === 0;
+        if (v > 0 && sink.muted)
+            sink.muted = false;
         if (!pressed && sinkAvailable)
             feedback.play(sink.index);
     }

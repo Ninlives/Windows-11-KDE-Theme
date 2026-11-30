@@ -42,6 +42,8 @@ MouseArea {
         : (panelWindow && panelWindow.height > 0 ? panelWindow.height : 48)
     readonly property rect panelGeometry: panelWindow
         ? Qt.rect(panelWindow.x, panelWindow.y, panelWindow.width, panelWindow.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect effectiveScreenGeometry: PopupGeometry.resolveScreenGeometry(
+        panelWindow, plasmoidItem.panelContainment, Plasmoid.screenGeometry)
     onPanelGeometryChanged: if (clockDialog && clockDialog.visible) clockDialog.visible = false
     readonly property bool showBell: NotificationPresentation.showBell(
         Plasmoid.configuration.showNotificationButton,
@@ -65,6 +67,14 @@ MouseArea {
     // Close on reconfiguration; reopening uses the current focus group or
     // native deactivation. The pin preference still governs focus loss.
     onPopupCoordinatorChanged: if (clockDialog && clockDialog.visible) clockDialog.visible = false
+    Connections {
+        target: main.plasmoidItem
+        ignoreUnknownSignals: true
+        function onSplitBlurProviderChanged() {
+            if (clockDialog.visible)
+                clockDialog.applyNotificationSlide();
+        }
+    }
     property bool wasExpanded: false
     function toggleFlyout(previous = plasmoidItem.flyoutOpen) {
         clockDialog.toggle(previous);
@@ -97,7 +107,7 @@ MouseArea {
             if (!clockDialog.visible) return;
             const a = main.mapToGlobal(0, 0);
             const panel = main.panelGeometry;
-            const screen = Plasmoid.screenGeometry || Qt.rect(0, 0, 0, 0);
+            const screen = main.effectiveScreenGeometry;
             if (screen.width <= 0 || screen.height <= 0) return;
             const x = clockDialog.x, y = clockDialog.y;
             const w = clockDialog.width, h = clockDialog.height;
@@ -131,28 +141,44 @@ MouseArea {
         visible: false
         hideOnWindowDeactivate: !main.popupCoordinator && !Plasmoid.configuration.pin
         property bool wmKeepOnDeactivate: Plasmoid.configuration.pin
-        function closeCoordinatedPopup() { visible = false; }
+        function closeCoordinatedPopup() {
+            applyNotificationSlide();
+            visible = false;
+        }
         function dismissFromUser() {
+            applyNotificationSlide();
             visible = false;
             if (main.popupCoordinator)
                 main.popupCoordinator.restoreShellPopupFocus();
         }
         function dismissForExternalWindow() {
+            applyNotificationSlide();
             visible = false;
             if (main.popupCoordinator && typeof main.popupCoordinator.dismissAllPopups === "function")
                 main.popupCoordinator.dismissAllPopups();
         }
         function applyNotificationSlide() {
             const provider = main.plasmoidItem.splitBlurProvider;
-            if (provider && typeof provider.setNotificationPopupSlide === "function")
-                provider.setNotificationPopupSlide(clockPopupContent);
+            if (!provider || typeof provider.setNotificationPopupSlide !== "function")
+                return;
+            const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+            const mirrored = Qt.application.layoutDirection === Qt.RightToLeft;
+            const offset = PopupGeometry.notificationSlideOffset(
+                edge, main.effectiveScreenGeometry, main.panelGeometry, mirrored);
+            provider.setNotificationPopupSlide(clockPopupContent, offset, mirrored);
         }
         onVisibleChanged: {
             if (visible) {
                 applyNotificationSlide();
+                if (clockPopupContent) clockPopupContent.scheduleSplitBlur(true);
                 clockGeometryProbe.restart();
-            } else clockGeometryProbe.stop();
-            if (clockPopupContent) clockPopupContent.scheduleSplitBlur();
+            } else {
+                clockGeometryProbe.stop();
+                if (clockPopupContent) clockPopupContent.scheduleSplitBlur(false);
+            }
         }
         onWidthChanged: if (visible) {
             applyNotificationSlide();
@@ -177,6 +203,8 @@ MouseArea {
             if (main.popupCoordinator)
                 main.popupCoordinator.prepareShellPopup("clock", clockDialog);
             applyNotificationSlide();
+            if (clockPopupContent)
+                clockPopupContent.applySplitBlur(true);
             visible = true;
             requestActivate();
         }
@@ -204,6 +232,8 @@ MouseArea {
     readonly property int leadingInset: 5
     readonly property int trailingInset: showBell ? 2 : Kirigami.Units.smallSpacing
     readonly property int bellCellWidth: 28
+    // SegoeIcons bell/snooze glyphs fill 0.875-0.938em of their 2048 viewBox;
+    // a 16 DIP slot (24px cell -> 21-22px ink at 150%) matches Wi-Fi/Volume/Battery/IME.
     readonly property int bellIconSize: Math.max(1, Math.min(16, Math.floor(panelHeight)))
     implicitWidth: panelContent.implicitWidth + leadingInset + trailingInset
     implicitHeight: panelWindow && panelWindow.height > 0 ? Math.min(panelWindow.height, 48) : 40
@@ -316,12 +346,22 @@ MouseArea {
     }
 
     Rectangle {
+        readonly property bool darkPanel: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+            === Kirigami.ColorUtils.Light
+        readonly property bool clockActive: Boolean(main.plasmoidItem.flyoutOpen)
+        readonly property bool clockHovered: main.containsMouse || main.activeFocus || notificationButton.hovered
+        readonly property bool clockPressed: main.containsPress || notificationButton.pressed
         anchors.fill: parent
-        anchors.margins: 2
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        anchors.topMargin: Math.max(2, Math.round((parent.height - Math.min(parent.height, 40)) / 2))
+        anchors.bottomMargin: anchors.topMargin
         radius: ControlMetrics.controlCornerRadius
-        visible: main.containsMouse || main.activeFocus || main.plasmoidItem.flyoutOpen
-        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g,
-                       Kirigami.Theme.textColor.b, main.containsPress ? 0.12 : 0.06)
+        visible: clockHovered || clockPressed || clockActive
+        color: ControlMetrics.taskbarTileFill(darkPanel, clockActive, clockHovered, clockPressed, false)
+        border.width: visible ? 1 : 0
+        border.color: ControlMetrics.taskbarTileStroke(darkPanel, clockActive, clockHovered, clockPressed, false)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
 
     RowLayout {
@@ -424,6 +464,7 @@ MouseArea {
             icon.width: main.bellIconSize
             icon.height: main.bellIconSize
             padding: 0
+            background: Item {}
             contentItem: Item {
                 Kirigami.Icon {
                     anchors.centerIn: parent
@@ -432,17 +473,26 @@ MouseArea {
                     roundToIconSize: false
                     isMask: true
                     color: Kirigami.Theme.textColor
+                    opacity: notificationButton.pressed
+                        ? ControlMetrics.taskbarIconPressedOpacity(
+                            Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor) === Kirigami.ColorUtils.Light)
+                        : 1.0
                     fallback: ""
                     visible: String(source).length > 0
                     source: {
                         const name = main.panelNotificationIcon;
-                        const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
-                            "windows-modern/native-assets/icons/status/" + name + ".svg", StandardPaths.LocateFile);
-                        if (String(file).length > 0) return file;
-                        const fallback = StandardPaths.locate(StandardPaths.GenericDataLocation,
-                            "windows-modern/native-assets/icons/status/" + name.replace(/-symbolic$/, "") + ".svg",
-                            StandardPaths.LocateFile);
-                        return String(fallback);
+                        const plain = name.replace(/-symbolic$/, "");
+                        for (const cand of [name, plain]) {
+                            const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
+                                "windows-modern/native-assets/icons/status/" + cand + ".svg", StandardPaths.LocateFile);
+                            if (String(file).length > 0) return String(file);
+                        }
+                        for (const cand of [name, plain]) {
+                            const themeFile = StandardPaths.locate(StandardPaths.GenericDataLocation,
+                                "icons/windows-modern/status/" + cand + ".svg", StandardPaths.LocateFile);
+                            if (String(themeFile).length > 0) return String(themeFile);
+                        }
+                        return name;
                     }
                 }
             }

@@ -383,7 +383,7 @@ ColumnLayout {
                     included: Plasmoid.castAvailable
                     checkable: false
                     label: i18n("Cast")
-                    iconSource: "video-display"
+                    iconSource: "wm-cast-symbolic"
                     tooltipText: i18n("Connect to wireless display")
                     onClicked: Plasmoid.openCast()
                 }

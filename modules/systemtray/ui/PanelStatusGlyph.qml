@@ -12,9 +12,14 @@ Item {
     // For related states with the same canvas (e.g. volume waves), use
     // the full-state bounds to avoid changing size as the value changes.
     property var referenceSource: source
-    readonly property rect bounds: typeof Plasmoid.panelGlyphBounds === "function"
+    // Genuine Segoe Fluent Icons imports already sit inside Microsoft's
+    // 2048x2048 em-box; normalize only padded legacy fallback SVGs.
+    readonly property bool isNativeAsset: String(source || "").indexOf("windows-modern/native-assets/") !== -1
+    readonly property rect bounds: !isNativeAsset && typeof Plasmoid.panelGlyphBounds === "function"
         ? Plasmoid.panelGlyphBounds(String(referenceSource || "")) : Qt.rect(0, 0, 1, 1)
-    readonly property var placement: TrayMetrics.opticalPlacement(bounds, width, height)
+    readonly property var placement: isNativeAsset
+        ? ({x: 0, y: 0, width: width, height: height, factor: 1})
+        : TrayMetrics.opticalPlacement(bounds, width, height)
 
     Kirigami.Icon {
         x: glyph.placement.x
