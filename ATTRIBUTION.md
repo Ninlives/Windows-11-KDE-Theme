@@ -1,7 +1,8 @@
 # Attribution & Licenses
 
-**Windows 11 Theme for KDE Plasma** (`Windows-11-KDE-Theme`) is a derivative
-work maintained by **Yohaku** and released under the GNU General Public
+**Windows 11 Theme for KDE Plasma** (`Windows-11-KDE-Theme`) is an independent
+project maintained by **Yohaku**, incorporating upstream code and artwork under
+their respective licenses, and released under the GNU General Public
 License v3.0 (GPL-3.0). This file lists the upstream projects that were
 used to create it and the licenses that apply to them.
 
@@ -51,7 +52,8 @@ superior match for Windows 11 style.
 | **Fluent** | vinceliuice | <https://github.com/vinceliuice/Fluent-icon-theme> | GPL-3.0 | Quality overrides (weather, dialog, security, applications, media controls) |
 | **Win11** | yeyushengfan258 | <https://github.com/yeyushengfan258/Win11-icon-theme> | GPL-3.0 | Gap-filling (network, cellular, emotes, animations, MIME types, devices) |
 | **We10X** | yeyushengfan258 | <https://github.com/yeyushengfan258/We10X-icon-theme> | GPL-3.0 | Small gap-fills (security-high, folder-visiting, mail icons) |
-| **Fluentwin** | — | <https://store.kde.org/p/1395671> | No explicit license listed on the store page; the author's other projects are GPL-3.0 | Tiny fills (preferences-desktop-personal, cs-cat-admin, cs-cat-prefs) |
+
+The three historical Fluentwin category icons (`preferences-desktop-personal`, `cs-cat-admin`, `cs-cat-prefs`) had no confirmed license. They have been replaced in the current tree by aliases of existing fallback theme artwork. The historical source ([Fluentwin](https://store.kde.org/p/1395671)) is recorded for provenance; these original files are not included in new release archives.
 
 The following packs were considered during curation but **not selected**
 for the final output:
@@ -109,3 +111,13 @@ SOFTWARE.
 ### Windows Terminal application artwork
 
 The generic terminal and Konsole application aliases use the original `res/terminal/Terminal.svg` from Microsoft's open-source Windows Terminal project, revision `43c7ec76a2eb64dac184358fbad25040c9f4a24f` (https://github.com/microsoft/terminal/blob/43c7ec76a2eb64dac184358fbad25040c9f4a24f/res/terminal/Terminal.svg). MIT license; copyright Microsoft Corporation. The complete MIT license notice above also applies to this artwork. The theme remains a KDE theme and does not provide Microsoft's Windows Terminal executable.
+
+
+### Microsoft Store artwork and trademarks
+
+The two SVGs in `bundled-store-artwork/` are attributed to Microsoft and obtained from Wikimedia Commons, which identifies the specific September 15, 2025 revisions as public domain under its PD-textlogo assessment:
+
+- [Microsoft Store logo dark.svg](https://commons.wikimedia.org/wiki/File:Microsoft_Store_logo_dark.svg) (18:19 UTC).
+- [Microsoft Store logo light.svg](https://commons.wikimedia.org/wiki/File:Microsoft_Store_logo_light.svg) (18:21 UTC).
+
+The exact versions and hashes are recorded in the adjacent manifest. The Commons assessment is not a Microsoft license or an assurance about all jurisdictions. These product marks are separate from the GPL-covered code and may be subject to trademark restrictions. The theme is an independent community project, not affiliated with or endorsed by Microsoft or KDE. Original Windows binaries, fonts and sound files are not included in public release archives; the optional import is local.

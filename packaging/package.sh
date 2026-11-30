@@ -9,7 +9,7 @@
 #    ./scripts/package.sh --integration # integration bundle with local CI plugins
 #    ./scripts/package.sh --owner       # private test bundle, source builds + native resources
 #
-#  Output: dist/WindowsModern-<component>-<version>.zip  (KDE Store items)
+#  Output: dist/Windows-11-KDE-Theme-<component>-<version>.zip  (KDE Store items)
 #          dist/Windows-11-KDE-Theme-<version>.zip       (full GitHub bundle)
 #          dist/.manifest  — exact list of artifacts built by this run;
 #                            scripts/release.sh uploads only these.
@@ -61,8 +61,7 @@ COMPONENTS=(
     "applet-taskview|$SRC_DIR/plasma/applets/org.kde.windowsmodern.taskview|metadata.json|Plasma 6 Applets"
     "windowswitcher|$SRC_DIR/plasma/windowswitcher/org.kde.windowsmodern.alttab|metadata.json|KWin Switching Layouts"
     "layout-panel|$SRC_DIR/plasma/layout-templates/org.kde.windowsmodern.panel|metadata.json|Plasma 6 Layout Templates"
-    "lookfeel-dark|$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dark|metadata.json|Global Themes (Plasma 6)"
-    "lookfeel-light|$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dark|metadata.json|Global Themes (Plasma 6)"
+    "lookfeel|$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dark|metadata.json|Global Themes (Plasma 6)"
 )
 
 list_components() {
@@ -95,7 +94,7 @@ build_one() {
     fi
     [[ -z "$version" ]] && version="1.0.0"
 
-    local outname="WindowsModern-${name}-${version}.zip"
+    local outname="Windows-11-KDE-Theme-${name}-${version}.zip"
     local outpath="$DIST_DIR/$outname"
 
     rm -f "$outpath"
@@ -114,16 +113,15 @@ build_one() {
             return 1
         fi
         rm -rf "$icon_stage"
-    elif [[ "$name" == desktoptheme-* || "$name" == lookfeel-* || "$name" == aurorae-* ]]; then
-        # Legacy Store product IDs remain stable, but the shared source is
-        # materialized before archiving. Both renderer modes use one source.
+    elif [[ "$name" == desktoptheme-* || "$name" == lookfeel || "$name" == aurorae-* ]]; then
+        # Materialize the shared source before archiving. The global theme
+        # is unified; renderer components retain both mode variants.
         local appearance_stage package_dir
         appearance_stage="$(mktemp -d)"
         package_dir="$(basename "$dir")"
         case "$name" in
             aurorae-light) package_dir="windows-modern-light-aurorae" ;;
             desktoptheme-light) package_dir="Windows-modern-light" ;;
-            lookfeel-light) package_dir="org.kde.windowsmodern.light" ;;
         esac
         if ! (set -e
             python3 "$SCRIPT_DIR/theme/appearance-packages.py" "$appearance_stage" --component "$name" &&

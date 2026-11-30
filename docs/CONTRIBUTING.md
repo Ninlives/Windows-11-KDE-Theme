@@ -6,7 +6,7 @@ and contributor conventions. For installation and packaging, see
 
 ## Scope and acceptance
 
-Windows Modern targets the selected Windows 11 reference build, including
+Windows 11 Theme for KDE Plasma targets the selected Windows 11 reference build, including
 layout, typography, iconography, materials, animation and interaction.
 Keep KDE and KWin as the platform. Use their native services, real device
 states, existing accessibility mechanisms and actual system actions.
@@ -95,7 +95,8 @@ plugin, window scripts, Alt+Tab, panel layouts, lockscreen and greeter
 payloads and the Plasma desktoptheme atlas. Existing developer entry
 points, tests and preview artwork remain tracked. Frame and switch
 generators target the editable atlas by default. The Store dependency
-editor writes to platform/plasma/globaltheme and platform/plasma/appearance,
+editor writes to platform/plasma/globaltheme and platform/plasma/appearance
+only after this project's own Store account and product IDs are configured,
 and the login-manager updater reads canonical patches. Existing installers,
 QML parsing, icon coverage, native build and QML test entry points
 prepare their native inputs. Direct low-level CMake/Nix commands,
@@ -138,10 +139,9 @@ silently edit or overwrite its canonical source.
 
 ## Branch and merge flow
 
-- Keep `main` unchanged as the stable branch and `testing` as the modular
-  redevelopment and user-acceptance branch. The maintainer intends to
-  create a separate repository only after all tasks and manual acceptance
-  are complete. Do not create that repository, merge or publish prematurely.
+- Keep `main` as the stable branch and `testing` as the development and
+  user-acceptance branch of this independent repository. Only the maintainer
+  or an explicitly authorized operator promotes an accepted version to `main`.
 - Push development changes to `testing`. Ordinary branch pushes and
   pull-request events do not start CI. An explicit change to
   `.github/static-check.request` on `testing` requests the separate static

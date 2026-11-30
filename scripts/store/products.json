@@ -1,10 +1,10 @@
 {
-  "_comment": "KDE Store products. id is filled in by store-publish.py create. category: the store category id that Discover's knsrc queries. description: descriptions/<file> with {VARIANT}/{OTHER} filled in. images: logo first, then gallery, from the capture directory. The wallpaper is not published: its photos are under the Pexels License, which forbids redistribution on wallpaper platforms.",
+  "_comment": "Independent project KDE Store configuration. Set _owner to the verified account and populate only this project's own product IDs. Publication is disabled until the account is configured.",
   "color-schemes": {
-    "id": 2381661,
-    "title": "Windows Modern Color Schemes",
+    "id": null,
+    "title": "Windows 11 Color Schemes",
     "category": 112,
-    "zip": "WindowsModern-color-schemes-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-color-schemes-{v}.zip",
     "description": "color-schemes.md",
     "license": 349,
     "original": 2,
@@ -16,10 +16,10 @@
     ]
   },
   "icons": {
-    "id": 2381662,
-    "title": "Windows Modern Icons",
+    "id": null,
+    "title": "Windows 11 Icons",
     "category": 132,
-    "zip": "WindowsModern-icons-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-icons-{v}.zip",
     "description": "icons.md",
     "license": 349,
     "original": 2,
@@ -30,10 +30,10 @@
     ]
   },
   "aurorae-dark": {
-    "id": 2381664,
-    "title": "Windows Modern Window Decoration Dark",
+    "id": null,
+    "title": "Windows 11 Window Decoration Dark",
     "category": 114,
-    "zip": "WindowsModern-aurorae-dark-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-aurorae-dark-{v}.zip",
     "description": "aurorae.md",
     "variant": [
       "dark",
@@ -49,10 +49,10 @@
     ]
   },
   "aurorae-light": {
-    "id": 2381665,
-    "title": "Windows Modern Window Decoration Light",
+    "id": null,
+    "title": "Windows 11 Window Decoration Light",
     "category": 114,
-    "zip": "WindowsModern-aurorae-light-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-aurorae-light-{v}.zip",
     "description": "aurorae.md",
     "variant": [
       "light",
@@ -68,10 +68,10 @@
     ]
   },
   "desktoptheme-dark": {
-    "id": 2381667,
-    "title": "Windows Modern Plasma Style Dark",
+    "id": null,
+    "title": "Windows 11 Plasma Style Dark",
     "category": 104,
-    "zip": "WindowsModern-desktoptheme-dark-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-desktoptheme-dark-{v}.zip",
     "description": "desktoptheme.md",
     "variant": [
       "dark",
@@ -87,10 +87,10 @@
     ]
   },
   "desktoptheme-light": {
-    "id": 2381668,
-    "title": "Windows Modern Plasma Style Light",
+    "id": null,
+    "title": "Windows 11 Plasma Style Light",
     "category": 104,
-    "zip": "WindowsModern-desktoptheme-light-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-desktoptheme-light-{v}.zip",
     "description": "desktoptheme.md",
     "variant": [
       "light",
@@ -106,10 +106,10 @@
     ]
   },
   "digitalclock": {
-    "id": 2381670,
-    "title": "Windows Modern Clock",
+    "id": null,
+    "title": "Windows 11 Clock",
     "category": 708,
-    "zip": "WindowsModern-applet-digitalclock-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-applet-digitalclock-{v}.zip",
     "description": "digitalclock.md",
     "license": 349,
     "original": 1,
@@ -121,10 +121,10 @@
     ]
   },
   "showdesktop": {
-    "id": 2381674,
-    "title": "Windows Modern Show Desktop",
+    "id": null,
+    "title": "Windows 11 Show Desktop",
     "category": 706,
-    "zip": "WindowsModern-applet-showdesktop-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-applet-showdesktop-{v}.zip",
     "description": "showdesktop.md",
     "license": 349,
     "original": 1,
@@ -135,10 +135,10 @@
     ]
   },
   "windowswitcher": {
-    "id": 2381675,
-    "title": "Windows Modern Alt-Tab",
+    "id": null,
+    "title": "Windows 11 Alt-Tab",
     "category": 721,
-    "zip": "WindowsModern-windowswitcher-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-windowswitcher-{v}.zip",
     "description": "windowswitcher.md",
     "license": 349,
     "original": 1,
@@ -150,41 +150,29 @@
     ]
   },
   "startmenu": {
-    "id": 2365743,
-    "title": "Windows Modern Start Menu applet",
+    "id": null,
+    "title": "Windows 11 Start Menu applet",
     "category": 709,
-    "zip": "WindowsModern-applet-startmenu-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-applet-startmenu-{v}.zip",
     "description": "startmenu.md",
     "license": 349,
     "original": 2,
     "file_desc": "Start menu applet"
   },
-  "lookfeel-dark": {
-    "id": 2365741,
-    "title": "Windows Modern Global Theme Dark",
+  "_owner": null,
+  "lookfeel": {
+    "id": null,
+    "title": "Windows 11 Theme for KDE Plasma",
     "category": 722,
-    "zip": "WindowsModern-lookfeel-dark-{v}.zip",
+    "zip": "Windows-11-KDE-Theme-lookfeel-{v}.zip",
     "description": "lookfeel.md",
-    "variant": [
-      "dark",
-      "light"
-    ],
     "license": 349,
     "original": 2,
-    "file_desc": "Global theme"
-  },
-  "lookfeel-light": {
-    "id": 2365742,
-    "title": "Windows Modern Global Theme Light",
-    "category": 722,
-    "zip": "WindowsModern-lookfeel-light-{v}.zip",
-    "description": "lookfeel.md",
-    "variant": [
-      "light",
-      "dark"
-    ],
-    "license": 349,
-    "original": 2,
-    "file_desc": "Global theme"
+    "file_desc": "Unified global theme (Light and Dark)",
+    "images": [
+      "lookfeel-logo.png",
+      "lookfeel-1.jpg",
+      "lookfeel-2.jpg"
+    ]
   }
 }

@@ -7,10 +7,14 @@
 A complete, high-fidelity **Windows 11 26H2** desktop experience for **KDE Plasma 6**, integrating **Light** and **Dark** appearance modes into a single `Windows 11` Global Theme while preserving genuine KDE services, KWin Wayland compositing, and native system backends.
 
 - **Global Theme Name**: `Windows 11` (integrated Light & Dark modes)
-- **Target Platform**: KDE Plasma 6 (`6.2+` / `6.8+`, Wayland & X11) on GNU/Linux
+- **Target Platform**: KDE Plasma 6.8 on GNU/Linux (Wayland for the complete native desktop). Earlier Plasma 6 releases and X11 have component-specific limitations.
 - **Design Baseline**: Windows 11 26H2 (Build `26300.9974`)
-- **Supported Distributions**: Arch Linux, Fedora, Ubuntu / Kubuntu / Debian / KDE neon, openSUSE, NixOS, and other Plasma 6 distributions
+- **Installer Targets**: Arch Linux, Fedora, Ubuntu / Kubuntu / Debian / KDE neon, openSUSE, NixOS, and other compatible Plasma 6 distributions. Native plugins require matching Qt, KF6, Plasma and KWin packages.
 - **License**: GPL-3.0 (see [Credits & License](#credits--license))
+
+This is an independent community theme, not an official Microsoft or KDE product. Windows and Microsoft product marks remain the property of their respective owners.
+
+**Desktop acceptance:** the maintainer reported all 94 project acceptance items passing on the November 30, 2026 baseline. Other distributions use the same installer architecture, but are not claimed as independently desktop-tested; see [the quality ledger](docs/PROJECT_QUALITY_LEDGER.md).
 
 ---
 
@@ -42,21 +46,21 @@ A complete, high-fidelity **Windows 11 26H2** desktop experience for **KDE Plasm
   - Registers one unified **`Windows 11`** global theme supporting one-click **Light / Dark** switching without resetting panel pins or layouts.
   - Automatic wallpaper accent extraction (`uxtheme.dll` CIELAB / rational HSL + ICC forward CLUT transforms) and all 48 official Windows 11 color swatches.
 - **Multilingual & Optional Local 26H2 Asset Import**
-  - Ships clean open-source Fluent icons, `Bibata-Modern-Ice` cursors, and translations for 10 languages (`en`, `zh_CN`, `zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru`, `pt_BR`, `it`) out of the box.
-  - Optional local importer extracts `SegoeIcons.ttf`, `Sysbatt.ttf`, multi-DPI `Windows-Modern-26H2` cursors, `Segoe UI` / `Cascadia Mono`, and `48 kHz` Light/Dark system sound schemes from a user-supplied Windows 11 26H2 image (zero proprietary Microsoft files are ever stored in this repository).
+  - Ships clean open-source Fluent icons, `Bibata-Modern-Ice` cursors, and translations for 11 languages (`en`, `zh_CN`, `zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru`, `pt_BR`, `it`) out of the box.
+  - Optional local importer extracts `SegoeIcons.ttf`, `Sysbatt.ttf`, multi-DPI `Windows-Modern-26H2` cursors, `Segoe UI` / `Cascadia Mono`, and `48 kHz` Light/Dark system sound schemes from a user-supplied Windows 11 26H2 image (original Windows binaries, fonts and sounds are imported locally, not bundled as a native resource payload).
 
 ---
 
 ## Requirements
 
-- **KDE Plasma `6.2+`** (`6.6+` / `6.8+` recommended; Wayland recommended for full per-surface rounded blur and KWin compositor materials)
+- **KDE Plasma `6.8`** for the full native desktop, with matching development headers. Older Plasma 6 releases may use the visual preview; native plugin compatibility varies by ABI. Wayland is required for the full compositor material behavior.
 - **Git**, **Python `3.10+`**, **CMake**, **Extra CMake Modules (`ECM`)**, a **C++20/23 compiler (`g++` / `clang++`)**, **Kvantum (`qt6`)**, and **Qt 6 / KF6 / Plasma 6 / KWin 6 development headers** (installed automatically by `./install.sh` on major distributions)
 
 ---
 
 ## Installation (GNU/Linux — Arch, Fedora, Ubuntu / Debian, openSUSE)
 
-Clone the repository with submodules and run the unified installer as your regular desktop user (**do not** run `./install.sh` itself with `sudo`; it will prompt via `sudo` only once if system build dependencies are missing):
+Clone the repository with submodules and run the unified installer as your regular desktop user (**do not** run `./install.sh` itself with `sudo`; the installer uses the desktop authorization prompt to install missing system dependencies):
 
 ```bash
 git clone --recurse-submodules https://github.com/YohakuSama/Windows-11-KDE-Theme.git
@@ -161,7 +165,7 @@ If your distribution uses a different package manager, install **Kvantum (Qt 6)*
 
 On NixOS, `./install.sh` automatically delegates to the dedicated, zero-`sudo`, reversible NixOS workflow (`install-nixos.sh`), or you can deploy declaratively via `flake.nix`.
 
-> **Why NixOS builds C++ plugins locally instead of shipping precompiled `.so` binaries**: KWin 6 (`KWin::OffscreenEffect`) and Plasma 6 (`libPlasmaQuick`) C++ plugins link against exact private ABI symbols and `/nix/store/<hash>` library paths that vary across `nixos-unstable`, `nixos-25.11`, and user overlays. Both `./install.sh` (`nix/test-runtime.nix`) and `flake.nix` compile the 4 lightweight C++ plugins cleanly inside an isolated Nix derivation matched 1:1 to your active system's `pkgs.kdePackages` and cache the output in `/nix/store` — requiring no manual compiler setup and guaranteeing zero ABI crashes.
+> **Why NixOS builds C++ plugins locally instead of shipping precompiled `.so` binaries**: KWin 6 (`KWin::OffscreenEffect`) and Plasma 6 (`libPlasmaQuick`) C++ plugins link against exact private ABI symbols and `/nix/store/<hash>` library paths that vary across `nixos-unstable`, `nixos-25.11`, and user overlays. Both `./install.sh` (`nix/test-runtime.nix`) and `flake.nix` compile the 4 lightweight C++ plugins cleanly inside an isolated Nix derivation matched 1:1 to your active system's `pkgs.kdePackages` and cache the output in `/nix/store` — requiring no manual compiler setup and avoiding reuse of binaries built for a different ABI.
 
 ### Option A: Reversible Interactive Installer (No `sudo`, No `/etc/nixos` Edits)
 
@@ -269,9 +273,20 @@ When the `shortcuts` component is installed (included in `Everything` / NixOS in
 
 ## Optional: Local Windows 11 26H2 Native Asset Import
 
-This repository works **100% out of the box** using open-source Fluent vector icons, `Bibata-Modern-Ice` cursors, and bundled fallback wallpapers. No proprietary Microsoft files are distributed in this repository.
+The default installer uses bundled compatibility icons, `Bibata-Modern-Ice` cursors and fallback wallpapers without a Windows image. Exact native glyphs, fonts, cursors and system sounds require local imports. The Store logo variants and their separate provenance are documented in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-If you own a licensed copy of **Windows 11 26H2 (Build 26300.9974)**, you can optionally place or symlink an extracted `Windows/` tree at `./26H2/` in the project root before running `./install.sh` (or run `./scripts/prepare-native-assets.sh --from-dir /path/to/26H2` followed by `./install.sh icons themes sounds fonts`):
+If you have authorized local access to **Windows 11 26H2 (Build 26300.9974)**, place or symlink its extracted resource directory at `./26H2/` (containing `Windows/`) before running the installer. To use another directory, run:
+
+```bash
+# Conventional distributions
+WM_26H2_SOURCE=/path/to/26H2 ./install.sh all
+# NixOS
+WM_26H2_SOURCE=/path/to/26H2 ./install.sh auto
+```
+
+On conventional distributions, individual components can be refreshed with separate commands, for example `./install.sh icons`, `./install.sh themes`, `./install.sh sounds` and, optionally, `WM_26H2_SOURCE=/path/to/26H2 ./install.sh fonts`. The NixOS installer handles the full import and refresh in one operation.
+
+Available local resources:
 
 - **Glyph & Battery Fonts**: `SegoeIcons.ttf` & `Sysbatt.ttf` → exact 26H2 dual-layer tray glyphs, CJK IME boxed indicators, and battery artwork
 - **Cursors**: `Windows/Cursors/*.cur/*.ani` → multi-DPI `Windows-Modern-26H2` XCursor theme
@@ -287,7 +302,7 @@ See [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md) and [docs/CURSORS.md](docs/CU
 
 - **Optional Konsole & Dolphin Chrome**: Stock Dolphin and Konsole layouts are preserved by default; opt-in isolated chrome customizations are documented in [docs/APP_WINDOW_CHROME.md](docs/APP_WINDOW_CHROME.md).
 - **Optional Boot Greeter & Plymouth Splash**: `nix/plymouth-theme.nix` / `scripts/theme/boot-frames.py` for early boot, and [plasma/look-and-feel/org.kde.windowsmodern.dark/BUILD.md](plasma/look-and-feel/org.kde.windowsmodern.dark/BUILD.md) for Plasma Login Manager (`./install.sh greeter`).
-- **Release & Store Archives**: Run `./scripts/package.sh` to build redistributable GitHub release bundles (`dist/Windows-11-KDE-Theme-<version>.zip`) and individual KDE Store archives. See [docs/RELEASE.md](docs/RELEASE.md).
+- **Release & Store Archives**: Run `./scripts/package.sh` to build redistributable GitHub release bundles (`dist/Windows-11-KDE-Theme-<version>.zip`) and individual component archives (the global theme is a single unified package). See [docs/RELEASE.md](docs/RELEASE.md).
 
 ---
 

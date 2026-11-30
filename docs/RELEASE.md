@@ -49,11 +49,14 @@ payload. Preserve source licenses and attribution.
 
 ## KDE Store
 
-The inherited `scripts/store/` automation and product IDs are upstream
-maintainer tooling, not this fork's verified publishing account. Do not
-run those publication commands against another maintainer's products.
-If this fork needs its own listing, first configure its own authenticated
-account, product IDs and source URLs and review all publication permissions.
+The independent project has no verified Store product IDs yet. The global
+metadata has no remote Store dependencies, and the publishing tools require
+an explicitly configured account in `scripts/store/products.json`. Do not
+use another maintainer's account or product IDs. When this project has its
+own listings, configure the verified account and IDs, review the dependencies
+and previews, and publish only with maintainer authorization. The public
+component archive exports one unified global theme.
 
 Review current live desktop captures before regenerating global theme
-previews. Local captures go to the ignored `docs/screenshots/` directory.
+previews. The five reviewed README screenshots are tracked in `docs/screenshots/`;
+other local captures remain ignored.

@@ -1,4 +1,4 @@
-# Upstream KDE code in Windows Modern
+# Upstream KDE code in Windows 11 Theme for KDE Plasma
 
 Some components started as copies of KDE Plasma code. This file records
 where each came from, what we changed, and how to bring in upstream
@@ -32,10 +32,10 @@ record the tag or commit in this table whenever a component is synced.
 ## What we changed
 
 - **System tray**: a C++ `Plasma::Containment` like upstream; the changes
-  are the Windows 10 style icon row and the Quick Settings flyout
-  (network, Bluetooth, volume, brightness). Upstream's `main.qml` is kept
-  byte for byte. 6.8 port: applets are owned through `std::unique_ptr`
-  (written so it also builds on 6.7).
+  include the Windows 11 status icon row and independent Quick Settings and
+  hidden-icon flyouts. The current `main.qml` is maintained in
+  `modules/systemtray/ui/`. 6.8 port: applets are owned through
+  `std::unique_ptr`; compatibility with earlier ABIs is component-specific.
 - **Taskbar**: Windows 11 window previews (our own floating tooltip
   window, `floatingtooltipdialog.cpp`, shown as a tooltip so it never takes
   keyboard focus), hover tiles, window-shaped preview cards, Win+1..9

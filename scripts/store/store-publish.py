@@ -17,6 +17,7 @@ Zips come from dist/ (scripts/package.sh); the version is the release's.
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -26,7 +27,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from bidi import PORT, Browser  # noqa: E402
 
-PROFILE = pathlib.Path.home() / ".local/share/windows-modern/store-firefox"
+PROFILE = pathlib.Path.home() / ".local/share/windows-11-kde-theme/store-firefox"
 STORE = "https://store.kde.org"
 REPO_URL = "https://github.com/YohakuSama/Windows-11-KDE-Theme"
 PRODUCTS_FILE = HERE / "products.json"
@@ -34,7 +35,15 @@ FILES_STEP = "#add-product-form-t-2"
 CHANGELOG_STEP = "#add-product-form-t-3"
 
 
+def store_owner():
+    owner = json.loads(PRODUCTS_FILE.read_text()).get("_owner")
+    if not isinstance(owner, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", owner):
+        raise SystemExit("Configure this project's verified KDE Store account in products.json first.")
+    return owner
+
+
 def load():
+    store_owner()
     data = json.loads(PRODUCTS_FILE.read_text())
     return {k: v for k, v in data.items() if not k.startswith("_")}, data
 
@@ -64,10 +73,11 @@ def js_str(s):
 
 # ── browser ────────────────────────────────────────────────────────────
 def launch(_args):
+    owner = store_owner()
     PROFILE.mkdir(parents=True, exist_ok=True)
     subprocess.Popen(["firefox", "--profile", str(PROFILE), "--no-remote", "--new-instance",
                       "--remote-debugging-port", str(PORT), "--width", "1400", "--height", "1000",
-                      f"{STORE}/u/Yohaku/products"],
+                      f"{STORE}/u/{owner}/products"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     print("Store Firefox started. Sign in there if the page asks you to.")
 
@@ -289,7 +299,7 @@ def create(args):
         if not b.wait_for("!location.pathname.includes('/product/add')", timeout=60):
             errs = b.js("[...document.querySelectorAll('.error, .has-error, label.error, .alert-danger')].map(e => e.innerText.trim()).filter(Boolean)")
             raise RuntimeError(f"{name}: the store did not accept the product: {errs}")
-        b.goto(f"{STORE}/u/Jeysef/products")
+        b.goto(f"{STORE}/u/{store_owner()}/products")
         time.sleep(3)
         pid = b.js(f"""(() => {{ const a = [...document.querySelectorAll('a[href*="/p/"]')].find(a => a.innerText.trim().startsWith({js_str(p['title'])}));
                        return a ? Number(a.href.match(/\\/p\\/(\\d+)/)[1]) : null; }})()""")

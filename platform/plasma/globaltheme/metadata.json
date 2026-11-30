@@ -46,16 +46,5 @@
     "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Windows 11;26H2;Light;Dark;Logout;Lock;Suspend;Shutdown;Hibernate;",
     "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
     "X-Plasma-MainScript": "defaults",
-    "X-Plasma-APIVersion": "2",
-    "X-KPackage-Dependencies": [
-        "kns://colorschemes.knsrc/api.kde-look.org/2381661",
-        "kns://plasma-themes.knsrc/api.kde-look.org/2381667",
-        "kns://aurorae.knsrc/api.kde-look.org/2381664",
-        "kns://icons.knsrc/api.kde-look.org/2381662",
-        "kns://xcursor.knsrc/api.kde-look.org/1197198",
-        "kns://plasmoids.knsrc/api.kde-look.org/2365743",
-        "kns://plasmoids.knsrc/api.kde-look.org/2381670",
-        "kns://plasmoids.knsrc/api.kde-look.org/2381674",
-        "kns://kwinswitcher.knsrc/api.kde-look.org/2381675"
-    ]
+    "X-Plasma-APIVersion": "2"
 }

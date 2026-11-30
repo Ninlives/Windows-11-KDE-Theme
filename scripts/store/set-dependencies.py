@@ -3,7 +3,7 @@
 
 Installing a global theme from the KDE Store (Discover, Get New Global
 Themes) then also installs these store items: its color scheme, Plasma
-style, window decoration, icons, cursors, the Start menu, clock
+style, window decoration, icons, the Start menu, clock
 and Show desktop widgets, and the Alt+Tab switcher. The C++ tray and
 taskbar cannot ship through the store; ./install.sh adds them.
 
@@ -17,9 +17,9 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STORE = "api.kde-look.org"
-WIN10OS_CURSORS = 1383064  # yeyushengfan258's Win10OS-cursors (GPL-3.0)
-
 products = json.loads((HERE / "products.json").read_text())
+if not products.get("_owner"):
+    raise SystemExit("Configure this project's own verified Store account and product IDs first.")
 
 
 def dep(knsrc, name):
@@ -34,7 +34,6 @@ def dependencies(variant):
             dep("plasma-themes.knsrc", f"desktoptheme-{variant}"),
             dep("aurorae.knsrc", f"aurorae-{variant}"),
             dep("icons.knsrc", "icons"),
-            f"kns://xcursor.knsrc/{STORE}/{WIN10OS_CURSORS}",
             dep("plasmoids.knsrc", "startmenu"),
             dep("plasmoids.knsrc", "digitalclock"),
             dep("plasmoids.knsrc", "showdesktop"),

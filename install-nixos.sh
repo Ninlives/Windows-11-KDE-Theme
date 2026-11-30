@@ -40,7 +40,7 @@ wm_msg() {
         zh_CN:no_sudo) echo "请使用 KDE 桌面用户运行，不要 sudo。" ;;
         zh_CN:only_nixos) echo "此脚本只用于 NixOS。" ;;
         zh_CN:need_session) echo "请在正在运行的 Plasma 桌面终端执行。" ;;
-        zh_CN:busy) echo "另一项 Windows Modern 测试操作正在执行。" ;;
+        zh_CN:busy) echo "另一项 Windows 11 测试操作正在执行。" ;;
         zh_CN:p_preflight) echo "正在检查桌面环境与生成组件源码..." ;;
         zh_CN:p_build) echo "正在构建并校验桌面插件运行时..." ;;
         zh_CN:p_assets) echo "正在准备 Windows 11 26H2 原版图标、光标与壁纸资源..." ;;
@@ -59,7 +59,7 @@ wm_msg() {
         zh_TW:no_sudo) echo "請以 KDE 桌面使用者身分執行，請勿使用 sudo。" ;;
         zh_TW:only_nixos) echo "此指令碼僅適用於 NixOS。" ;;
         zh_TW:need_session) echo "請在執行中的 Plasma 桌面終端機執行。" ;;
-        zh_TW:busy) echo "另一項 Windows Modern 操作正在執行中。" ;;
+        zh_TW:busy) echo "另一項 Windows 11 操作正在執行中。" ;;
         zh_TW:p_preflight) echo "正在檢查桌面環境並準備元件原始碼..." ;;
         zh_TW:p_build) echo "正在建置並驗證桌面外掛程式執行階段..." ;;
         zh_TW:p_assets) echo "正在準備 Windows 11 26H2 原版圖示、游標與桌布資源..." ;;
@@ -78,7 +78,7 @@ wm_msg() {
         ja:no_sudo) echo "sudo を使わず、デスクトップ ユーザーとして実行してください。" ;;
         ja:only_nixos) echo "このスクリプトは NixOS 専用です。" ;;
         ja:need_session) echo "実行中の Plasma デスクトップ セッションから実行してください。" ;;
-        ja:busy) echo "別の Windows Modern 操作が実行中です。" ;;
+        ja:busy) echo "別の Windows 11 操作が実行中です。" ;;
         ja:p_preflight) echo "環境を確認し、モジュール ソースを準備しています..." ;;
         ja:p_build) echo "デスクトップ プラグイン ランタイムをビルド・検証しています..." ;;
         ja:p_assets) echo "Windows 11 26H2 のアイコン・カーソル・壁紙を準備しています..." ;;
@@ -97,7 +97,7 @@ wm_msg() {
         ko:no_sudo) echo "sudo 없이 데스크톱 사용자로 실행하세요." ;;
         ko:only_nixos) echo "이 스크립트는 NixOS 전용입니다." ;;
         ko:need_session) echo "실행 중인 Plasma 데스크톱 터미널에서 실행하세요." ;;
-        ko:busy) echo "다른 Windows Modern 작업이 이미 실행 중입니다." ;;
+        ko:busy) echo "다른 Windows 11 작업이 이미 실행 중입니다." ;;
         ko:p_preflight) echo "데스크톱 환경을 확인하고 모듈 소스를 준비하는 중..." ;;
         ko:p_build) echo "플러그인 런타임을 빌드하고 검증하는 중..." ;;
         ko:p_assets) echo "Windows 11 26H2 아이콘, 커서 및 배경 화면을 준비하는 중..." ;;
@@ -142,7 +142,7 @@ wm_msg() {
                 no_sudo) echo "Run as your KDE desktop user without sudo." ;;
                 only_nixos) echo "This installer is only for NixOS." ;;
                 need_session) echo "Run inside an active Plasma desktop session." ;;
-                busy) echo "Another Windows Modern operation is already running." ;;
+                busy) echo "Another Windows 11 operation is already running." ;;
                 p_preflight) echo "Checking desktop environment and preparing module sources..." ;;
                 p_build) echo "Building and verifying desktop plugin runtime..." ;;
                 p_assets) echo "Preparing Windows 11 26H2 icons, cursors, and wallpapers..." ;;
@@ -245,7 +245,7 @@ if [ "$action" = transparency ]; then
             package="$(cat "$CONFIG/kdedefaults/package")"
         fi
         [ "$package" = org.kde.windowsmodern.dark ] || {
-            echo "Select the Windows Modern appearance first." >&2; exit 1;
+            echo "Select the Windows 11 appearance first." >&2; exit 1;
         }
         # Extend an older installation's original backup before the first
         # write to the newly managed marker. No build or layout reset.

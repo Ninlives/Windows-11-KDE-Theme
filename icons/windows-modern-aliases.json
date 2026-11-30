@@ -2,9 +2,9 @@
   "schema_version": 1,
   "theme": "windows-modern",
   "svg_count": 5020,
-  "canonical_count": 2206,
+  "canonical_count": 2203,
   "alias_group_count": 743,
-  "alias_path_count": 2814,
+  "alias_path_count": 2817,
   "groups": [
     {
       "canonical": "actions/SuggestionTM.svg",
@@ -5507,6 +5507,7 @@
         "apps/lookswitcher.svg",
         "apps/org.xfce.settings.appearance.svg",
         "apps/preferences-desktop-theme.svg",
+        "categories/preferences-desktop-personal.svg",
         "categories/preferences-desktop-theme-global.svg",
         "categories/preferences-desktop-theme.svg"
       ],
@@ -5837,7 +5838,8 @@
         "apps/org.xfce.settings.manager.svg",
         "apps/system-settings.svg",
         "apps/systemsettings.svg",
-        "apps/systemsettings5.svg"
+        "apps/systemsettings5.svg",
+        "categories/cs-cat-prefs.svg"
       ],
       "blob_sha1": "935118845e5047792eda6d55e4bf4030960be53b",
       "reason": "windows-resource-map"
@@ -6215,6 +6217,7 @@
     {
       "canonical": "categories/preferences-desktop.svg",
       "aliases": [
+        "categories/cs-cat-admin.svg",
         "categories/preferences-system.svg"
       ],
       "blob_sha1": "2c19ca0110755f38e05155cb07f557574d25ad78",

@@ -52,8 +52,8 @@ fi
 if prebuilt_available; then
     # This release has the C++ plugins prebuilt for this system: no compiler.
     info "Dependencies (Kvantum; prebuilt plugins, no build tools)..."
-    install_packages "${runtime_pkgs[@]}" || warn "Some dependencies are missing."
+    install_packages "${runtime_pkgs[@]}" || { err "Required runtime dependencies could not be installed."; exit 1; }
 else
     info "Dependencies (Kvantum and C++ plugin build headers)..."
-    install_packages "${runtime_pkgs[@]}" "${build_pkgs[@]}" || warn "Some dependencies are missing; the C++ plugins may not build."
+    install_packages "${runtime_pkgs[@]}" "${build_pkgs[@]}" || { err "Required runtime or build dependencies could not be installed."; exit 1; }
 fi

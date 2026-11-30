@@ -112,7 +112,8 @@ step "release destination verified"
 
 # ── 5. Tag (reuse if already created locally) ──────────────────────
 if git rev-parse "$TAG" >/dev/null 2>&1; then
-    warn "Tag ${TAG} already exists locally — reusing."
+    [[ "$(git rev-parse "${TAG}^{commit}")" == "$(git rev-parse HEAD)" ]] || { err "Existing tag ${TAG} points to a different commit."; exit 1; }
+    warn "Tag ${TAG} already exists locally at HEAD — reusing."
 else
     info "Creating tag ${TAG}..."
     git tag -a "$TAG" -m "Windows 11 Theme for KDE Plasma — release ${TAG}"
@@ -160,7 +161,7 @@ if gh release view "$TAG" --repo "$REPO_SLUG" >/dev/null 2>&1; then
 else
     gh release create "$TAG" \
         --repo "$REPO_SLUG" \
-        --title "Windows Modern ${TAG}" \
+        --title "Windows 11 Theme for KDE Plasma ${TAG}" \
         --notes "$NOTES"
 fi
 

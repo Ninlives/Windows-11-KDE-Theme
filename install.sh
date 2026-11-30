@@ -38,7 +38,7 @@ install_component() {
         # Install the applet-domain catalogs before any applet reloads.
         if [ "$name" != deps ] && [ "$WM_TRANSLATIONS_INSTALLED" -eq 0 ]; then
             if ! python3 -I "$SRC_DIR/scripts/install-translations.py"; then
-                err "Windows Modern translations could not be installed."
+                err "Windows 11 translations could not be installed."
                 FAILED_COMPONENTS+=(translations)
                 return 1
             fi
@@ -79,6 +79,12 @@ install_everything() {
 
     # ── Phase A: atomic pieces ──
     install_component deps
+    if [ "${#FAILED_COMPONENTS[@]}" -ne 0 ]; then
+        unset WM_BATCH
+        err "Required dependencies could not be installed; desktop settings have not been applied."
+        wm_end_progress 0
+        return 1
+    fi
     wm_progress 22 "$(wm_msg themes)"
     info "[1/3] Installing themes, icons, and applets..."
     install_component themes
@@ -318,7 +324,7 @@ case "${1:-menu}" in
         echo "    themes         Aurorae, colors, Kvantum, Plasma themes, wallpapers"
         echo "    wallpaper      Restore the imported original Windows 11 Bloom to all desktops"
         echo "    wallpaper --allow-fallback   Explicitly select the public substitute"
-        echo "    translations   Install the Simplified Chinese applet catalogs"
+        echo "    translations   Install the multilingual applet catalogs"
         echo "    icons          Windows 11 icon pack"
         echo "    lookfeel       Windows 11 global theme (Light / Dark)"
         echo "    layout         Panel layout template"

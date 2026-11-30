@@ -32,8 +32,9 @@ Read docs/PROJECT_QUALITY_LEDGER.md before starting any development task. Follow
 
 ### 1.5 Environment Protection
 
-- Perform local builds, tests, runtime verification, and log analysis
-  as needed.
+- Perform code development, static analysis and log review only.
+- Do not run builds, automated tests, live desktop verification or CI without
+  explicit maintainer approval.
 - On NixOS, prefer temporary Nix environments for additional tools.
 - Do not perform the following actions without explicit approval:
   - Use sudo.
@@ -56,8 +57,7 @@ Read docs/PROJECT_QUALITY_LEDGER.md before starting any development task. Follow
 
 ### 1.7 Acceptance and Accountability
 
-- The AI is responsible for implementation and local technical
-  verification.
+- The AI is responsible for implementation and static verification.
 - The user retains final functional, visual, and interaction acceptance.
 - Never fabricate results, conceal unresolved issues, or claim
   unverified work is complete.
@@ -100,8 +100,8 @@ Follow the sequence below for every development task.
   - Syntax and logic.
   - Dependencies and resource references.
   - Potential regressions.
-- Perform appropriate local builds, tests, and runtime checks.
-- Correct in-scope failures and repeat verification.
+- Perform appropriate static checks and report any unavailable tools.
+- Correct in-scope findings and repeat static verification.
 
 ### Step 6. Deliver
 
