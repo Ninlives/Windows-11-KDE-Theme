@@ -1019,6 +1019,26 @@ else
             kwriteconfig6 --file kdeglobals --group General --key TerminalService --delete ;;
     esac
 fi
+"$PYTHON" -I - "$DATA/plasma/look-and-feel/org.kde.windowsmodern.dark" "${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails" <<'PY' || true
+import hashlib
+import sys
+from pathlib import Path
+
+pkg = Path(sys.argv[1])
+thumbs = Path(sys.argv[2])
+if thumbs.is_dir():
+    targets = set()
+    for base in {pkg / "contents/previews", (pkg / "contents/previews").resolve()}:
+        for name in ("preview.png", "fullscreenpreview.jpg", "splash.png"):
+            targets.add(hashlib.md5((base / name).as_uri().encode("utf-8")).hexdigest() + ".png")
+    for sub in ("normal", "large", "x-large", "xx-large", "fail"):
+        folder = thumbs / sub
+        if folder.is_dir():
+            for entry in targets:
+                candidate = folder / entry
+                if candidate.is_file():
+                    candidate.unlink(missing_ok=True)
+PY
 kbuildsycoca6 --noincremental >/dev/null
 # The shell popup supplies its bottom/top/side edge slide hint. Preserve
 # explicit user animation settings, including reduced-motion preferences.

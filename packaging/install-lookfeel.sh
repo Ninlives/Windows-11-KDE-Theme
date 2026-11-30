@@ -27,12 +27,17 @@ if [ "$UID" -ne 0 ]; then
     bash "$SRC_DIR/scripts/theme/switch-mode.sh" --migrate
 fi
 rm -rf "$LOOKFEEL_DIR/org.kde.windowsmodern.light"
+refresh_lookfeel_preview_cache "$LOOKFEEL_DIR/org.kde.windowsmodern.dark"
 # Keep the shipped sign-in portrait. The imageres account-control icon
 # is not the current Windows sign-in screen's default account picture.
 
 # The shared global theme names the modern multi-size cursor: make sure it exists, or
 # applying a theme would leave the cursor on a fallback.
 install_cursor_theme
+
+if ! is_batch && [ "$UID" -ne 0 ] && command -v kbuildsycoca6 &>/dev/null; then
+    kbuildsycoca6 2>/dev/null || true
+fi
 
 info "Global themes installed."
 

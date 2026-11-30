@@ -58,5 +58,5 @@ and previews, and publish only with maintainer authorization. The public
 component archive exports one unified global theme.
 
 Review current live desktop captures before regenerating global theme
-previews. The five reviewed README screenshots are tracked in `docs/screenshots/`;
-other local captures remain ignored.
+previews. The ten reviewed Light and Dark README screenshots are tracked in
+`docs/screenshots/`; other local captures remain ignored.

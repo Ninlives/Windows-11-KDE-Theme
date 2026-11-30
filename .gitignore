@@ -36,10 +36,15 @@ __pycache__/
 # Local screenshots and generated coverage reports (never theme payload)
 /docs/screenshots/*
 !/docs/screenshots/desktop.png
+!/docs/screenshots/desktop-light.png
 !/docs/screenshots/start-menu.png
+!/docs/screenshots/start-menu-light.png
 !/docs/screenshots/search.png
+!/docs/screenshots/search-light.png
 !/docs/screenshots/quick-settings.png
+!/docs/screenshots/quick-settings-light.png
 !/docs/screenshots/notifications-calendar.png
+!/docs/screenshots/notifications-calendar-light.png
 /icon-coverage-source.json
 /icon-coverage-installed.json
 /windows-resource-catalog.json

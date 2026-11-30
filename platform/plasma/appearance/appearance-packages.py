@@ -9,6 +9,7 @@ Installed KPackages and Store archives receive real files, never source symlinks
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -581,6 +582,10 @@ def lookfeel(root, destination, mode):
                             dst = selectors / theme_name / variant / role
                             dst.parent.mkdir(parents=True, exist_ok=True)
                             shutil.copy2(tmp_dt_path / theme_name / variant / role, dst)
+    for fresh_path in (target / "metadata.json", target / "metadata.desktop",
+                       *(target / "contents/previews").glob("*")):
+        if fresh_path.is_file():
+            os.utime(fresh_path, None)
     return target
 
 

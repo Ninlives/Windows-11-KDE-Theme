@@ -175,10 +175,10 @@ The standard owner bundle retains the import code, not this new local
 artwork, until verified resources are available in the private runtime
 library. The importer and rendering alone do not establish original binary
 provenance. The later owner audit in
-[NATIVE_COVERAGE.md](https://github.com/YohakuSama/KDE-Windows-Modern/blob/testing/docs/NATIVE_COVERAGE.md#owner-audit-26h2-build-263009974-and-plasma-683)
+[NATIVE_COVERAGE.md](NATIVE_COVERAGE.md#owner-audit-26h2-build-263009974-and-plasma-683)
 records the 26300.9974 local extraction and 45 generated outputs;
 installation and actual rendering remain separate checks. See the
-[project quality ledger](https://github.com/YohakuSama/KDE-Windows-Modern/blob/testing/docs/PROJECT_QUALITY_LEDGER.md#block-02) for current
+[project quality ledger](PROJECT_QUALITY_LEDGER.md#block-02) for current
 coverage tasks.
 
 ## Current coverage boundaries

@@ -423,6 +423,38 @@ install_cursor_theme() {
     install_native_cursor_theme
 }
 
+refresh_lookfeel_preview_cache() {
+    local pkg_dir="${1:-$LOOKFEEL_DIR/org.kde.windowsmodern.dark}"
+    [ -d "$pkg_dir" ] || return 0
+    local f
+    for f in "$pkg_dir/metadata.json" "$pkg_dir/metadata.desktop" "$pkg_dir/contents/previews"/*; do
+        [ -f "$f" ] && touch -c "$f" 2>/dev/null || true
+    done
+    [ "$UID" -ne 0 ] || return 0
+    local cache_root="${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails"
+    if [ -d "$cache_root" ] && command -v python3 &>/dev/null; then
+        python3 -I - "$pkg_dir" "$cache_root" <<'PY' || true
+import hashlib
+import sys
+from pathlib import Path
+
+pkg = Path(sys.argv[1])
+thumbs = Path(sys.argv[2])
+targets = set()
+for base in {pkg / "contents/previews", (pkg / "contents/previews").resolve()}:
+    for name in ("preview.png", "fullscreenpreview.jpg", "splash.png"):
+        targets.add(hashlib.md5((base / name).as_uri().encode("utf-8")).hexdigest() + ".png")
+for sub in ("normal", "large", "x-large", "xx-large", "fail"):
+    folder = thumbs / sub
+    if folder.is_dir():
+        for entry in targets:
+            candidate = folder / entry
+            if candidate.is_file():
+                candidate.unlink(missing_ok=True)
+PY
+    fi
+}
+
 # ── Prebuilt C++ plugins ───────────────────────────────────────────
 # Releases carry the System Tray and Icon Tasks plugins built per distro,
 # Plasma and Qt version (scripts/package-plugins.sh, CI). A plugin only
