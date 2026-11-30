@@ -19,6 +19,20 @@
 }
 
 /* Window control buttons base sizing and reset */
+#TabsToolbar .titlebar-buttonbox-container,
+#nav-bar .titlebar-buttonbox-container {
+  align-items: flex-start !important;
+  margin: 0 !important;
+}
+
+#navigator-toolbox {
+  border-top: none !important;
+}
+
+#nav-bar {
+  box-shadow: none !important;
+}
+
 .titlebar-button {
   appearance: none !important;
   background-color: transparent !important;

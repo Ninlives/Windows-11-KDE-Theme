@@ -358,9 +358,12 @@ public:
         if (element == PE_FrameMenu)
             return;
         if (element == PE_PanelMenu) {
-            const QRectF bounds = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
-            QPainterPath path;
-            path.addRoundedRect(bounds, 8.0, 8.0);
+            const QRectF outerRect(option->rect);
+            const QRectF strokeBounds = outerRect.adjusted(0.5, 0.5, -0.5, -0.5);
+            QPainterPath fillPath;
+            fillPath.addRoundedRect(outerRect, 8.0, 8.0);
+            QPainterPath strokePath;
+            strokePath.addRoundedRect(strokeBounds, 7.5, 7.5);
 
             const QColor surface = m_translucent
                 ? (m_dark ? QColor(0x28, 0x28, 0x28, 194) : QColor(0xF9, 0xF9, 0xF9, 210))
@@ -378,10 +381,10 @@ public:
             painter->fillRect(option->rect.adjusted(-2, -2, 2, 2), Qt::transparent);
             painter->setRenderHint(QPainter::Antialiasing, true);
             painter->setCompositionMode(QPainter::CompositionMode_SourceOver);
-            painter->fillPath(path, surface);
+            painter->fillPath(fillPath, surface);
             painter->setPen(QPen(border, 1.0));
             painter->setBrush(Qt::NoBrush);
-            painter->drawPath(path);
+            painter->drawPath(strokePath);
             painter->restore();
             return;
         }

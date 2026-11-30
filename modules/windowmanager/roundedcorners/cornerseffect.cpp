@@ -704,6 +704,8 @@ void WindowsModernCornersEffect::reconfigure(ReconfigureFlags flags)
     }
     if (KWin::effects) {
         for (KWin::EffectWindow *w : KWin::effects->stackingOrder()) {
+            syncWindowState(w, false);
+            syncPopupState(w);
             applyPopupForceBlurRole(w);
         }
     }
@@ -1249,6 +1251,110 @@ bool WindowsModernCornersEffect::shouldManageWindow(const KWin::EffectWindow *w)
     return true;
 }
 
+bool WindowsModernCornersEffect::hasClientSideBufferMargin(const KWin::EffectWindow *w) const
+{
+    if (!w) {
+        return false;
+    }
+    const KWin::RectF fg = w->frameGeometry();
+    const KWin::RectF bg = w->bufferGeometry();
+    if (fg.isEmpty() || bg.isEmpty()) {
+        return false;
+    }
+    // Wayland CSD popups (e.g. GTK3/GTK4/Libadwaita popovers via xdg_surface.set_window_geometry)
+    // expand bufferGeometry beyond frameGeometry to carry their own client-side drop shadows.
+    return (fg.left() - bg.left()) > 1.5
+        || (bg.right() - fg.right()) > 1.5
+        || (fg.top() - bg.top()) > 1.5
+        || (bg.bottom() - fg.bottom()) > 1.5;
+}
+
+bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *w) const
+{
+    if (!w) {
+        return false;
+    }
+
+    auto matchesSelfDrawnPopupFamily = [](const QString &ident) -> bool {
+        if (ident.isEmpty()) {
+            return false;
+        }
+        static constexpr std::array<QLatin1StringView, 22> kFamilies = {
+            QLatin1StringView("firefox"),
+            QLatin1StringView("librewolf"),
+            QLatin1StringView("waterfox"),
+            QLatin1StringView("floorp"),
+            QLatin1StringView("zen"),
+            QLatin1StringView("palemoon"),
+            QLatin1StringView("thunderbird"),
+            QLatin1StringView("navigator"),
+            QLatin1StringView("chromium"),
+            QLatin1StringView("chrome"),
+            QLatin1StringView("brave"),
+            QLatin1StringView("vivaldi"),
+            QLatin1StringView("microsoft-edge"),
+            QLatin1StringView("opera"),
+            QLatin1StringView("electron"),
+            QLatin1StringView("vesktop"),
+            QLatin1StringView("discord"),
+            QLatin1StringView("slack"),
+            QLatin1StringView("spotify"),
+            QLatin1StringView("codium"),
+            QLatin1StringView("antigravity"),
+            QLatin1StringView("cursor"),
+        };
+        for (const QLatin1StringView token : kFamilies) {
+            if (ident.contains(token)) {
+                return true;
+            }
+        }
+        return ident == QLatin1StringView("code")
+            || ident.startsWith(QLatin1StringView("code "))
+            || ident.endsWith(QLatin1StringView(" code"))
+            || ident.contains(QLatin1StringView(".code"));
+    };
+
+    const QString cls = w->windowClass().toLower();
+    if (matchesSelfDrawnPopupFamily(cls)) {
+        return true;
+    }
+    if (const KWin::Window *kw = w->window()) {
+        if (matchesSelfDrawnPopupFamily(kw->resourceClass().toLower())
+            || matchesSelfDrawnPopupFamily(kw->resourceName().toLower())
+            || matchesSelfDrawnPopupFamily(kw->desktopFileName().toLower())) {
+            return true;
+        }
+    }
+
+    // Native Wayland CSD clients (such as GTK4/Libadwaita or custom CSD apps whose parent window
+    // has no server-side KWin decoration and whose popup requests no org_kde_kwin_blur region)
+    // render their own rounded popover card and client-side shadow margin inside the buffer.
+    if (!w->isX11Client()) {
+        const KWin::SurfaceInterface *surf = w->surface();
+        const bool hasBlur = surf && !surf->blurRegion().isEmpty();
+        if (!hasBlur) {
+            if (const KWin::EffectWindow *parent = const_cast<KWin::EffectWindow *>(w)->transientFor()) {
+                const QString parentCls = parent->windowClass().toLower();
+                const bool isKdeShell = cls.contains(u"plasmashell"_s)
+                    || cls.contains(u"krunner"_s)
+                    || cls.contains(u"kded"_s)
+                    || cls.contains(u"polkit"_s)
+                    || cls.contains(u"org.kde."_s)
+                    || parentCls.contains(u"plasmashell"_s)
+                    || parentCls.contains(u"org.kde."_s)
+                    || parent->isDock()
+                    || parent->isDesktop()
+                    || parent->isAppletPopup();
+                if (!isKdeShell && !parent->hasDecoration()) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
 bool WindowsModernCornersEffect::isFramelessMenuOrTipPopup(const KWin::EffectWindow *w) const
 {
     if (!w || !w->window() || w->isDeleted() || w->hasDecoration() || w->isFullScreen()) {
@@ -1274,6 +1380,9 @@ bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWi
     }
     const KWin::RectF fg = w->frameGeometry();
     if (fg.width() < 16.0 || fg.height() < 16.0) {
+        return false;
+    }
+    if (hasClientSideBufferMargin(w) || isClientSidePopupApp(w)) {
         return false;
     }
     // Exclude any multi-card split-blur window or wrapper window whose single blur card sits
@@ -1322,6 +1431,14 @@ bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWi
                     return false;
                 }
             }
+            return true;
+        }
+        // On Wayland with transparency & blur enabled, every Kvantum QMenu/QComboBox/QToolTip,
+        // PlasmaExtras.Menu, and NativeDesktopMenu commits an explicit org_kde_kwin_blur region
+        // (and blurChanged triggers syncPopupState immediately). Leave unblurred Wayland popups
+        // untouched so client-drawn popups keep their own shadows and corner masks.
+        if (!w->isX11Client() && m_transparencyEnabled && m_blurEnabled) {
+            return false;
         }
     }
     return true;
@@ -1337,6 +1454,9 @@ bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow
     }
     if (w->isDesktop() || w->isSplash() || w->isLockScreen()
         || w->isOutline() || w->isDNDIcon() || w->isOnScreenDisplay()) {
+        return false;
+    }
+    if (!w->isDock() && (hasClientSideBufferMargin(w) || isClientSidePopupApp(w))) {
         return false;
     }
     if (w->isDock()
@@ -1369,7 +1489,11 @@ void WindowsModernCornersEffect::applyPopupForceBlurRole(KWin::EffectWindow *w) 
         || w->isMenu()
         || w->isComboBox()
         || w->isTooltip()) {
-        const bool force = m_transparencyEnabled && m_blurEnabled;
+        const bool excluded = !w->isAppletPopup()
+            && !w->isNotification()
+            && !w->isCriticalNotification()
+            && (hasClientSideBufferMargin(w) || isClientSidePopupApp(w));
+        const bool force = !excluded && m_transparencyEnabled && m_blurEnabled;
         w->setData(KWin::WindowForceBlurRole, force ? QVariant(true) : QVariant());
     }
 }
@@ -1515,12 +1639,26 @@ void WindowsModernCornersEffect::syncWindowState(KWin::EffectWindow *w, bool imm
         }
     }
 
+    const bool wasFramelessShadow = state.hasFramelessShadow;
     const bool wantFramelessShadow = wantRedirect && hasCorners && needsFramelessAnalyticalShadow(w);
-    if (state.hasFramelessShadow && !wantFramelessShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
+    if (wasFramelessShadow && !wantFramelessShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
         KWin::effects->addRepaint(state.lastShadowRepaintRect);
         state.lastShadowRepaintRect = KWin::RectF();
     }
     state.hasFramelessShadow = wantFramelessShadow;
+
+    const bool wantForceBlur = wantFramelessShadow && m_transparencyEnabled && m_blurEnabled;
+    if (wantForceBlur) {
+        w->setData(KWin::WindowForceBlurRole, QVariant(true));
+        state.forceBlurOverridden = true;
+    } else if (state.forceBlurOverridden) {
+        w->setData(KWin::WindowForceBlurRole, QVariant());
+        state.forceBlurOverridden = false;
+    }
+
+    if (!wasFramelessShadow && wantFramelessShadow && KWin::effects) {
+        KWin::effects->addRepaint(framelessShadowLogicalRect(w));
+    }
 }
 
 void WindowsModernCornersEffect::releaseWindowState(KWin::EffectWindow *w)
@@ -1532,6 +1670,10 @@ void WindowsModernCornersEffect::releaseWindowState(KWin::EffectWindow *w)
     if (it->redirected && w) {
         unredirect(w);
         it->redirected = false;
+    }
+    if (it->forceBlurOverridden && w && !w->isDeleted()) {
+        w->setData(KWin::WindowForceBlurRole, QVariant());
+        it->forceBlurOverridden = false;
     }
     if (it->radiusOverridden && w && !w->isDeleted()) {
         if (KWin::Window *kw = w->window()) {
@@ -1558,13 +1700,17 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
     }
 
     TrackedPopupState &state = m_popups[w];
+    const bool wasAnalyticalShadow = state.hasAnalyticalShadow;
     state.radiusDip = w->isTooltip() ? kKvantumTooltipRadiusDip : kNormalCornerRadiusDip;
     const bool wantShadow = needsFramelessAnalyticalShadow(w);
-    if (state.hasAnalyticalShadow && !wantShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
+    if (wasAnalyticalShadow && !wantShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
         KWin::effects->addRepaint(state.lastShadowRepaintRect);
         state.lastShadowRepaintRect = KWin::RectF();
     }
     state.hasAnalyticalShadow = wantShadow;
+    if (!wasAnalyticalShadow && wantShadow && KWin::effects) {
+        KWin::effects->addRepaint(framelessShadowLogicalRect(w));
+    }
 
     if (KWin::Window *kw = w->window()) {
         if (!state.radiusOverridden) {
@@ -1656,6 +1802,10 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
         if (KWin::Window *kw = w->window()) {
             conns.append(connect(kw, &KWin::Window::quickTileModeChanged, this, onGeom));
             conns.append(connect(kw, &KWin::Window::shadowChanged, this, onGeom));
+            conns.append(connect(kw, &KWin::Window::bufferGeometryChanged, this,
+                                 [onGeom](const KWin::RectF &) { onGeom(); }));
+            conns.append(connect(kw, &KWin::Window::clientGeometryChanged, this,
+                                 [onGeom](const KWin::RectF &) { onGeom(); }));
             conns.append(connect(kw, &QObject::destroyed, this, [this, w]() {
                 disconnectWindowSignals(w);
             }));
@@ -1665,6 +1815,7 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
                                  [this, guardedW, isLive]() {
                                      if (isLive()) {
                                          syncPopupState(guardedW.data());
+                                         applyPopupForceBlurRole(guardedW.data());
                                      }
                                  }));
         }
@@ -1825,7 +1976,19 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 
     for (auto it = m_windows.begin(); it != m_windows.end(); ++it) {
         KWin::EffectWindow *w = it.key();
-        if (!w || w->isDeleted() || !w->isVisible()) {
+        if (!w || !w->isVisible()) {
+            continue;
+        }
+        if (w->isDeleted()) {
+            if (it->redirected && it->hasFramelessShadow && !radiiAllZero(it->currentRadiiDip)) {
+                const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
+                it->lastShadowRepaintRect = shadowRect;
+                const double maxR = double(std::max({it->currentRadiiDip.x(),
+                                                     it->currentRadiiDip.y(),
+                                                     it->currentRadiiDip.z(),
+                                                     it->currentRadiiDip.w()}));
+                expandShadowRingDamage(w->frameGeometry(), shadowRect, maxR);
+            }
             continue;
         }
 
@@ -1881,7 +2044,7 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 
     for (auto pit = m_popups.begin(); pit != m_popups.end(); ++pit) {
         KWin::EffectWindow *w = pit.key();
-        if (!w || w->isDeleted() || !w->isVisible() || !pit->hasAnalyticalShadow) {
+        if (!w || !w->isVisible() || !pit->hasAnalyticalShadow) {
             continue;
         }
         const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
@@ -1902,11 +2065,26 @@ void WindowsModernCornersEffect::prePaintWindow(KWin::RenderView *view,
                                                 KWin::EffectWindow *w,
                                                 KWin::WindowPrePaintData &data)
 {
+    // KWin 6.8 WorkspaceScene::paintSimpleScreen intersects Phase2Data::region (deviceRegion)
+    // with windowItem->boundingRect() whenever !(mask & PAINT_WINDOW_TRANSFORMED). For shadowless
+    // menus/tooltips/frameless windows whose WindowItem lacks a ShadowItem, boundingRect() equals
+    // frameGeometry(), which would scissor drawFramelessShadow right at frameGeometry() and leave
+    // four dark corner triangles inside the 8 DIP corner arc. Marking PAINT_WINDOW_TRANSFORMED
+    // preserves the expanded shadow-ring damage (while WindowForceBlurRole keeps BlurEffect active).
     auto it = m_windows.constFind(w);
     if (it != m_windows.constEnd() && it->redirected && !radiiAllZero(it->currentRadiiDip)) {
         data.setTranslucent();
-    } else if (m_popups.contains(w)) {
-        data.setTranslucent();
+        if (it->hasFramelessShadow) {
+            data.setTransformed();
+        }
+    } else {
+        auto pit = m_popups.constFind(w);
+        if (pit != m_popups.constEnd()) {
+            data.setTranslucent();
+            if (pit->hasAnalyticalShadow) {
+                data.setTransformed();
+            }
+        }
     }
     KWin::effects->prePaintWindow(view, w, data);
 }
@@ -1916,11 +2094,15 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
     int mask,
     bool *usedCachedCards) const
 {
+    Q_UNUSED(mask);
     if (usedCachedCards) {
         *usedCachedCards = false;
     }
     std::vector<KWin::RectF> cards;
     if (!w) {
+        return cards;
+    }
+    if (!w->isDock() && (hasClientSideBufferMargin(w) || isClientSidePopupApp(w))) {
         return cards;
     }
 
@@ -2014,18 +2196,15 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
         }
     }
 
-    // Fallback for translucent menus/tooltips/applet-popups before their first Wayland
-    // blur-region commit or on XWayland where the blur hint lives on X11 atoms.
-    if ((w->isX11Client() || (mask & PAINT_WINDOW_TRANSLUCENT))
-        && (isFramelessMenuOrTipPopup(w) || w->isAppletPopup())) {
+    // Fallback exclusively for XWayland menus/tooltips where the blur hint lives on X11 atoms
+    // rather than SurfaceInterface::blurRegion(). Never fabricate a full-bounds Acrylic card
+    // for live native Wayland surfaces whose blurRegion() is empty.
+    if (w->isX11Client() && isFramelessMenuOrTipPopup(w)) {
         const KWin::RectF insetBounds =
             (localBounds.width() > 2.0 && localBounds.height() > 2.0)
             ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
             : localBounds;
         cards.push_back(insetBounds);
-        if (!w->isX11Client() && usedCachedCards) {
-            *usedCachedCards = true;
-        }
     }
 
     return cards;
@@ -2264,11 +2443,25 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
                                      std::max(vMin, vMax));
     }
 
+    const bool snapSinglePopupCard = m_popups.contains(w) && cardsLocal.size() == 1;
+    const KWin::RectF snappedPopupFrame = snapSinglePopupCard
+        ? KWin::snapToPixels(fg, scale)
+        : KWin::RectF();
+
     for (const KWin::RectF &cardLocal : cardsLocal) {
-        const QRectF quadScaled(cardLocal.left() * scale,
-                                cardLocal.top() * scale,
-                                cardLocal.width() * scale,
-                                cardLocal.height() * scale);
+        QRectF quadScaled(cardLocal.left() * scale,
+                          cardLocal.top() * scale,
+                          cardLocal.width() * scale,
+                          cardLocal.height() * scale);
+        if (snapSinglePopupCard) {
+            const double snappedW = std::max(1.0, snappedPopupFrame.width() * scale);
+            const double snappedH = std::max(1.0, snappedPopupFrame.height() * scale);
+            const double insetPx = std::min(0.5 * scale, 0.25 * std::min(snappedW, snappedH));
+            quadScaled = QRectF(insetPx,
+                                insetPx,
+                                std::max(0.0, snappedW - 2.0 * insetPx),
+                                std::max(0.0, snappedH - 2.0 * insetPx));
+        }
         if (quadScaled.width() < 2.0 || quadScaled.height() < 2.0) {
             continue;
         }

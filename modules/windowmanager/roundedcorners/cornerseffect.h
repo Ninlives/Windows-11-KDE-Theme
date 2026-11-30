@@ -52,6 +52,7 @@ struct TrackedWindowState {
     float currentSmokeWeight = 0.0f;
     bool redirected = false;
     bool radiusOverridden = false;
+    bool forceBlurOverridden = false;
     bool hasFramelessShadow = false;
     bool initialized = false;
     KWin::BorderRadius savedBorderRadius;
@@ -117,6 +118,8 @@ private:
     bool ensureBlurFallbackScratch(int widthPx, int heightPx);
     void refreshModalSmokeStates();
 
+    bool hasClientSideBufferMargin(const KWin::EffectWindow *w) const;
+    bool isClientSidePopupApp(const KWin::EffectWindow *w) const;
     bool isFramelessMenuOrTipPopup(const KWin::EffectWindow *w) const;
     bool shouldManageWindow(const KWin::EffectWindow *w) const;
     bool shouldManageFramelessPopup(const KWin::EffectWindow *w) const;
