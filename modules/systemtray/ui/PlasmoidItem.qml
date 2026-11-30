@@ -194,11 +194,12 @@ AbstractItem {
         id: statusGlyphLoader
         parent: plasmoidContainer.iconContainer
         anchors.centerIn: parent
-        readonly property int visibleGlyphSize: TrayMetrics.panelStatusGlyphExtent(
+        readonly property int glyphExtent: TrayMetrics.panelStatusGlyphExtent(
             parent.height, Math.min(plasmoidContainer.width, plasmoidContainer.height))
-        width: plasmoidContainer.inVisibleLayout && plasmoidContainer.itemId !== "org.kde.plasma.battery"
-            ? visibleGlyphSize : parent.width
-        height: plasmoidContainer.inVisibleLayout ? visibleGlyphSize : parent.height
+        width: plasmoidContainer.itemId === "org.kde.plasma.battery"
+            ? (plasmoidContainer.inVisibleLayout ? parent.width : Math.ceil(glyphExtent * 1.25))
+            : glyphExtent
+        height: glyphExtent
         active: plasmoidContainer.itemId === "org.kde.plasma.networkmanagement"
             || plasmoidContainer.itemId === "org.kde.plasma.volume"
             || (plasmoidContainer.itemId === "org.kde.plasma.battery" && plasmoidContainer.trayRoot.panelHasBattery)
@@ -210,6 +211,15 @@ AbstractItem {
             || plasmoidContainer.itemId === "org.kde.plasma.printmanager"
             || plasmoidContainer.itemId === "org.kde.kscreen"
             || plasmoidContainer.itemId === "org.kde.plasma.keyboardindicator"
+            || plasmoidContainer.itemId === "org.kde.plasma.manage-inputmethod"
+            || plasmoidContainer.itemId === "org.kde.plasma.mediacontroller"
+            || plasmoidContainer.itemId === "org.kde.plasma.dwellclicker"
+            || plasmoidContainer.itemId === "org.kde.plasma.weather"
+            || plasmoidContainer.itemId === "org.kde.plasma.diskquota"
+            || plasmoidContainer.itemId === "org.kde.kdeconnect"
+            || plasmoidContainer.itemId === "org.kde.plasma.vault"
+            || plasmoidContainer.itemId === "org.kde.plasma.addons.katesessions"
+            || plasmoidContainer.itemId === "org.kde.merkuro.contact.applet"
             || (plasmoidContainer.itemId === "org.kde.plasma.bluetooth"
                 && BluezQt.Manager.bluetoothOperational)
         sourceComponent: {
@@ -226,9 +236,25 @@ AbstractItem {
             case "org.kde.plasma.printmanager": return printerGlyph;
             case "org.kde.kscreen": return displayGlyph;
             case "org.kde.plasma.keyboardindicator": return keyboardGlyph;
+            case "org.kde.plasma.manage-inputmethod": return inputMethodGlyph;
+            case "org.kde.plasma.mediacontroller": return mediaControllerGlyph;
+            case "org.kde.plasma.dwellclicker": return dwellClickerGlyph;
+            case "org.kde.plasma.weather": return weatherGlyph;
+            case "org.kde.plasma.diskquota": return diskQuotaGlyph;
+            case "org.kde.kdeconnect": return kdeConnectGlyph;
+            case "org.kde.plasma.vault": return vaultGlyph;
+            case "org.kde.plasma.addons.katesessions": return kateSessionsGlyph;
+            case "org.kde.merkuro.contact.applet": return contactsGlyph;
             default: return null;
             }
         }
+    }
+
+    function plasmoidIconOr(fallbackName) {
+        const live = String(plasmoidContainer.applet?.Plasmoid?.icon || "");
+        if (live.length > 0 && live.indexOf("/") === -1)
+            return live.endsWith("-symbolic") ? live : live + "-symbolic";
+        return fallbackName;
     }
 
     function panelGlyphFile(name, baseDir = "windows-modern/native-assets/icons/") {
@@ -344,7 +370,7 @@ AbstractItem {
     Component {
         id: cameraGlyph
         PanelStatusGlyph {
-            source: plasmoidContainer.panelGlyph("camera-web-symbolic")
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("camera-web-symbolic"))
         }
     }
 
@@ -365,7 +391,70 @@ AbstractItem {
     Component {
         id: keyboardGlyph
         PanelStatusGlyph {
-            source: plasmoidContainer.panelGlyph("input-keyboard-symbolic")
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("input-keyboard-symbolic"))
+        }
+    }
+
+    Component {
+        id: inputMethodGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("input-keyboard-virtual-symbolic"))
+        }
+    }
+
+    Component {
+        id: mediaControllerGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("applications-multimedia-symbolic"))
+        }
+    }
+
+    Component {
+        id: dwellClickerGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("input-mouse-click-left-symbolic"))
+        }
+    }
+
+    Component {
+        id: weatherGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("weather-clear-symbolic"))
+        }
+    }
+
+    Component {
+        id: diskQuotaGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("disk-quota-symbolic"))
+        }
+    }
+
+    Component {
+        id: kdeConnectGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("kdeconnect-symbolic"))
+        }
+    }
+
+    Component {
+        id: vaultGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph(plasmoidContainer.plasmoidIconOr("plasmavault-symbolic"))
+        }
+    }
+
+    Component {
+        id: kateSessionsGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("kate-symbolic")
+        }
+    }
+
+    Component {
+        id: contactsGlyph
+        PanelStatusGlyph {
+            source: plasmoidContainer.panelGlyph("im-user-symbolic")
         }
     }
 
@@ -374,9 +463,14 @@ AbstractItem {
         visible: statusGlyphLoader.status !== Loader.Ready
         parent: plasmoidContainer.iconContainer
         anchors.centerIn: parent
+        readonly property bool isTextLayoutItem: plasmoidContainer.inVisibleLayout
+            && plasmoidContainer.itemId === "org.kde.plasma.keyboardlayout"
         width: plasmoidContainer.groupedQuickSettings
-            ? plasmoidContainer.coreNativeRenderSize : parent.width
-        height: plasmoidContainer.groupedQuickSettings ? width : parent.height
+            ? plasmoidContainer.coreNativeRenderSize
+            : (isTextLayoutItem ? parent.width : statusGlyphLoader.glyphExtent)
+        height: plasmoidContainer.groupedQuickSettings
+            ? width
+            : (isTextLayoutItem ? parent.height : statusGlyphLoader.glyphExtent)
         scale: plasmoidContainer.groupedQuickSettings && width > 0
             ? Math.min(parent.width, parent.height) / width : 1
         transformOrigin: Item.Center

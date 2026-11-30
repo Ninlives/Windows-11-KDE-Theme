@@ -82,10 +82,10 @@ AbstractItem {
         id: iconItem
         parent: taskIcon.iconContainer
         anchors.centerIn: iconItem.parent
-        readonly property int visibleSniExtent: TrayMetrics.panelStatusGlyphExtent(
+        readonly property int sniExtent: TrayMetrics.panelStatusGlyphExtent(
             iconItem.parent.height, Math.min(taskIcon.width, taskIcon.height))
-        width: taskIcon.inVisibleLayout ? visibleSniExtent : iconItem.parent.width
-        height: taskIcon.inVisibleLayout ? visibleSniExtent : iconItem.parent.height
+        width: sniExtent
+        height: sniExtent
         roundToIconSize: false
         visible: taskIcon.languageLabel.length === 0
 

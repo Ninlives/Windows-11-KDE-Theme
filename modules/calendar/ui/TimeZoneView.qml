@@ -29,7 +29,7 @@ ColumnLayout {
         text: i18n("Time Zones")
         color: palette.text
         font {
-            weight: Font.Bold
+            weight: Font.DemiBold
             pixelSize: Kirigami.Units.gridUnit
         }
     }
@@ -78,7 +78,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: listItem.tzLabel
                 color: listItem.isCurrentTimeZone ? palette.text : palette.textSecondary
-                font.weight: listItem.isCurrentTimeZone ? Font.Bold : Font.Normal
+                font.weight: listItem.isCurrentTimeZone ? Font.DemiBold : Font.Normal
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
             }
@@ -86,7 +86,7 @@ ColumnLayout {
             PlasmaComponents.Label {
                 text: timeZoneView.applet.formatTime(tzClock.dateTime, Plasmoid.configuration.showSeconds === 2)
                 color: listItem.isCurrentTimeZone ? palette.text : palette.textSecondary
-                font.weight: listItem.isCurrentTimeZone ? Font.Bold : Font.Normal
+                font.weight: listItem.isCurrentTimeZone ? Font.DemiBold : Font.Normal
                 textFormat: Text.PlainText
             }
 

@@ -1403,7 +1403,7 @@ bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *
 
 bool WindowsModernCornersEffect::isFramelessMenuOrTipPopup(const KWin::EffectWindow *w) const
 {
-    if (!w || !w->window() || w->isDeleted() || w->hasDecoration() || w->isFullScreen()) {
+    if (!w || !w->window() || w->hasDecoration() || w->isFullScreen()) {
         return false;
     }
     if (w->isDesktop() || w->isDock() || w->isAppletPopup()
@@ -1421,7 +1421,7 @@ bool WindowsModernCornersEffect::isFramelessMenuOrTipPopup(const KWin::EffectWin
 
 bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWindow *w) const
 {
-    if (!isFramelessMenuOrTipPopup(w)) {
+    if (!w || w->isDeleted() || !isFramelessMenuOrTipPopup(w)) {
         return false;
     }
     const KWin::RectF fg = w->frameGeometry();
@@ -1881,13 +1881,38 @@ void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
         return;
     }
     disconnectWindowSignals(w);
+    // Once a Wayland popup closes (w->isDeleted(), w->surface() == nullptr), its rounded
+    // SurfaceInterface::blurRegion() is gone; clear WindowForceBlurRole immediately so KWin's
+    // BlurEffect never blurs the 90-degree rectangular frameGeometry() during FadeEffect while
+    // renderAcrylicBackdrop's rounded-SDF m_blurFallbackFbo handles closing Acrylic smoothly.
     auto it = m_windows.find(w);
-    if (it != m_windows.end() && it->hasFramelessShadow && KWin::effects && !it->lastShadowRepaintRect.isEmpty()) {
-        KWin::effects->addRepaint(it->lastShadowRepaintRect);
+    if (it != m_windows.end()) {
+        if (it->forceBlurOverridden) {
+            w->setData(KWin::WindowForceBlurRole, QVariant());
+            it->forceBlurOverridden = false;
+        }
+        if (it->hasFramelessShadow && KWin::effects) {
+            const KWin::RectF curShadow = framelessShadowLogicalRect(w);
+            if (!it->lastShadowRepaintRect.isEmpty()) {
+                KWin::effects->addRepaint(it->lastShadowRepaintRect);
+            }
+            KWin::effects->addRepaint(curShadow);
+            it->lastShadowRepaintRect = curShadow;
+        }
     }
     auto pit = m_popups.find(w);
-    if (pit != m_popups.end() && pit->hasAnalyticalShadow && KWin::effects && !pit->lastShadowRepaintRect.isEmpty()) {
-        KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+    if (pit != m_popups.end()) {
+        w->setData(KWin::WindowForceBlurRole, QVariant());
+        if (pit->hasAnalyticalShadow && KWin::effects) {
+            const KWin::RectF curShadow = framelessShadowLogicalRect(w);
+            if (!pit->lastShadowRepaintRect.isEmpty()) {
+                KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+            }
+            KWin::effects->addRepaint(curShadow);
+            pit->lastShadowRepaintRect = curShadow;
+        }
+    } else if (!w->isDock()) {
+        w->setData(KWin::WindowForceBlurRole, QVariant());
     }
     refreshModalSmokeStates();
 }
@@ -2028,11 +2053,11 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
             if (it->redirected && it->hasFramelessShadow && !radiiAllZero(it->currentRadiiDip)) {
                 const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
                 it->lastShadowRepaintRect = shadowRect;
-                const double maxR = double(std::max({it->currentRadiiDip.x(),
-                                                     it->currentRadiiDip.y(),
-                                                     it->currentRadiiDip.z(),
-                                                     it->currentRadiiDip.w()}));
-                expandShadowRingDamage(w->frameGeometry(), shadowRect, maxR);
+                // KWin's FadeEffect schedules per-frame close repaints via WindowItem::m_repaints
+                // (expandedGeometry == frameGeometry for shadowless windows), which is not in
+                // ScreenPrePaintData::paint yet; unconditionally include shadowRect while closing
+                // so the outer 14 DIP shadow ring fades in lockstep without freezing on screen.
+                data.paint += KWin::Region(shadowRect.toAlignedRect());
             }
             continue;
         }
@@ -2079,11 +2104,15 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
         if (it->redirected && it->hasFramelessShadow && !radiiAllZero(it->currentRadiiDip)) {
             const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
             it->lastShadowRepaintRect = shadowRect;
-            const double maxR = double(std::max({it->currentRadiiDip.x(),
-                                                 it->currentRadiiDip.y(),
-                                                 it->currentRadiiDip.z(),
-                                                 it->currentRadiiDip.w()}));
-            expandShadowRingDamage(w->frameGeometry(), shadowRect, maxR);
+            if (w->opacity() < 0.999 || it->lastPaintedOpacity < 0.999f) {
+                data.paint += KWin::Region(shadowRect.toAlignedRect());
+            } else {
+                const double maxR = double(std::max({it->currentRadiiDip.x(),
+                                                     it->currentRadiiDip.y(),
+                                                     it->currentRadiiDip.z(),
+                                                     it->currentRadiiDip.w()}));
+                expandShadowRingDamage(w->frameGeometry(), shadowRect, maxR);
+            }
         }
     }
 
@@ -2094,7 +2123,11 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
         }
         const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
         pit->lastShadowRepaintRect = shadowRect;
-        expandShadowRingDamage(w->frameGeometry(), shadowRect, double(pit->radiusDip));
+        if (w->isDeleted() || w->opacity() < 0.999 || pit->lastPaintedOpacity < 0.999f) {
+            data.paint += KWin::Region(shadowRect.toAlignedRect());
+        } else {
+            expandShadowRingDamage(w->frameGeometry(), shadowRect, double(pit->radiusDip));
+        }
     }
 
     m_hasTick = anyAnimating;
@@ -2104,6 +2137,28 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 void WindowsModernCornersEffect::postPaintScreen()
 {
     KWin::OffscreenEffect::postPaintScreen();
+    if (!KWin::effects) {
+        return;
+    }
+    for (auto it = m_windows.constBegin(); it != m_windows.constEnd(); ++it) {
+        KWin::EffectWindow *w = it.key();
+        if (!w || !w->isVisible() || !it->redirected || !it->hasFramelessShadow
+            || radiiAllZero(it->currentRadiiDip)) {
+            continue;
+        }
+        if (w->isDeleted() || w->opacity() < 0.999 || it->lastPaintedOpacity < 0.999f) {
+            KWin::effects->addRepaint(framelessShadowLogicalRect(w));
+        }
+    }
+    for (auto pit = m_popups.constBegin(); pit != m_popups.constEnd(); ++pit) {
+        KWin::EffectWindow *w = pit.key();
+        if (!w || !w->isVisible() || !pit->hasAnalyticalShadow) {
+            continue;
+        }
+        if (w->isDeleted() || w->opacity() < 0.999 || pit->lastPaintedOpacity < 0.999f) {
+            KWin::effects->addRepaint(framelessShadowLogicalRect(w));
+        }
+    }
 }
 
 void WindowsModernCornersEffect::prePaintWindow(KWin::RenderView *view,
@@ -2252,7 +2307,7 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
             ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
             : localBounds;
         cards.push_back(insetBounds);
-        if (managedWaylandPopup && usedCachedCards) {
+        if ((managedWaylandPopup || w->isDeleted()) && usedCachedCards) {
             *usedCachedCards = true;
         }
     }
@@ -2473,6 +2528,16 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         }
     }
 
+    // Algebraic fade compensation: when the client surface's base veil (alpha = v) also fades by
+    // op = winOpacity, setting alpha_a = op * (1 - v) / (1 - v * op) makes the composite
+    // [AcrylicPreVeil + FadingSurface] equal op * TargetAcrylic + (1 - op) * Backdrop identically.
+    if (winOpacity < 0.999f && au.baseVeilOpacity > 0.0f && au.baseVeilOpacity < 0.95f) {
+        const float denom = 1.0f - au.baseVeilOpacity * winOpacity;
+        au.opacity = (denom > 1e-4f)
+            ? std::clamp(winOpacity * (1.0f - au.baseVeilOpacity) / denom, 0.0f, 1.0f)
+            : winOpacity;
+    }
+
     const KWin::Rect screenGeo = w->screen() ? w->screen()->geometry() : viewport.renderRect().toAlignedRect();
     const double texW = std::max(1, sourceTex->width());
     const double texH = std::max(1, sourceTex->height());
@@ -2576,38 +2641,43 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     // Path A: Transient popups, menus, tooltips, notifications, and Dock taskbar (not redirected):
     // 1. Render analytical SDF ThemeShadow behind shadowless QMenu / DesktopMenu / QToolTip.
     // 2. Render Direct2D linear-light AcrylicLuminosity + Grain behind blurred surfaces/cards.
+    const float effOpacity = float(w->opacity() * data.opacity());
     auto it = m_windows.find(w);
     if (it == m_windows.end() || !it->redirected) {
-        auto pit = m_popups.constFind(w);
-        if (pit != m_popups.constEnd() && pit->hasAnalyticalShadow) {
-            const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);
-            const float frameW = float(std::max(1.0, snappedFrame.width() * scale));
-            const float frameH = float(std::max(1.0, snappedFrame.height() * scale));
-            const float rPx = std::min(float(pit->radiusDip * scale), 0.5f * std::min(frameW, frameH));
-            const double padPx = (double(kShadowSpreadDip) + 2.0) * scale;
-            const double offYPx = double(kFramelessShadowOffsetYDip) * scale;
-            const QRectF quadLocalScaled(-padPx,
-                                         -(padPx - offYPx),
-                                         double(frameW) + 2.0 * padPx,
-                                         double(frameH) + 2.0 * padPx);
+        auto pit = m_popups.find(w);
+        if (pit != m_popups.end()) {
+            pit->lastPaintedOpacity = effOpacity;
+            if (pit->hasAnalyticalShadow) {
+                const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);
+                const float frameW = float(std::max(1.0, snappedFrame.width() * scale));
+                const float frameH = float(std::max(1.0, snappedFrame.height() * scale));
+                const float rPx = std::min(float(pit->radiusDip * scale), 0.5f * std::min(frameW, frameH));
+                const double padPx = (double(kShadowSpreadDip) + 2.0) * scale;
+                const double offYPx = double(kFramelessShadowOffsetYDip) * scale;
+                const QRectF quadLocalScaled(-padPx,
+                                             -(padPx - offYPx),
+                                             double(frameW) + 2.0 * padPx,
+                                             double(frameH) + 2.0 * padPx);
 
-            QMatrix4x4 mvp = viewport.projectionMatrix();
-            mvp.translate(float(std::round(w->x() * scale)), float(std::round(w->y() * scale)));
-            mvp *= data.toMatrix(scale);
+                QMatrix4x4 mvp = viewport.projectionMatrix();
+                mvp.translate(float(std::round(w->x() * scale)), float(std::round(w->y() * scale)));
+                mvp *= data.toMatrix(scale);
 
-            FramelessShadowUniforms su;
-            su.mvp = mvp;
-            su.frameCenterAndHalfExtentsPx = QVector4D(0.5f * frameW, 0.5f * frameH, 0.5f * frameW, 0.5f * frameH);
-            su.cornerRadiusPx = QVector4D(rPx, rPx, rPx, rPx);
-            su.shadowParams = QVector3D(float(kShadowSpreadDip * scale), kPopupShadowPeakAlpha, float(offYPx));
-            su.windowOpacity = float(w->opacity() * data.opacity());
+                FramelessShadowUniforms su;
+                su.mvp = mvp;
+                su.frameCenterAndHalfExtentsPx = QVector4D(0.5f * frameW, 0.5f * frameH, 0.5f * frameW, 0.5f * frameH);
+                su.cornerRadiusPx = QVector4D(rPx, rPx, rPx, rPx);
+                su.shadowParams = QVector3D(float(kShadowSpreadDip * scale), kPopupShadowPeakAlpha, float(offYPx));
+                su.windowOpacity = effOpacity;
 
-            m_shaders->drawFramelessShadow(quadLocalScaled, su, renderTarget.colorDescription(), scissorRegion, clip);
+                m_shaders->drawFramelessShadow(quadLocalScaled, su, renderTarget.colorDescription(), scissorRegion, clip);
+            }
         }
 
         renderAcrylicBackdrop(renderTarget, viewport, w, mask, deviceRegion, data);
         return KWin::OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     }
+    it->lastPaintedOpacity = effOpacity;
 
     // Path B: Managed normal/dialog/CSD/frameless windows (OffscreenEffect):
     // In KWin 6.8 OffscreenEffect, position0 == (0, 0) at snappedFrame.topLeft() and

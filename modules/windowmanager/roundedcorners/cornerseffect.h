@@ -50,6 +50,7 @@ struct TrackedWindowState {
     float currentActiveWeight = 0.0f;
     float targetSmokeWeight = 0.0f;                     // 1.0 = dimmed by active modal child (#4D000000)
     float currentSmokeWeight = 0.0f;
+    float lastPaintedOpacity = 1.0f;
     bool redirected = false;
     bool radiusOverridden = false;
     bool forceBlurOverridden = false;
@@ -61,6 +62,7 @@ struct TrackedWindowState {
 
 struct TrackedPopupState {
     float radiusDip = 8.0f;
+    float lastPaintedOpacity = 1.0f;
     bool radiusOverridden = false;
     bool hasAnalyticalShadow = false;
     KWin::BorderRadius savedBorderRadius;

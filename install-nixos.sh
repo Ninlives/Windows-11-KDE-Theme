@@ -289,25 +289,34 @@ systemctl --user cat "$SERVICE" >/dev/null || { echo "未找到 Plasma 用户服
 capture_env() {
     local destination="$1" current
     current="$(systemctl --user show-environment)" || return 1
-    printf '%s\n' "$current" | grep -E '^(QT_PLUGIN_PATH|XDG_DATA_DIRS|QML_DISABLE_DISK_CACHE)=' > "$destination" || [ "$?" -eq 1 ]
+    printf '%s\n' "$current" | grep -E '^(QT_PLUGIN_PATH|XDG_DATA_DIRS|QML_DISABLE_DISK_CACHE|QT_NO_SYNTHESIZED_BOLD)=' > "$destination" || [ "$?" -eq 1 ]
 }
 remember_env() {
     if [ ! -f "$STATE/original-env" ]; then
         capture_env "$STATE/original-env" || return 1
-    elif [ ! -f "$STATE/cache-env-saved" ]; then
-        local current
-        current="$(systemctl --user show-environment)" || return 1
-        if ! grep -q '^QML_DISABLE_DISK_CACHE=' "$STATE/original-env"; then
-            printf '%s\n' "$current" | grep '^QML_DISABLE_DISK_CACHE=' >> "$STATE/original-env" || [ "$?" -eq 1 ]
+    else
+        local current=""
+        if [ ! -f "$STATE/cache-env-saved" ] || [ ! -f "$STATE/font-env-saved" ]; then
+            current="$(systemctl --user show-environment)" || return 1
+        fi
+        if [ ! -f "$STATE/cache-env-saved" ]; then
+            if ! grep -q '^QML_DISABLE_DISK_CACHE=' "$STATE/original-env"; then
+                printf '%s\n' "$current" | grep '^QML_DISABLE_DISK_CACHE=' >> "$STATE/original-env" || [ "$?" -eq 1 ]
+            fi
+        fi
+        if [ ! -f "$STATE/font-env-saved" ]; then
+            if ! grep -q '^QT_NO_SYNTHESIZED_BOLD=' "$STATE/original-env"; then
+                printf '%s\n' "$current" | grep '^QT_NO_SYNTHESIZED_BOLD=' >> "$STATE/original-env" || [ "$?" -eq 1 ]
+            fi
         fi
     fi
-    touch "$STATE/cache-env-saved"
+    touch "$STATE/cache-env-saved" "$STATE/font-env-saved"
 }
 restore_env() {
     local source="${1:-$STATE/original-env}"
     [ -f "$source" ] || return 0
     local key line result=0
-    for key in QT_PLUGIN_PATH XDG_DATA_DIRS QML_DISABLE_DISK_CACHE; do
+    for key in QT_PLUGIN_PATH XDG_DATA_DIRS QML_DISABLE_DISK_CACHE QT_NO_SYNTHESIZED_BOLD; do
         line="$(grep -m1 "^$key=" "$source" || true)"
         if [ -n "$line" ]; then
             systemctl --user set-environment "$line" || result=1
@@ -326,11 +335,11 @@ set_profile_env() {
     data="$PROFILE/share:$old_data"
     mkdir -p "$CONFIG/environment.d" "$CONFIG/systemd/user/$SERVICE.d"
     # systemd environment.d also makes the runtime available on the next login.
-    printf 'QT_PLUGIN_PATH=%s\nXDG_DATA_DIRS=%s\nQML_DISABLE_DISK_CACHE=1\n' "$qt" "$data" > "$CONFIG/environment.d/90-windows-modern-test.conf"
-    printf '[Service]\nEnvironment="QT_PLUGIN_PATH=%s"\nEnvironment="XDG_DATA_DIRS=%s"\nEnvironment="QML_DISABLE_DISK_CACHE=1"\n' \
+    printf 'QT_PLUGIN_PATH=%s\nXDG_DATA_DIRS=%s\nQML_DISABLE_DISK_CACHE=1\nQT_NO_SYNTHESIZED_BOLD=1\n' "$qt" "$data" > "$CONFIG/environment.d/90-windows-modern-test.conf"
+    printf '[Service]\nEnvironment="QT_PLUGIN_PATH=%s"\nEnvironment="XDG_DATA_DIRS=%s"\nEnvironment="QML_DISABLE_DISK_CACHE=1"\nEnvironment="QT_NO_SYNTHESIZED_BOLD=1"\n' \
         "$qt" "$data" > "$CONFIG/systemd/user/$SERVICE.d/90-windows-modern-test.conf"
     systemctl --user daemon-reload
-    systemctl --user set-environment "QT_PLUGIN_PATH=$qt" "XDG_DATA_DIRS=$data" "QML_DISABLE_DISK_CACHE=1"
+    systemctl --user set-environment "QT_PLUGIN_PATH=$qt" "XDG_DATA_DIRS=$data" "QML_DISABLE_DISK_CACHE=1" "QT_NO_SYNTHESIZED_BOLD=1"
 }
 wait_shell() {
     for _ in {1..30}; do

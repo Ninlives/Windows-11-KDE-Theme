@@ -84,6 +84,8 @@ in
 
     fonts.packages = lib.mkIf (cfg.privateAssets.enable && cfg.privateAssets.installFonts) privatePkg;
 
+    environment.sessionVariables.QT_NO_SYNTHESIZED_BOLD = lib.mkDefault "1";
+
     boot.plymouth = lib.mkIf cfg.boot.plymouth.enable {
       enable = lib.mkDefault true;
       theme = lib.mkDefault "windows-modern";

@@ -209,6 +209,103 @@ def rewrite_desktop_launcher(source, destination, executable_path):
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+TYPOGRAPHY_FONTCONFIG_NAME = "fontconfig/conf.d/25-windows-modern-typography.conf"
+TYPOGRAPHY_FONTCONFIG_XML = """<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<!-- Windows 11 Theme for KDE Plasma: preserve true Variable/Multi-weight font
+     instances (Medium / SemiBold / Bold) when kdeglobals carries style=Regular,
+     avoid FreeType synthetic double-emboldening, and order Segoe UI CJK fallbacks. -->
+<fontconfig>
+  <match target="pattern">
+    <test name="weight" compare="not_eq">
+      <const>regular</const>
+    </test>
+    <test name="style" compare="eq">
+      <string>Regular</string>
+    </test>
+    <edit name="style" mode="delete"/>
+  </match>
+  <match target="pattern">
+    <test name="weight" compare="not_eq">
+      <const>regular</const>
+    </test>
+    <test name="style" compare="eq">
+      <string>Normal</string>
+    </test>
+    <edit name="style" mode="delete"/>
+  </match>
+  <match target="pattern">
+    <test name="slant" compare="not_eq">
+      <const>roman</const>
+    </test>
+    <test name="style" compare="eq">
+      <string>Regular</string>
+    </test>
+    <edit name="style" mode="delete"/>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI</string></test>
+    <test name="lang" compare="contains"><string>ja</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Yu Gothic UI</string>
+      <string>Noto Sans CJK JP</string>
+    </edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI</string></test>
+    <test name="lang" compare="contains"><string>ko</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Malgun Gothic</string>
+      <string>Noto Sans CJK KR</string>
+    </edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI</string></test>
+    <test name="lang" compare="contains"><string>zh-tw</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Microsoft JhengHei UI</string>
+      <string>Noto Sans CJK TC</string>
+    </edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI</string></test>
+    <test name="lang" compare="contains"><string>zh-hk</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Microsoft JhengHei UI</string>
+      <string>Noto Sans CJK HK</string>
+      <string>Noto Sans CJK TC</string>
+    </edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Microsoft YaHei UI</string>
+      <string>Microsoft YaHei</string>
+      <string>Noto Sans CJK SC</string>
+      <string>Noto Sans CJK TC</string>
+      <string>Noto Sans CJK JP</string>
+      <string>Noto Sans CJK KR</string>
+    </edit>
+  </match>
+  <match target="pattern">
+    <test name="family"><string>Segoe UI Variable</string></test>
+    <edit name="family" mode="append" binding="same">
+      <string>Microsoft YaHei UI</string>
+      <string>Microsoft YaHei</string>
+      <string>Noto Sans CJK SC</string>
+      <string>Noto Sans CJK TC</string>
+      <string>Noto Sans CJK JP</string>
+      <string>Noto Sans CJK KR</string>
+    </edit>
+  </match>
+</fontconfig>
+"""
+
+
+def can_manage_user_fontconfig():
+    return not (CONFIG / "fontconfig").is_symlink() and not (CONFIG / "fontconfig/conf.d").is_symlink()
+
+
 def stage_local_26h2_fonts(state):
     fonts_out = state / "staged-fonts-26h2"
     remove(fonts_out)
@@ -221,6 +318,10 @@ def stage_local_26h2_fonts(state):
     fonts_out.mkdir(parents=True, exist_ok=True)
     for src in selected:
         shutil.copy2(src, fonts_out / src.name)
+    fc_out = state / "staged-fontconfig"
+    remove(fc_out)
+    fc_out.mkdir(parents=True, exist_ok=True)
+    (fc_out / "25-windows-modern-typography.conf").write_text(TYPOGRAPHY_FONTCONFIG_XML, encoding="utf-8")
 
 
 def plan(root, state, profile):
@@ -251,6 +352,8 @@ def plan(root, state, profile):
     result[DATA / "icons/Windows-Modern-26H2"] = state / "cursors/Windows-Modern-26H2"
     result[DATA / "windows-modern/shell-assets"] = state / "shell-assets"
     result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
+    if can_manage_user_fontconfig():
+        result[CONFIG / TYPOGRAPHY_FONTCONFIG_NAME] = state / "staged-fontconfig/25-windows-modern-typography.conf"
     result[DATA / "plasma/shells/org.kde.plasma.desktop"] = state / "staged-shell"
     result[DATA / "applications/windowsmodern-screenshot.desktop"] = root / "config/applications/windowsmodern-screenshot.desktop"
     qt_prefix = "lib/qt-6/plugins"

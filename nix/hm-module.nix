@@ -95,6 +95,7 @@ in
 
     home.sessionVariables = {
       QT_PLUGIN_PATH = "${pluginSearchPath}\${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}";
+      QT_NO_SYNTHESIZED_BOLD = "1";
     };
 
     home.activation.windowsModernSync = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

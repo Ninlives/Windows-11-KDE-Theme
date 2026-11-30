@@ -13,6 +13,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.extras
+import "js/trayMetrics.js" as TrayMetrics
 
 AbstractItem {
     id: taskIcon
@@ -27,7 +28,11 @@ AbstractItem {
     Kirigami.Icon {
         id: iconItem
         parent: taskIcon.iconContainer
-        anchors.fill: iconItem.parent
+        anchors.centerIn: iconItem.parent
+        readonly property int appIconExtent: TrayMetrics.panelStatusGlyphExtent(
+            iconItem.parent.height, Math.min(taskIcon.width, taskIcon.height))
+        width: appIconExtent
+        height: appIconExtent
         roundToIconSize: false
 
         source: taskIcon.model.icon

@@ -363,8 +363,14 @@ uninstall_component() {
                 rm -f "$backup_dir/kdeglobals.$key"
             done
             rm_path "$HOME/.config/fontconfig/conf.d/60-windows-modern-segoe.conf"
+            rm_path "$HOME/.config/fontconfig/conf.d/25-windows-modern-typography.conf"
             rm_path "$HOME/.config/fontconfig/conf.d/20-windows-modern-greyscale.conf"
+            rm_path "$HOME/.config/plasma-workspace/env/windows-modern-typography.sh"
             rm_path "$HOME/.config/plasma-workspace/env/windows-modern-greyscale-text.sh"
+            rm_path "$HOME/.config/environment.d/90-windows-modern-fonts.conf"
+            if command -v systemctl &>/dev/null; then
+                systemctl --user unset-environment QT_NO_SYNTHESIZED_BOLD &>/dev/null || true
+            fi
             rm_path "$HOME/.local/share/fonts/selawik"
             rm_path "$HOME/.local/share/fonts/windows-modern-26h2"
             fc-cache &>/dev/null || true

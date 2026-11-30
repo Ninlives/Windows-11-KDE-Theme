@@ -163,8 +163,13 @@ Item {
     readonly property bool darkPanel: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
         === Kirigami.ColorUtils.Light
     readonly property bool menuActive: root.dashWindow?.menuShown ?? false
-    readonly property bool buttonHovered: mouseArea.containsMouse || root.activeFocus
+    readonly property bool taskbarSearchOpen: root.dashWindow?.taskbarSearchActive ?? false
+    readonly property bool buttonHovered: mouseArea.containsMouse || (root.activeFocus && !root.taskbarSearchOpen)
     readonly property bool buttonPressed: mouseArea.containsPress
+    onTaskbarSearchOpenChanged: {
+        if (taskbarSearchOpen && root.focus)
+            root.focus = false;
+    }
     readonly property real tileInset: TaskbarGeometry.panelTileInset()
     readonly property real tileSize: Math.max(0, Math.min(width, height) - 2 * tileInset)
 
@@ -222,6 +227,8 @@ Item {
         hoverEnabled: true
 
         onPressed: {
+            if (root.focus)
+                root.focus = false;
             if (root.useDefaultLogo) {
                 startLogo.beginPress();
             } else {

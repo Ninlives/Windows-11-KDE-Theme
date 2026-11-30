@@ -85,7 +85,7 @@ Item {
         if (root && root.visible)
             root.closeMenu();
     }
-    readonly property bool menuShown: root.visible
+    readonly property bool menuShown: root.visible && root.taskbarSearchAnchor === null
     readonly property bool searchShown: root.visible && root.searching
     readonly property bool taskbarSearchActive: searchShown && root.taskbarSearchAnchor !== null
     readonly property string taskbarQuery: taskbarSearchActive ? startSearch.searchText : ""
