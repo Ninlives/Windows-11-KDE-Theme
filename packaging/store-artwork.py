@@ -22,8 +22,8 @@ SOURCES = {
 ALIASES = ("discover", "org.kde.discover", "plasma-discover", "plasmadiscover", "muondiscover")
 LIMIT = 1024 * 1024
 INDEX = """[Icon Theme]
-Name=Windows Modern Light
-Comment=Light-mode Store artwork; all other icons inherit Windows Modern
+Name=Windows 11 Light
+Comment=Windows 11 26H2 icon theme for KDE Plasma 6 (Light mode)
 Inherits=windows-modern
 FollowsColorScheme=true
 KDE-Extensions=.svg
@@ -42,7 +42,7 @@ def get(url):
     hosts = ("commons.wikimedia.org", "upload.wikimedia.org")
     if urlparse(url).scheme != "https" or urlparse(url).hostname not in hosts:
         raise ValueError("Unexpected artwork URL")
-    with urlopen(Request(url, headers={"User-Agent": "KDE-Windows-Modern/1.0 (public artwork importer)"}), timeout=30) as response:
+    with urlopen(Request(url, headers={"User-Agent": "Windows-11-KDE-Theme/1.2.2 (public artwork importer)"}), timeout=30) as response:
         if urlparse(response.geturl()).hostname not in hosts:
             raise ValueError("Unexpected artwork redirect")
         data = response.read(LIMIT + 1)

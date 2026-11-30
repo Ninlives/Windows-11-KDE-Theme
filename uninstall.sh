@@ -226,6 +226,20 @@ uninstall_component() {
             rm_path "$HOME/.local/lib/qt6/plugins/plasma/applets/org.kde.plasma.icontasks.so"
             uninstalled_msg "$failures_before" "Icon Tasks uninstalled; stock icons-only task manager restored. Restart plasmashell to complete."
             ;;
+        contextmenu|desktopmenu)
+            qt_plug_dir="$(bash "$SCRIPT_DIR/scripts/qt-plugin-dir.sh" 2>/dev/null || echo /usr/lib64/qt6/plugins)"
+            rm_path "$qt_plug_dir/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
+            rm_path "$HOME/.local/lib/qt6/plugins/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
+            rm_path "$HOME/.local/lib64/qt6/plugins/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
+            rm_path "$HOME/.local/lib/qt-6/plugins/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
+            if command -v kreadconfig6 &>/dev/null && command -v kwriteconfig6 &>/dev/null; then
+                layout_file="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
+                if [ "$(kreadconfig6 --file "$layout_file" --group ActionPlugins --group 0 --key 'RightButton;NoModifier')" = "org.kde.windowsmodern.contextmenu" ]; then
+                    kwriteconfig6 --file "$layout_file" --group ActionPlugins --group 0 --key "RightButton;NoModifier" "org.kde.contextmenu"
+                fi
+            fi
+            uninstalled_msg "$failures_before" "Desktop Context Menu uninstalled; stock desktop menu restored."
+            ;;
         digitalclock)
             rm_path "/usr/share/plasma/plasmoids/org.kde.windowsmodern.digitalclock"
             rm_path "$HOME/.local/share/plasma/plasmoids/org.kde.windowsmodern.digitalclock"
@@ -319,12 +333,19 @@ uninstall_component() {
             info "Windows shortcuts removed; your previous keys are back."
             ;;
         sounds)
-            sound_backup="$HOME/.local/share/windows-modern/backup/sound-theme"
+            backup_dir="$HOME/.local/share/windows-modern/backup"
+            sound_backup="$backup_dir/sound-theme"
             if [ -f "$sound_backup" ] && command -v kwriteconfig6 &>/dev/null; then
-                kwriteconfig6 --file kdeglobals --group Sounds --key Theme "$(cat "$sound_backup")"
+                kwriteconfig6 --notify --file kdeglobals --group Sounds --key Theme "$(cat "$sound_backup")"
                 rm -f "$sound_backup"
             fi
+            if [ -f "$backup_dir/plasma_workspace.notifyrc" ]; then
+                mv -f "$backup_dir/plasma_workspace.notifyrc" "${XDG_CONFIG_HOME:-$HOME/.config}/plasma_workspace.notifyrc"
+            elif [ -f "$backup_dir/plasma_workspace.notifyrc.none" ]; then
+                rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/plasma_workspace.notifyrc" "$backup_dir/plasma_workspace.notifyrc.none"
+            fi
             rm_path "${XDG_DATA_HOME:-$HOME/.local/share}/sounds/windows-modern"
+            rm_path "${XDG_DATA_HOME:-$HOME/.local/share}/sounds/windows-modern-light"
             info "Sound theme restored; local imported assets are retained."
             ;;
         fonts)
@@ -377,19 +398,20 @@ uninstall_component() {
             if busctl --user status org.kde.kglobalaccel &>/dev/null; then
                 python3 "$SRC_DIR/scripts/windows-shortcuts.py" restore --group apps || true
             fi
-            info "App defaults restored. Haruna, KWrite and Mission Center stay installed;"
-            info "remove them with your package manager / flatpak if you want."
+            info "App defaults restored. Haruna and KWrite stay installed;"
+            info "remove them with your package manager if you want."
             ;;
         all)
-            for c in shortcuts apps sounds fonts themes icons lookfeel layout showdesk startmenu systray icontasks digitalclock taskbarbuttons sessionlock alttab greeter; do
+            for c in shortcuts apps sounds fonts themes icons lookfeel layout showdesk startmenu systray icontasks contextmenu digitalclock taskbarbuttons sessionlock alttab greeter; do
                 uninstall_component "$c"
             done
+            rm_path "${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env/windows-modern-plugins.sh"
             reset_kwin_borders
             offer_original_settings
             ;;
         *)
             err "Unknown component: $name"
-            echo "Available: themes, icons, lookfeel, layout, showdesk, startmenu, systray, icontasks, digitalclock, taskbarbuttons, sessionlock, alttab, shortcuts, apps, sounds, fonts, greeter, greetersystem, all"
+            echo "Available: themes, icons, lookfeel, layout, showdesk, startmenu, systray, icontasks, contextmenu, digitalclock, taskbarbuttons, sessionlock, alttab, shortcuts, apps, sounds, fonts, greeter, greetersystem, all"
             exit 1
             ;;
     esac
@@ -435,6 +457,7 @@ case "${1:-}" in
         echo "  startmenu  Start Menu applet"
     echo "  systray    System Tray"
     echo "  icontasks  Icon Tasks taskbar"
+    echo "  contextmenu Desktop right-click context menu"
     echo "  digitalclock Digital Clock"
     echo "  taskbarbuttons Search and Task View buttons"
     echo "  sessionlock Session lock screen (Meta+L)"

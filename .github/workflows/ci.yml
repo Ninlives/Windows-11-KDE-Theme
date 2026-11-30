@@ -162,13 +162,13 @@ jobs:
           cat "$RUNNER_TEMP"/integration-plugins/*/SHA256SUMS > "$RUNNER_TEMP/bundle-plugins/SHA256SUMS"
           cp "$RUNNER_TEMP"/integration-plugins/*/*.tar.gz "$RUNNER_TEMP/bundle-plugins/"
           WM_BUNDLE_PLUGINS_DIR="$RUNNER_TEMP/bundle-plugins" ./scripts/package.sh --integration
-          python3 scripts/verify-integration-bundle.py "$GITHUB_SHA" dist/KDE-Windows-Modern-*-integration-*.zip
-          (cd dist && sha256sum KDE-Windows-Modern-*-integration-*.zip > SHA256SUMS)
+          python3 scripts/verify-integration-bundle.py "$GITHUB_SHA" dist/Windows-11-KDE-Theme-*-integration-*.zip
+          (cd dist && sha256sum Windows-11-KDE-Theme-*-integration-*.zip > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: Windows-Modern-integration-${{ github.sha }}
+          name: Windows-11-KDE-Theme-integration-${{ github.sha }}
           path: |
-            dist/KDE-Windows-Modern-*-integration-*.zip
+            dist/Windows-11-KDE-Theme-*-integration-*.zip
             dist/SHA256SUMS
           if-no-files-found: error
 

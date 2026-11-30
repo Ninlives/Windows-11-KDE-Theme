@@ -3,37 +3,36 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
         "Category": "Windows and Tasks",
-        "Description": "Quickly access system features and application status icons",
+        "Description": "Windows 11 26H2 system tray, overflow flyout, and Quick Settings for KDE Plasma 6.",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"
         ],
         "Icon": "preferences-system-windows",
         "License": "GPL-2.0-or-later",
-        "Name": "System Tray (Windows Modern)",
+        "Name": "System Tray (Windows 11)",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern",
-        "Name[zh_CN]": "系统托盘（Windows Modern）",
-        "Description[zh_CN]": "快捷设置与应用状态图标",
-        "Name[zh_SG]": "系统托盘（Windows Modern）",
-        "Description[zh_SG]": "快捷设置与应用状态图标",
-        "Name[zh_Hans]": "系统托盘（Windows Modern）",
-        "Description[zh_Hans]": "快捷设置与应用状态图标",
-        "Name[zh_TW]": "系統匣與快速設定（Windows Modern）",
-        "Name[ja]": "システム トレイ (Windows Modern)",
-        "Name[ko]": "시스템 트레이 (Windows Modern)",
-        "Name[de]": "Infobereich (Windows Modern)",
-        "Name[fr]": "Zone de notification (Windows Modern)",
-        "Name[es]": "Bandeja del sistema (Windows Modern)",
-        "Name[ru]": "Область уведомлений (Windows Modern)",
-        "Name[pt_BR]": "Bandeja do sistema (Windows Modern)",
-        "Name[it]": "Area di notifica (Windows Modern)"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme",
+        "Name[zh_CN]": "系统托盘（Windows 11）",
+        "Description[zh_CN]": "Windows 11 26H2 快捷设置与应用状态图标",
+        "Name[zh_SG]": "系统托盘（Windows 11）",
+        "Description[zh_SG]": "Windows 11 26H2 快捷设置与应用状态图标",
+        "Name[zh_Hans]": "系统托盘（Windows 11）",
+        "Description[zh_Hans]": "Windows 11 26H2 快捷设置与应用状态图标",
+        "Name[zh_TW]": "系統匣與快速設定（Windows 11）",
+        "Name[ja]": "システム トレイ (Windows 11)",
+        "Name[ko]": "시스템 트레이 (Windows 11)",
+        "Name[de]": "Infobereich (Windows 11)",
+        "Name[fr]": "Zone de notification (Windows 11)",
+        "Name[es]": "Bandeja del sistema (Windows 11)",
+        "Name[ru]": "Область уведомлений (Windows 11)",
+        "Name[pt_BR]": "Bandeja do sistema (Windows 11)",
+        "Name[it]": "Area di notifica (Windows 11)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-ContainmentType": "CustomEmbedded"

@@ -58,6 +58,8 @@ let
     if cfg.privateAssets.enable && cfg.privateAssets.installCursors
     then "Windows-Modern-26H2"
     else "Bibata-Modern-Ice";
+  soundThemeName =
+    if cfg.flavor == "light" then "windows-modern-light" else "windows-modern";
 in
 {
   options.windowsModern = import ./options.nix {
@@ -151,6 +153,20 @@ in
         "$kwrite" --file plasmanotifyrc --group Notifications --key PopupPosition "BottomRight"
         "$kwrite" --file plasmanotifyrc --group Notifications --key ShowPopupTimeout --type bool false
 
+        ${lib.optionalString (cfg.privateAssets.enable && cfg.privateAssets.installSounds) ''
+          "$kwrite" --file kdeglobals --group Sounds --key Theme "${soundThemeName}"
+          if [ ! -L "$wm_config/plasma_workspace.notifyrc" ]; then
+            kread="${pkgs.kdePackages.kconfig}/bin/kreadconfig6"
+            if [ -z "$("$kread" --file plasma_workspace.notifyrc --group Event/startkde --key Action)" ]; then
+              "$kwrite" --file plasma_workspace.notifyrc --group Event/startkde --key Action "Sound"
+            fi
+            if [ -z "$("$kread" --file plasma_workspace.notifyrc --group Event/notification --key Action)" ]; then
+              "$kwrite" --file plasma_workspace.notifyrc --group Event/notification --key Action "Popup|Sound"
+              "$kwrite" --file plasma_workspace.notifyrc --group Event/notification --key Sound "message-new-instant"
+            fi
+          fi
+        ''}
+
         if [ "${lib.boolToString cfg.transparency.enable}" = "true" ]; then
           rm -f "$wm_data/windows-modern/transparency-off"
           "$kwrite" --file kwinrc --group Effect-blur --key BlurStrength 15
@@ -171,12 +187,12 @@ in
         fi
 
         ${lib.optionalString (cfg.accent != "auto") ''
-          "${wmPkgs.pythonEnv}/bin/python3" "${wmPkgs.theme}/share/windows-modern/scripts/theme/accent-control.py" \
-            select --manual "${cfg.accent}" >/dev/null 2>&1 || true
+          "${wmPkgs.pythonEnv}/bin/python3" -I "${wmPkgs.theme}/share/windows-modern/scripts/theme/accent-control.py" \
+            "${cfg.flavor}" manual -- "${cfg.accent}" >/dev/null 2>&1 || true
         ''}
         ${lib.optionalString (cfg.accent == "auto") ''
-          "${wmPkgs.pythonEnv}/bin/python3" "${wmPkgs.theme}/share/windows-modern/scripts/theme/accent-control.py" \
-            select --automatic >/dev/null 2>&1 || true
+          "${wmPkgs.pythonEnv}/bin/python3" -I "${wmPkgs.theme}/share/windows-modern/scripts/theme/accent-control.py" \
+            "${cfg.flavor}" automatic >/dev/null 2>&1 || true
         ''}
 
         ${lib.optionalString cfg.shortcuts.enable ''

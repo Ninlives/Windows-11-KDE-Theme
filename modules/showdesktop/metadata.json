@@ -3,17 +3,16 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             },
             {
                 "Email": "zrenfire@gmail.com",
                 "Name": "Chris Holland"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
         "Category": "Windows and Tasks",
-        "Description": "Windows 11 style show-desktop sliver. Minimizes all windows on click.",
+        "Description": "Windows 11 26H2 show-desktop corner sliver for KDE Plasma 6.",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"
@@ -21,24 +20,24 @@
         "Icon": "user-desktop",
         "Id": "org.kde.windowsmodern.showdesktop",
         "License": "GPL-2.0-or-later",
-        "Name": "Show Desktop (Windows Modern)",
+        "Name": "Show Desktop (Windows 11)",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern",
-        "Name[zh_CN]": "显示桌面（Windows Modern）",
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme",
+        "Name[zh_CN]": "显示桌面（Windows 11）",
         "Description[zh_CN]": "点击任务栏末端显示桌面",
-        "Name[zh_SG]": "显示桌面（Windows Modern）",
+        "Name[zh_SG]": "显示桌面（Windows 11）",
         "Description[zh_SG]": "点击任务栏末端显示桌面",
-        "Name[zh_Hans]": "显示桌面（Windows Modern）",
+        "Name[zh_Hans]": "显示桌面（Windows 11）",
         "Description[zh_Hans]": "点击任务栏末端显示桌面",
-        "Name[zh_TW]": "顯示桌面（Windows Modern）",
-        "Name[ja]": "デスクトップの表示 (Windows Modern)",
-        "Name[ko]": "바탕 화면 보기 (Windows Modern)",
-        "Name[de]": "Desktop anzeigen (Windows Modern)",
-        "Name[fr]": "Afficher le bureau (Windows Modern)",
-        "Name[es]": "Mostrar el escritorio (Windows Modern)",
-        "Name[ru]": "Свернуть все окна (Windows Modern)",
-        "Name[pt_BR]": "Mostrar a área de trabalho (Windows Modern)",
-        "Name[it]": "Mostra desktop (Windows Modern)"
+        "Name[zh_TW]": "顯示桌面（Windows 11）",
+        "Name[ja]": "デスクトップの表示 (Windows 11)",
+        "Name[ko]": "바탕 화면 보기 (Windows 11)",
+        "Name[de]": "Desktop anzeigen (Windows 11)",
+        "Name[fr]": "Afficher le bureau (Windows 11)",
+        "Name[es]": "Mostrar el escritorio (Windows 11)",
+        "Name[ru]": "Свернуть все окна (Windows 11)",
+        "Name[pt_BR]": "Mostrar a área de trabalho (Windows 11)",
+        "Name[it]": "Mostra desktop (Windows 11)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

@@ -33,7 +33,7 @@ CATALOG_SPECS = (
 def compile_mo(messages, language="zh_CN", plural_forms="nplurals=1; plural=0;"):
     catalog = dict(messages)
     catalog[""] = (
-        "Project-Id-Version: KDE-Windows-Modern\n"
+        "Project-Id-Version: Windows-11-KDE-Theme\n"
         f"Language: {language}\n"
         "Content-Type: text/plain; charset=UTF-8\n"
         f"Plural-Forms: {plural_forms}\n"

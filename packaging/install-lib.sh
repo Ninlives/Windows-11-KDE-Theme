@@ -200,6 +200,28 @@ ensure_dir() {
     mkdir -p "$1" 2>/dev/null || { err "Cannot create $1 — try running as root (sudo)"; exit 1; }
 }
 
+# Export user-local Qt 6 plugin directories into Plasma's session environment so
+# kwin_wayland and plasmashell on Arch/Fedora/Debian/Ubuntu/openSUSE discover
+# user-installed KWin effects and Plasma containmentactions without touching /usr.
+ensure_user_qt_plugin_env() {
+    [ "$UID" -ne 0 ] || return 0
+    local env_dir="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-workspace/env"
+    mkdir -p "$env_dir"
+    cat > "$env_dir/windows-modern-plugins.sh" <<'EOF'
+# Managed by Windows 11 Theme for KDE Plasma (removed by ./uninstall.sh)
+for _wm_p in "$HOME/.local/lib/qt6/plugins" "$HOME/.local/lib64/qt6/plugins" "$HOME/.local/lib/qt-6/plugins"; do
+    if [ -d "$_wm_p" ]; then
+        case ":${QT_PLUGIN_PATH:-}:" in
+            *":$_wm_p:"*) ;;
+            *) QT_PLUGIN_PATH="${_wm_p}${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" ;;
+        esac
+    fi
+done
+export QT_PLUGIN_PATH
+unset _wm_p
+EOF
+}
+
 # ── Reusable helpers ───────────────────────────────────────────────
 
 # True when running on a terminal (safe to prompt).
@@ -410,7 +432,7 @@ install_cursor_theme() {
 #
 # Testing: WM_PREBUILT_URL=<URL of a folder with the assets, file:// works>
 # uses those assets whatever the checkout is.
-PREBUILT_REPO_URL="https://github.com/Jeysef/KDE-Windows-Modern/releases/download"
+PREBUILT_REPO_URL="https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/download"
 
 # e.g. fedora45-plasma6.8.2-qt6.11.2-x86_64; empty when unknown.
 plugin_platform_key() {
@@ -805,7 +827,7 @@ ALT_TAB_LAYOUT="org.kde.windowsmodern.alttab"
 post_kwin_alt_tab_switcher() {
     command -v kwriteconfig6 &>/dev/null || return 0
     [ -d "$TABBOX_DIR/$ALT_TAB_LAYOUT" ] || return 0
-    step "KWin Alt+Tab → Windows Modern switcher"
+    step "KWin Alt+Tab → Windows 11 switcher"
     kwriteconfig6 --file kwinrc --group "TabBox" --key "LayoutName" "$ALT_TAB_LAYOUT"
     kwin_reconfigure
 }
@@ -821,7 +843,7 @@ ask_theme_variant() {
     fi
     echo "" >&2
     echo -e "${BOLD}┌──────────────────────────────────────────────────────┐${RESET}" >&2
-    echo -e "${BOLD}│  Choose the Windows Modern appearance mode             │${RESET}" >&2
+    echo -e "${BOLD}│  Choose the Windows 11 appearance mode (Light/Dark)    │${RESET}" >&2
     echo -e "${BOLD}└──────────────────────────────────────────────────────┘${RESET}" >&2
     echo "" >&2
     echo -e "  ${BOLD}1${RESET}) Light" >&2

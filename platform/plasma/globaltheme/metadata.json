@@ -3,8 +3,7 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
         "Category": "Global Themes (Plasma 6)",
@@ -12,15 +11,39 @@
             "Plasma/LookAndFeel"
         ],
         "EnabledByDefault": true,
-        "Description": "Windows Modern Dark theme for KDE Plasma 6. Based on Win11OS-kde by yeyushengfan258.",
+        "Description": "A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.",
+        "Description[zh_CN]": "基于 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 风格全局主题，集成浅色与深色模式。",
+        "Description[zh_SG]": "基于 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 风格全局主题，集成浅色与深色模式。",
+        "Description[zh_Hans]": "基于 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 风格全局主题，集成浅色与深色模式。",
+        "Description[zh_TW]": "基於 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 風格全域主題，整合淺色與深色模式。",
+        "Description[ja]": "Windows 11 26H2 を基準とした KDE Plasma 6 向け Windows 11 スタイル統合グローバルテーマ（ライト／ダーク対応）。",
+        "Description[ko]": "Windows 11 26H2를 기준으로 라이트 및 다크 모드를 통합한 KDE Plasma 6용 Windows 11 스타일 전역 테마입니다.",
+        "Description[de]": "Ein vollständiges, von Windows 11 inspiriertes globales Design für KDE Plasma 6 auf Basis von Windows 11 26H2 mit integriertem hellem und dunklem Modus.",
+        "Description[fr]": "Un thème global complet inspiré de Windows 11 pour KDE Plasma 6, basé sur Windows 11 26H2, avec modes clair et sombre intégrés.",
+        "Description[es]": "Un tema global completo inspirado en Windows 11 para KDE Plasma 6, basado en Windows 11 26H2, con modos claro y oscuro integrados.",
+        "Description[ru]": "Полная глобальная тема в стиле Windows 11 для KDE Plasma 6 на основе Windows 11 26H2 со встроенными светлым и тёмным режимами.",
+        "Description[pt_BR]": "Um tema global completo inspirado no Windows 11 para o KDE Plasma 6, baseado no Windows 11 26H2, com modos claro e escuro integrados.",
+        "Description[it]": "Un tema globale completo ispirato a Windows 11 per KDE Plasma 6, basato su Windows 11 26H2, con modalità chiara e scura integrate.",
         "Id": "org.kde.windowsmodern.dark",
         "License": "GPL-3.0-only",
-        "Name": "Windows Modern Dark",
+        "Name": "Windows 11",
+        "Name[zh_CN]": "Windows 11",
+        "Name[zh_SG]": "Windows 11",
+        "Name[zh_Hans]": "Windows 11",
+        "Name[zh_TW]": "Windows 11",
+        "Name[ja]": "Windows 11",
+        "Name[ko]": "Windows 11",
+        "Name[de]": "Windows 11",
+        "Name[fr]": "Windows 11",
+        "Name[es]": "Windows 11",
+        "Name[ru]": "Windows 11",
+        "Name[pt_BR]": "Windows 11",
+        "Name[it]": "Windows 11",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern",
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues"
     },
-    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Logout;Lock;Suspend;Shutdown;Hibernate;",
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Windows 11;26H2;Light;Dark;Logout;Lock;Suspend;Shutdown;Hibernate;",
     "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
     "X-Plasma-MainScript": "defaults",
     "X-Plasma-APIVersion": "2",

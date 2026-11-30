@@ -8,22 +8,59 @@ if [ "$UID" -eq 0 ]; then
     exit 1
 fi
 SOURCE="$NATIVE_ASSETS_DIR/sounds/windows-modern"
+SOURCE_LIGHT="$NATIVE_ASSETS_DIR/sounds/windows-modern-light"
 if [ ! -f "$SOURCE/index.theme" ]; then
     err "Import your Windows resources first (scripts/import-windows-assets.py)."
     exit 1
 fi
-SOUND_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sounds/windows-modern"
-BACKUP="$HOME/.local/share/windows-modern/backup/sound-theme"
-ensure_dir "$(dirname "$SOUND_DIR")"
-rm -rf "$SOUND_DIR"
+SOUND_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/sounds"
+SOUND_DIR="$SOUND_BASE/windows-modern"
+SOUND_DIR_LIGHT="$SOUND_BASE/windows-modern-light"
+BACKUP_DIR="$HOME/.local/share/windows-modern/backup"
+BACKUP="$BACKUP_DIR/sound-theme"
+NOTIFYRC_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/plasma_workspace.notifyrc"
+NOTIFYRC_BACKUP="$BACKUP_DIR/plasma_workspace.notifyrc"
+NOTIFYRC_NONE="$BACKUP_DIR/plasma_workspace.notifyrc.none"
+
+ensure_dir "$SOUND_BASE"
+rm -rf "$SOUND_DIR" "$SOUND_DIR_LIGHT"
 cp -a "$SOURCE" "$SOUND_DIR"
+if [ -f "$SOURCE_LIGHT/index.theme" ]; then
+    cp -a "$SOURCE_LIGHT" "$SOUND_DIR_LIGHT"
+fi
+
 if command -v kwriteconfig6 >/dev/null && command -v kreadconfig6 >/dev/null; then
-    ensure_dir "$(dirname "$BACKUP")"
+    ensure_dir "$BACKUP_DIR"
     if [ ! -f "$BACKUP" ]; then
         kreadconfig6 --file kdeglobals --group Sounds --key Theme --default ocean > "$BACKUP"
     fi
-    kwriteconfig6 --file kdeglobals --group Sounds --key Theme windows-modern
+    target_sound_theme="windows-modern"
+    if [ -f "$SOUND_DIR_LIGHT/index.theme" ] &&
+       [ "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" = "WindowsModernLight" ]; then
+        target_sound_theme="windows-modern-light"
+    fi
+    kwriteconfig6 --notify --file kdeglobals --group Sounds --key Theme "$target_sound_theme"
+
+    # Configure desktop session login chime (startkde -> desktop-login = imageres WAVE:5080)
+    # and generic KNotification sound while keeping firmware/Plymouth/greeter/logout silent
+    # and preserving any explicit user notification or mute preferences.
+    if [ ! -L "$NOTIFYRC_FILE" ]; then
+        if [ ! -f "$NOTIFYRC_BACKUP" ] && [ ! -f "$NOTIFYRC_NONE" ]; then
+            if [ -f "$NOTIFYRC_FILE" ]; then
+                cp -a "$NOTIFYRC_FILE" "$NOTIFYRC_BACKUP"
+            else
+                : > "$NOTIFYRC_NONE"
+            fi
+        fi
+        if [ -z "$(kreadconfig6 --file plasma_workspace.notifyrc --group Event/startkde --key Action)" ]; then
+            kwriteconfig6 --file plasma_workspace.notifyrc --group Event/startkde --key Action Sound
+        fi
+        if [ -z "$(kreadconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Action)" ]; then
+            kwriteconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Action "Popup|Sound"
+            kwriteconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Sound "message-new-instant"
+        fi
+    fi
 else
-    warn "Select Windows Modern (local) in System Settings > System Sounds."
+    warn "Select Windows 11 Dark / Windows 11 Light in System Settings > System Sounds."
 fi
-info "Local Windows sound theme installed. Existing notification sound enable/disable preference preserved."
+info "Windows 11 26H2 sound theme installed. Existing volume, mute, and per-event notification preferences preserved."

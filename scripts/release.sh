@@ -15,7 +15,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-REPO_SLUG="YohakuSama/KDE-Windows-Modern"
+REPO_SLUG="${WM_REPO_SLUG:-YohakuSama/Windows-11-KDE-Theme}"
 
 BOLD="\033[1m"; GREEN="\033[32m"; YELLOW="\033[33m"; RED="\033[31m"; CYAN="\033[36m"; RESET="\033[0m"
 info()  { echo -e "${GREEN}==>${RESET} ${BOLD}$*${RESET}"; }
@@ -115,7 +115,7 @@ if git rev-parse "$TAG" >/dev/null 2>&1; then
     warn "Tag ${TAG} already exists locally — reusing."
 else
     info "Creating tag ${TAG}..."
-    git tag -a "$TAG" -m "Windows Modern for KDE Plasma 6 — release ${TAG}"
+    git tag -a "$TAG" -m "Windows 11 Theme for KDE Plasma — release ${TAG}"
 fi
 step "tag ${TAG} ready"
 

@@ -3,20 +3,21 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
         "Category": "Window Management",
-        "Description": "Shows the volume, brightness and other on-screen displays bottom-centre, just above the taskbar, as on Windows 11.",
+        "Description": "Positions volume, brightness, and other on-screen displays bottom-center above the taskbar, matching Windows 11 26H2.",
         "EnabledByDefault": false,
         "Icon": "preferences-desktop-notification",
         "Id": "org.kde.windowsmodern.osd",
         "License": "GPL-3.0-or-later",
-        "Name": "Windows Modern: OSD above the taskbar",
+        "Name": "Windows 11: OSD above the taskbar",
+        "Name[zh_CN]": "Windows 11：任务栏上方 OSD",
+        "Name[zh_TW]": "Windows 11：工作列上方 OSD",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme"
     },
     "X-Plasma-API": "javascript",
     "X-Plasma-MainScript": "code/main.js"

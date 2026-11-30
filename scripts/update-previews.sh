@@ -23,8 +23,8 @@ CONVERT="$(command -v magick || command -v convert || true)"
 [[ -z "$CONVERT" ]] && { err "ImageMagick not found."; exit 1; }
 
 SHOT_DIR="$SRC_DIR/docs/screenshots"
-DARK_SRC="$SHOT_DIR/View-10.png"
-LIGHT_SRC="$SHOT_DIR/View-11.png"
+DARK_SRC="$SHOT_DIR/desktop.png"
+LIGHT_SRC="${WM_LIGHT_PREVIEW_SRC:-$SHOT_DIR/desktop.png}"
 
 DARK_DIR="$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews"
 LIGHT_DIR="$SCRIPT_DIR/store/lookfeel-light-previews"
@@ -37,6 +37,7 @@ done
 # ── Dark ───────────────────────────────────────────────────────────
 if [[ -f "$DARK_SRC" ]]; then
     info "Dark global theme previews (from $DARK_SRC)..."
+    mkdir -p "$DARK_DIR"
     "$CONVERT" "$DARK_SRC" -quality 90 -strip "$DARK_DIR/fullscreenpreview.jpg"
     "$CONVERT" "$DARK_SRC" -resize 172x105^ -gravity center -extent 172x105 "$DARK_DIR/preview.png"
     step "fullscreenpreview.jpg + preview.png"
@@ -48,6 +49,7 @@ fi
 # ── Light ──────────────────────────────────────────────────────────
 if [[ -f "$LIGHT_SRC" ]]; then
     info "Light global theme previews (from $LIGHT_SRC)..."
+    mkdir -p "$LIGHT_DIR"
     "$CONVERT" "$LIGHT_SRC" -quality 90 -strip "$LIGHT_DIR/fullscreenpreview.jpg"
     "$CONVERT" "$LIGHT_SRC" -resize 172x105^ -gravity center -extent 172x105 "$LIGHT_DIR/preview.png"
     step "fullscreenpreview.jpg + preview.png (the Store export reuses preview.png for splash.png)"

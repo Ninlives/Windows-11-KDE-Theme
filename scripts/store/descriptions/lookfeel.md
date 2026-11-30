@@ -8,11 +8,11 @@ Installing it from Discover or *Get New Global Themes* also installs, from this 
 
 The system tray with Quick Settings and the taskbar are compiled plugins, and Snap Layouts, the Windows shortcuts, the widget style and the lock and login screens need setup too, so they come from the free installer:
 
-    git clone https://github.com/Jeysef/KDE-Windows-Modern
-    cd KDE-Windows-Modern
+    git clone --recurse-submodules https://github.com/YohakuSama/Windows-11-KDE-Theme
+    cd Windows-11-KDE-Theme
     ./install.sh        # press Enter to install everything
 
-Or download the bundle from the [latest release](https://github.com/Jeysef/KDE-Windows-Modern/releases/latest). The installer saves your Plasma settings first, and `./uninstall.sh` puts your previous setup back.
+Or download the bundle from the [latest release](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest). The installer saves your Plasma settings first, and `./uninstall.sh` puts your previous setup back.
 
 ### What the full install gives you
 

@@ -156,7 +156,7 @@ let
     nativeBuildInputs = [ pythonEnv pkgs.gettext ];
   } ''
     mkdir -p "$out/share/locale"
-    python3 "${materializedSrc}/scripts/install-translations.py" --dest "$out/share/locale"
+    python3 "${materializedSrc}/scripts/install-translations.py" --locale-dir "$out/share/locale"
   '';
 
   # Pure declarative appearance package (Plasma desktoptheme dark/light, unified look-and-feel,
@@ -170,25 +170,23 @@ let
     dontBuild = true;
     installPhase = ''
       runHook preInstall
-      mkdir -p "$out/share/plasma/desktoptheme" \
-               "$out/share/plasma/look-and-feel" \
-               "$out/share/plasma/plasmoids" \
+      stage="$(mktemp -d)"
+      python3 scripts/theme/appearance-packages.py "$stage" --component runtime
+
+      mkdir -p "$out/share/plasma/plasmoids" \
                "$out/share/kwin/scripts" \
                "$out/share/kwin/tabbox" \
-               "$out/share/aurorae/themes" \
-               "$out/share/color-schemes" \
-               "$out/share/Kvantum" \
+               "$out/share/aurorae" \
                "$out/share/icons" \
                "$out/share/wallpapers" \
                "$out/share/windows-modern"
 
-      python3 scripts/theme/appearance-packages.py desktoptheme --mode dark --output "$out/share/plasma/desktoptheme"
-      python3 scripts/theme/appearance-packages.py desktoptheme --mode light --output "$out/share/plasma/desktoptheme"
-      python3 scripts/theme/appearance-packages.py lookfeel --mode unified --output "$out/share/plasma/look-and-feel"
-      python3 scripts/theme/appearance-packages.py aurorae --mode dark --output "$out/share/aurorae/themes"
-      python3 scripts/theme/appearance-packages.py aurorae --mode light --output "$out/share/aurorae/themes"
-      python3 scripts/theme/appearance-packages.py color-schemes --output "$out/share/color-schemes"
-      python3 scripts/theme/appearance-packages.py kvantum --output "$out/share/Kvantum"
+      cp -r "$stage/desktoptheme" "$out/share/plasma/desktoptheme"
+      cp -r "$stage/look-and-feel" "$out/share/plasma/look-and-feel"
+      cp -r "$stage/aurorae" "$out/share/aurorae/themes"
+      cp -r "$stage/color-schemes" "$out/share/color-schemes"
+      cp -r "$stage/Kvantum" "$out/share/Kvantum"
+      rm -rf "$stage"
 
       for applet in plasma/applets/*; do
         [ -d "$applet" ] || continue
@@ -203,8 +201,9 @@ let
       fi
 
       cp -r icons/windows-modern "$out/share/icons/windows-modern"
-      cp -r icons/windows-modern "$out/share/icons/windows-modern-light"
-      sed -i 's/^Name=Windows Modern$/Name=Windows Modern Light/' "$out/share/icons/windows-modern-light/index.theme" || true
+      chmod -R u+w "$out/share/icons/windows-modern"
+      python3 scripts/store-artwork.py apply bundled-store-artwork \
+        "$out/share/icons/windows-modern" "$out/share/icons/windows-modern-light"
 
       if [ -d wallpapers/Windows-modern ]; then
         cp -r wallpapers/Windows-modern "$out/share/wallpapers/Windows-modern"
@@ -241,41 +240,41 @@ let
       dontBuild = true;
       installPhase = ''
         runHook preInstall
-        mkdir -p "$out/share/windows-modern/native-assets" \
-                 "$out/share/windows-modern/shell-assets" \
+        mkdir -p "$out/share/windows-modern" \
                  "$out/share/icons" \
                  "$out/share/fonts/truetype/windows-modern-26h2" \
-                 "$out/share/sounds/windows-modern"
+                 "$out/share/sounds"
 
-        python3 scripts/import-windows-assets.py \
-          --source "${source}" \
-          --map scripts/native-assets-map.json \
-          --dest "$out/share/windows-modern/native-assets" || true
+        python3 scripts/import-windows-assets.py "${source}" \
+          --output "$out/share/windows-modern/native-assets"
 
-        python3 scripts/import-shell-assets.py \
-          --source "${source}" \
-          --dest "$out/share/windows-modern/shell-assets" || true
+        if [ -f "${source}/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
+          python3 scripts/import-shell-assets.py "${source}" \
+            --output "$out/share/windows-modern/shell-assets"
+        fi
 
         ${lib.optionalString installCursors ''
-          python3 scripts/import-cursor-assets.py \
-            --source "${source}" \
-            --dest "$out/share/icons/Windows-Modern-26H2" || true
+          if [ -f "${source}/Windows/Cursors/aero_arrow.cur" ]; then
+            python3 scripts/import-cursor-assets.py "${source}" \
+              --output "$out/share/icons"
+          fi
         ''}
 
         ${lib.optionalString installFonts ''
           for f in "${source}"/Windows/Fonts/segoeui*.ttf \
-                   "${source}"/Windows/Fonts/SegUIVar.ttf \
-                   "${source}"/Windows/Fonts/SegoeIcons.ttf \
+                   "${source}"/Windows/Fonts/Seguivf.ttf \
                    "${source}"/Windows/Fonts/Cascadia*.ttf \
                    "${source}"/Windows/Fonts/consola*.ttf \
-                   "${source}"/original/Windows/Fonts/*.ttf; do
+                   "${source}"/Program\ Files/WindowsApps/Microsoft.WindowsTerminal_*/Cascadia*.ttf; do
             [ -f "$f" ] && cp -f "$f" "$out/share/fonts/truetype/windows-modern-26h2/"
           done
         ''}
 
         ${lib.optionalString installSounds ''
-          for w in "${source}"/Windows/Media/*.wav "${source}"/original/Windows/Media/*.wav; do
-            [ -f "$w" ] && cp -f "$w" "$out/share/sounds/windows-modern/"
+          for st in windows-modern windows-modern-light; do
+            if [ -d "$out/share/windows-modern/native-assets/sounds/$st" ]; then
+              cp -r "$out/share/windows-modern/native-assets/sounds/$st" "$out/share/sounds/$st"
+            fi
           done
         ''}
         runHook postInstall

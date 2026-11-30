@@ -33,7 +33,7 @@ PATCHES=(
     "main-cpp.patch"
 )
 
-info "Installing Windows Modern PLM boot greeter..."
+info "Installing Windows 11 PLM boot greeter..."
 
 # ── Verify PLM source exists ──
 # A clone without --recursive (or GitHub's "Download ZIP", which never has
@@ -47,8 +47,8 @@ if [ ! -f "${PLM_DIR}/CMakeLists.txt" ]; then
     if [ ! -f "${PLM_DIR}/CMakeLists.txt" ]; then
         err "The Plasma Login Manager source is missing (${PLM_DIR} is empty)."
         err "This copy has no git submodules: GitHub's \"Download ZIP\" leaves them out."
-        err "Use the release bundle (KDE-Windows-Modern-<version>.zip on the Releases page),"
-        err "or clone with:  git clone --recursive https://github.com/YohakuSama/KDE-Windows-Modern.git"
+        err "Use the release bundle (Windows-11-KDE-Theme-<version>.zip on the Releases page),"
+        err "or clone with:  git clone --recursive https://github.com/YohakuSama/Windows-11-KDE-Theme.git"
         exit 1
     fi
 fi

@@ -1,5 +1,5 @@
-Windows 11's colors for KDE Plasma 6: **Windows Modern Dark** and **Windows Modern Light** color schemes, with Windows' blue accent.
+Windows 11 26H2 color schemes for KDE Plasma 6: **Windows 11 Dark** and **Windows 11 Light**.
 
 Choose them in *System Settings → Colors & Themes → Colors*.
 
-Part of [Windows Modern](https://github.com/Jeysef/KDE-Windows-Modern), a Windows 11 look and feel for Plasma 6; the Windows Modern global themes install these automatically. Based on Win11OS-kde by yeyushengfan258. License: GPL-3.0.
+Part of [Windows 11 Theme for KDE Plasma](https://github.com/YohakuSama/Windows-11-KDE-Theme). Based on Win11OS-kde by yeyushengfan258. License: GPL-3.0.

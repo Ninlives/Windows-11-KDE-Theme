@@ -10,7 +10,7 @@
 #    ./scripts/package.sh --owner       # private test bundle, source builds + native resources
 #
 #  Output: dist/WindowsModern-<component>-<version>.zip  (KDE Store items)
-#          dist/KDE-Windows-Modern-<version>.zip         (full GitHub bundle)
+#          dist/Windows-11-KDE-Theme-<version>.zip       (full GitHub bundle)
 #          dist/.manifest  — exact list of artifacts built by this run;
 #                            scripts/release.sh uploads only these.
 # ───────────────────────────────────────────────────────────────────
@@ -219,11 +219,11 @@ FULL_VER="$(get_version "$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dar
 [[ -z "$FULL_VER" ]] && FULL_VER="1.0.0"
 build_revision="$(git -C "$SRC_DIR" rev-parse HEAD)"
 build_short="$(git -C "$SRC_DIR" rev-parse --short "$build_revision")"
-FULL_OUT="$DIST_DIR/KDE-Windows-Modern-${FULL_VER}.zip"
+FULL_OUT="$DIST_DIR/Windows-11-KDE-Theme-${FULL_VER}.zip"
 if [[ "$INTEGRATION" -eq 1 ]]; then
-    FULL_OUT="$DIST_DIR/KDE-Windows-Modern-${FULL_VER}-integration-$build_short.zip"
+    FULL_OUT="$DIST_DIR/Windows-11-KDE-Theme-${FULL_VER}-integration-$build_short.zip"
 elif [[ "$OWNER" -eq 1 ]]; then
-    FULL_OUT="$DIST_DIR/KDE-Windows-Modern-${FULL_VER}-owner-$build_short.zip"
+    FULL_OUT="$DIST_DIR/Windows-11-KDE-Theme-${FULL_VER}-owner-$build_short.zip"
 fi
 if [[ -n "$(git -C "$SRC_DIR" status --porcelain --untracked-files=no)" ]]; then
     if [[ "$OWNER" -eq 1 ]]; then
@@ -246,10 +246,10 @@ rm -f "$FULL_OUT"
 exclusions="$(python3 "$SCRIPT_DIR/verify-owner-bundle.py" --archive-excludes "$build_revision")"
 mapfile -t archive_excludes <<< "$exclusions"
 archive_paths=(. "${archive_excludes[@]}")
-git -C "$SRC_DIR" archive --format=zip --prefix="KDE-Windows-Modern-${FULL_VER}/" \
+git -C "$SRC_DIR" archive --format=zip --prefix="Windows-11-KDE-Theme-${FULL_VER}/" \
     -o "$FULL_OUT" "$build_revision" -- "${archive_paths[@]}"
 if ! python3 -I "$SCRIPT_DIR/materialize-modules.py" --append-archive "$FULL_OUT" \
-        --revision "$build_revision" --prefix "KDE-Windows-Modern-${FULL_VER}/"; then
+        --revision "$build_revision" --prefix "Windows-11-KDE-Theme-${FULL_VER}/"; then
     rm -f "$FULL_OUT"
     err "Failed to materialize the committed native package payload."
     exit 1
@@ -265,7 +265,7 @@ if [[ -n "$PLM_PIN" ]] && git -C "$SRC_DIR/$PLM_REL" cat-file -e "${PLM_PIN}^{co
         PLM_ZIP="$(mktemp --suffix=.zip)"
     fi
     git -C "$SRC_DIR/$PLM_REL" archive --format=zip \
-        --prefix="KDE-Windows-Modern-${FULL_VER}/${PLM_REL}/" -o "$PLM_ZIP" "$PLM_PIN"
+        --prefix="Windows-11-KDE-Theme-${FULL_VER}/${PLM_REL}/" -o "$PLM_ZIP" "$PLM_PIN"
     python3 -I - "$FULL_OUT" "$PLM_ZIP" <<'PYEOF'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "a", zipfile.ZIP_DEFLATED) as out, zipfile.ZipFile(sys.argv[2]) as plm:
@@ -293,7 +293,7 @@ if [[ "$INTEGRATION" -eq 1 ]]; then
     (cd "$plugins" && sha256sum -c SHA256SUMS)
     stage="$(mktemp -d)"
     trap 'rm -rf "$stage"' EXIT
-    prefix="KDE-Windows-Modern-${FULL_VER}"
+    prefix="Windows-11-KDE-Theme-${FULL_VER}"
     mkdir -p "$stage/$prefix/prebuilt" "$stage/$prefix/bundled-cursors"
     cp -a "$plugins/." "$stage/$prefix/prebuilt/"
     fetch_cursor_assets "$stage/$prefix/bundled-cursors/$CURSOR_THEME" || { err "Could not verify and stage cursor artwork"; exit 1; }
@@ -305,7 +305,7 @@ if [[ "$INTEGRATION" -eq 1 ]]; then
 fi
 if [[ "$OWNER" -eq 1 ]]; then
     stage="$owner_work/stage"
-    prefix="KDE-Windows-Modern-${FULL_VER}"
+    prefix="Windows-11-KDE-Theme-${FULL_VER}"
     mkdir -p "$stage/$prefix"
     bash "$SCRIPT_DIR/stage-native-resources.sh" "$stage/$prefix/native-resources"
     # A source-build test archive never tries to download stale release binaries.
@@ -321,9 +321,9 @@ if ! git -C "$SRC_DIR" ls-tree -d "$build_revision" bundled-store-artwork | grep
     else
         store_stage="$(mktemp -d)"
     fi
-    mkdir -p "$store_stage/KDE-Windows-Modern-${FULL_VER}"
-    cp -a "$DIST_DIR/.store-artwork" "$store_stage/KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork"
-    (cd "$store_stage" && zip -qry "$FULL_OUT" "KDE-Windows-Modern-${FULL_VER}/bundled-store-artwork")
+    mkdir -p "$store_stage/Windows-11-KDE-Theme-${FULL_VER}"
+    cp -a "$DIST_DIR/.store-artwork" "$store_stage/Windows-11-KDE-Theme-${FULL_VER}/bundled-store-artwork"
+    (cd "$store_stage" && zip -qry "$FULL_OUT" "Windows-11-KDE-Theme-${FULL_VER}/bundled-store-artwork")
     rm -rf "$store_stage"
 fi
 if [[ "$OWNER" -eq 1 ]]; then

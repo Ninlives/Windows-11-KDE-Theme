@@ -1,17 +1,20 @@
 # Attribution & Licenses
 
-Windows Modern is a derivative work released under the GNU General Public
+**Windows 11 Theme for KDE Plasma** (`Windows-11-KDE-Theme`) is a derivative
+work maintained by **Yohaku** and released under the GNU General Public
 License v3.0 (GPL-3.0). This file lists the upstream projects that were
 used to create it and the licenses that apply to them.
 
 ## Project License
 
-- **Windows Modern** — GPL-3.0 (see `LICENSE`)
+- **Windows 11 Theme for KDE Plasma** — GPL-3.0 (see `LICENSE`)
 
 ## Code & Theme Components
 
 | Component | Author | Source | License | Usage |
 |-----------|--------|--------|---------|-------|
+| KDE-Rounded-Corners | Matin Lotfaliei | <https://github.com/matinlotfali/KDE-Rounded-Corners> | GPL-3.0+ | KWin compositor window rounded corners, 1px border stroke, and shadow architecture reference |
+| KDE-Windows-Modern | Jeysef | Historical ancestor | GPL-3.0 | Earlier Plasma 6 applet, theme, and installer foundation |
 | Win11OS-kde | yeyushengfan258 | <https://github.com/yeyushengfan258/Win11OS-kde> | GPL-3.0 | Base Plasma desktop theme, Aurorae window decorations, Kvantum configs, color schemes, look-and-feel packages |
 | Fluent-kde | vinceliuice | <https://github.com/vinceliuice/Fluent-kde> | GPL-3.0 | Kvantum SVG and configuration base |
 | OnzeMenuKDE | adhec | <https://github.com/adhec/OnzeMenuKDE> | GPL-3.0 / GPL-2.0+ | Start menu ancestor |

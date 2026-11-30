@@ -3,18 +3,19 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
-        "Description": "Windows 11-style Alt+Tab: aspect-correct window previews in centered rows",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
+        "Description": "Windows 11 26H2 Alt+Tab window switcher with aspect-correct previews in centered rows.",
         "EnabledByDefault": true,
         "Id": "org.kde.windowsmodern.alttab",
         "License": "GPL-3.0-or-later",
-        "Name": "Windows Modern",
+        "Name": "Windows 11",
+        "Name[zh_CN]": "Windows 11",
+        "Name[zh_TW]": "Windows 11",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme"
     },
     "X-Plasma-API": "declarativeappletscript"
 }

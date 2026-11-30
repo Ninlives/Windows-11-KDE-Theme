@@ -6,7 +6,7 @@ let
   inherit (lib) mkEnableOption mkOption types;
 in
 {
-  enable = mkEnableOption "Windows Modern (Windows 11 26H2 Build 26300.9974 fidelity suite for KDE Plasma 6)";
+  enable = mkEnableOption "Windows 11 Theme for KDE Plasma (based on Windows 11 26H2, with integrated Light and Dark modes)";
 
   flavor = mkOption {
     type = types.enum [ "dark" "light" ];

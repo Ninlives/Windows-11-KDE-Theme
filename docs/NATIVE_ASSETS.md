@@ -90,7 +90,7 @@ SVG glyphs, not an installed text font.
 
 The development Git checkout (not the installation ZIP) includes read-only coverage and inspection tools, the
 metadata-only reference snapshot, and tests. See the current
-[native coverage guide](https://github.com/YohakuSama/KDE-Windows-Modern/blob/main/docs/NATIVE_COVERAGE.md)
+[native coverage guide](NATIVE_COVERAGE.md)
 for development checks.
 
 For an unidentified newer icon or embedded font, inspect an authorized local

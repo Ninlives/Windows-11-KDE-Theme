@@ -11,7 +11,7 @@
 source "$(dirname "$0")/install-lib.sh"
 prepare_module_sources
 
-info "Installing the shared Windows Modern global theme..."
+info "Installing the Windows 11 global theme..."
 
 ensure_dir "$LOOKFEEL_DIR"
 appearance_stage="$(mktemp -d)"
@@ -69,7 +69,11 @@ apply_appearance_mode "$variant"
 # Let the layout script finish writing panels before restarting Plasma.
 sleep 1
 restart_plasmashell
-bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
+if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
+    bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
+else
+    bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper not applied; set it manually in Desktop Settings."
+fi
 
 echo ""
 info "Done. If panels do not appear, run:"

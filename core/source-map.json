@@ -331,6 +331,9 @@
     "packaging/install-apps.sh": [
       "scripts/install-apps.sh"
     ],
+    "packaging/install-contextmenu.sh": [
+      "scripts/install-contextmenu.sh"
+    ],
     "packaging/install-deps.sh": [
       "scripts/install-deps.sh"
     ],
@@ -843,6 +846,7 @@
     "plasma/windowswitcher/org.kde.windowsmodern.alttab",
     "scripts/install-alttab.sh",
     "scripts/install-apps.sh",
+    "scripts/install-contextmenu.sh",
     "scripts/install-digitalclock.sh",
     "scripts/install-fonts.sh",
     "scripts/install-icons.sh",

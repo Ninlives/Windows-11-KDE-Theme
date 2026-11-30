@@ -17,6 +17,7 @@ plasma/applets/org.kde.windowsmodern.icontasks/build/
 /.yolo.json
 /.opencode/
 /add.txt
+/AGENTS.md.bak
 # Release build artifacts
 /dist/
 
@@ -33,7 +34,12 @@ __pycache__/
 /native-assets/
 
 # Local screenshots and generated coverage reports (never theme payload)
-/docs/screenshots/
+/docs/screenshots/*
+!/docs/screenshots/desktop.png
+!/docs/screenshots/start-menu.png
+!/docs/screenshots/search.png
+!/docs/screenshots/quick-settings.png
+!/docs/screenshots/notifications-calendar.png
 /icon-coverage-source.json
 /icon-coverage-installed.json
 /windows-resource-catalog.json
@@ -175,6 +181,7 @@ __pycache__/
 /plasma/windowswitcher/org.kde.windowsmodern.alttab/
 /scripts/install-alttab.sh
 /scripts/install-apps.sh
+/scripts/install-contextmenu.sh
 /scripts/install-digitalclock.sh
 /scripts/install-fonts.sh
 /scripts/install-icons.sh

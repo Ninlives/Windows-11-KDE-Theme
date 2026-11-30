@@ -66,6 +66,7 @@ install_rounded_corners_effect() {
             rm -f "$dst_dir"/kwin_effect_windowsmodern_corners*.so
             dst="$dst_dir/kwin_effect_windowsmodern_corners_${h16}.so"
             install -Dm755 "$built_so" "$dst"
+            ensure_user_qt_plugin_env
             step "Window rounded corners (KWin compositor effect)"
         fi
     else
@@ -130,8 +131,13 @@ install_native_shell_assets
 
 step "Wallpapers"
 ensure_dir "$WALLPAPER_DIR"
-if [ "$UID" -ne 0 ]; then
-    bash "$SRC_DIR/scripts/prepare-native-assets.sh" || exit 1
+if [ "$UID" -ne 0 ] && {
+    [ -n "${WM_NATIVE_RESOURCE_SOURCE:-}" ] ||
+    [ -f "${WM_26H2_SOURCE:-$SRC_DIR/26H2}/Windows/Fonts/SegoeIcons.ttf" ] ||
+    [ -f "$SRC_DIR/native-resources/resource-manifest.json" ] ||
+    [ -f "$NATIVE_ASSETS_DIR/manifest.json" ];
+}; then
+    bash "$SRC_DIR/scripts/prepare-native-assets.sh" || warn "Local 26H2 asset import skipped; using bundled public fallback."
 fi
 if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ] && [ -d "$NATIVE_ASSETS_DIR/wallpapers/Windows-modern" ]; then
     step "Installing original Windows wallpaper packages"
@@ -156,8 +162,10 @@ if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ] && [ -d "$NATIV
         fi
         rm -rf "$stage"
     done
-else
-    warn "Original wallpaper installation requires a desktop-user session. Keeping existing wallpapers."
+elif [ -d "$SRC_DIR/wallpaper/Windows-modern" ]; then
+    step "Installing bundled Windows-modern wallpaper package"
+    rm -rf "$WALLPAPER_DIR/Windows-modern"
+    cp -a "$SRC_DIR/wallpaper/Windows-modern" "$WALLPAPER_DIR/"
 fi
 
 if [ "$UID" -ne 0 ]; then
@@ -189,6 +197,10 @@ if ! is_batch && [ "$UID" -ne 0 ]; then
             kwriteconfig6 --notify --file kcminputrc --group Mouse --key cursorTheme "$NATIVE_CURSOR_THEME"
         fi
     fi
-    bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
+    if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
+        bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
+    else
+        bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper not applied; set it manually in Desktop Settings."
+    fi
     bash "$SRC_DIR/scripts/theme/switch-mode.sh" --sync-accent || warn "Kvantum accent synchronization incomplete."
 fi

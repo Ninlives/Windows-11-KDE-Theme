@@ -3,13 +3,12 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
         "Category": "Date and Time",
-        "Description": "Windows 11 style digital clock with calendar popup for Plasma 6.",
+        "Description": "Windows 11 26H2 digital clock, calendar flyout, and notification center for KDE Plasma 6.",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"
@@ -17,24 +16,24 @@
         "Icon": "preferences-system-time",
         "Id": "org.kde.windowsmodern.digitalclock",
         "License": "GPL-2.0-or-later",
-        "Name": "Digital Clock (Windows Modern)",
+        "Name": "Digital Clock (Windows 11)",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern",
-        "Name[zh_CN]": "数字时钟（Windows Modern）",
-        "Description[zh_CN]": "Windows 11 风格时钟、日历和通知中心",
-        "Name[zh_SG]": "数字时钟（Windows Modern）",
-        "Description[zh_SG]": "Windows 11 风格时钟、日历和通知中心",
-        "Name[zh_Hans]": "数字时钟（Windows Modern）",
-        "Description[zh_Hans]": "Windows 11 风格时钟、日历和通知中心",
-        "Name[zh_TW]": "時鐘與通知中心（Windows Modern）",
-        "Name[ja]": "時計と通知センター (Windows Modern)",
-        "Name[ko]": "시계 및 알림 센터 (Windows Modern)",
-        "Name[de]": "Uhr & Benachrichtigungscenter (Windows Modern)",
-        "Name[fr]": "Horloge et notifications (Windows Modern)",
-        "Name[es]": "Reloj y notificaciones (Windows Modern)",
-        "Name[ru]": "Часы и уведомления (Windows Modern)",
-        "Name[pt_BR]": "Relógio e notificações (Windows Modern)",
-        "Name[it]": "Orologio e notifiche (Windows Modern)"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme",
+        "Name[zh_CN]": "数字时钟（Windows 11）",
+        "Description[zh_CN]": "Windows 11 26H2 时钟、日历和通知中心",
+        "Name[zh_SG]": "数字时钟（Windows 11）",
+        "Description[zh_SG]": "Windows 11 26H2 时钟、日历和通知中心",
+        "Name[zh_Hans]": "数字时钟（Windows 11）",
+        "Description[zh_Hans]": "Windows 11 26H2 时钟、日历和通知中心",
+        "Name[zh_TW]": "時鐘與通知中心（Windows 11）",
+        "Name[ja]": "時計と通知センター (Windows 11)",
+        "Name[ko]": "시계 및 알림 센터 (Windows 11)",
+        "Name[de]": "Uhr & Benachrichtigungscenter (Windows 11)",
+        "Name[fr]": "Horloge et notifications (Windows 11)",
+        "Name[es]": "Reloj y notificaciones (Windows 11)",
+        "Name[ru]": "Часы и уведомления (Windows 11)",
+        "Name[pt_BR]": "Relógio e notificações (Windows 11)",
+        "Name[it]": "Orologio e notifiche (Windows 11)"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [

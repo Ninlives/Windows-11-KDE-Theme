@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish Windows Modern to the KDE Store (store.kde.org).
+"""Publish Windows 11 Theme for KDE Plasma components to the KDE Store (store.kde.org).
 
 The store has no upload API and sits behind an anti-bot check, so this
 drives a real Firefox with its own profile (WebDriver BiDi, see bidi.py).
@@ -28,7 +28,7 @@ from bidi import PORT, Browser  # noqa: E402
 
 PROFILE = pathlib.Path.home() / ".local/share/windows-modern/store-firefox"
 STORE = "https://store.kde.org"
-REPO_URL = "https://github.com/Jeysef/KDE-Windows-Modern"
+REPO_URL = "https://github.com/YohakuSama/Windows-11-KDE-Theme"
 PRODUCTS_FILE = HERE / "products.json"
 FILES_STEP = "#add-product-form-t-2"
 CHANGELOG_STEP = "#add-product-form-t-3"
@@ -67,7 +67,7 @@ def launch(_args):
     PROFILE.mkdir(parents=True, exist_ok=True)
     subprocess.Popen(["firefox", "--profile", str(PROFILE), "--no-remote", "--new-instance",
                       "--remote-debugging-port", str(PORT), "--width", "1400", "--height", "1000",
-                      f"{STORE}/u/Jeysef/products"],
+                      f"{STORE}/u/Yohaku/products"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     print("Store Firefox started. Sign in there if the page asks you to.")
 

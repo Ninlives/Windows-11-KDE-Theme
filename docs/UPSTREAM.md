@@ -18,6 +18,7 @@ is never merged automatically: read the upstream diff, then port by hand.
 | Show desktop (`plasma/applets/org.kde.windowsmodern.showdesktop`) | plasma-desktop `applets/showdesktop` | June 2026 (6.6/6.7) | any 6 |
 | Lock screen (`plasma/shells/org.kde.windowsmodern.lockscreen`) | plasma-workspace `lookandfeel/org.kde.breeze/contents/lockscreen` | 6.8.2 | older than 6.8 still loads (see below) |
 | Login screen, greeter (`third_party/plasma-login-manager` + `plasma/look-and-feel/org.kde.windowsmodern.dark/patches`) | plasma-login-manager | v6.8.2, commit `e061af40` (git submodule) | 6.6 (Plasma Login Manager first shipped then) |
+| Window rounded corners & compositor materials (`plasma/kwineffects/org.kde.windowsmodern.roundedcorners`) | `matinlotfali/KDE-Rounded-Corners` (`GPL-3.0-or-later`) | KWin 6 `OffscreenEffect` architecture | 6.8 |
 
 Not forks: the Start menu, Search box and Task View are our own code. The
 Start menu uses KDE's Kicker models (`org.kde.plasma.private.kicker`),
@@ -55,6 +56,13 @@ record the tag or commit in this table whenever a component is synced.
   every screen.
 - **Greeter**: `patches/main-cpp.patch` on top of plasma-login-manager;
   the submodule itself stays clean.
+- **Window rounded corners & compositor materials**: adapted from
+  `matinlotfali/KDE-Rounded-Corners` (`GPL-3.0-or-later`, copyright and
+  attribution headers preserved in `modules/windowmanager/roundedcorners/`),
+  rewritten around KWin 6.8's `colormanagement.glsl`, partition-of-unity
+  8/4 DIP SDF corner clipping, 1 DIP surface/accent strokes, Direct2D
+  perceptual-sRGB `AcrylicLuminosity` + grain backdrop composition, modal
+  `Smoke` dimming, and analytical SDF `ThemeShadow`.
 
 ## Updating to a new Plasma version
 

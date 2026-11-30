@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
-#  Windows Modern — unified installer
+#  Windows 11 Theme for KDE Plasma — unified installer
 #
 #  Usage:  ./install.sh              Interactive menu (default = Everything)
 #          ./install.sh all          Install everything (asks Light/Dark)
@@ -87,6 +87,7 @@ install_everything() {
     install_component startmenu
     install_component systray
     install_component icontasks
+    install_component contextmenu
     install_component digitalclock
     install_component taskbarbuttons   # Add Widgets only, not on the panel
     install_component sessionlock
@@ -122,7 +123,11 @@ install_everything() {
     sleep 1
     restart_plasmashell
     if [ "$UID" -ne 0 ]; then
-        bash "$SRC_DIR/scripts/set-wallpaper.sh" || FAILED_COMPONENTS+=(wallpaper)
+        if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
+            bash "$SRC_DIR/scripts/set-wallpaper.sh" || FAILED_COMPONENTS+=(wallpaper)
+        else
+            bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper fallback skipped; keeping current wallpaper."
+        fi
         bash "$SRC_DIR/scripts/theme/switch-mode.sh" --initialize-accent || FAILED_COMPONENTS+=(accent)
     fi
 
@@ -154,6 +159,7 @@ install_all_applets() {
     install_component startmenu
     install_component systray
     install_component icontasks
+    install_component contextmenu
     install_component digitalclock
     install_component taskbarbuttons
     unset WM_BATCH
@@ -187,16 +193,20 @@ install_preview() {
     apply_lookandfeel "$(lookfeel_id "$variant")" "" native
     apply_appearance_mode "$variant"
     restart_plasmashell
-    bash "$SRC_DIR/scripts/set-wallpaper.sh" || FAILED_COMPONENTS+=(wallpaper)
-    info "Preview installed. Add Windows Modern Start, Search, Task View and Digital Clock through Add Widgets."
+    if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
+        bash "$SRC_DIR/scripts/set-wallpaper.sh" || FAILED_COMPONENTS+=(wallpaper)
+    else
+        bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper fallback skipped; keeping current wallpaper."
+    fi
+    info "Preview installed. Add Windows 11 Start, Search, Task View and Digital Clock through Add Widgets."
     warn "Existing tray and task manager remain in place; custom C++ plugins and login/lock overlay are outside preview."
 }
 
 menu() {
     echo ""
-    echo -e "${BOLD}${BLUE}╔══════════════════════════════════════════╗${RESET}"
-    echo -e "${BOLD}${BLUE}║    Windows Modern — Unified Installer    ║${RESET}"
-    echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════╝${RESET}"
+    echo -e "${BOLD}${BLUE}╔══════════════════════════════════════════════════╗${RESET}"
+    echo -e "${BOLD}${BLUE}║  Windows 11 Theme for KDE Plasma — Installer     ║${RESET}"
+    echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════════════╝${RESET}"
     echo ""
     echo -e "  ${BOLD}Appearance${RESET}"
     echo -e "    ${BOLD}1${RESET})  Everything (themes + icons + applets + layout + shortcuts + apps)"
@@ -221,9 +231,10 @@ menu() {
     echo ""
     echo -e "  ${BOLD}Behaviour & setup${RESET}"
     echo -e "    ${BOLD}16${RESET}) Windows keyboard shortcuts (Win+Up/Down, Win+Tab, Win+R, Win+A...)"
-    echo -e "    ${BOLD}17${RESET}) Apps: Haruna, KWrite, Mission Center, Snipping Tool behaviour"
-    echo -e "    ${BOLD}18${RESET}) Dependencies only (Kvantum, Flatpak, C++ build tools)"
+    echo -e "    ${BOLD}17${RESET}) Apps: Haruna, KWrite, KDE System Monitor, Snipping Tool behaviour"
+    echo -e "    ${BOLD}18${RESET}) Dependencies only (Kvantum, C++ build headers)"
     echo -e "    ${BOLD}19${RESET}) Fonts: Segoe UI or Selawik, Cascadia Mono"
+    echo -e "    ${BOLD}20${RESET}) Desktop right-click context menu (C++ — requires compiler)"
     echo ""
     echo -e "    ${BOLD}0${RESET})  Quit"
     echo ""
@@ -256,6 +267,7 @@ menu() {
         17) install_component apps ;;
         18) install_component deps ;;
         19) install_component fonts ;;
+        20) install_component contextmenu ;;
         0)  echo "Nothing installed."; exit 0 ;;
         *)  err "Invalid choice."; exit 1 ;;
     esac
@@ -307,21 +319,22 @@ case "${1:-menu}" in
         echo "    wallpaper      Restore the imported original Windows 11 Bloom to all desktops"
         echo "    wallpaper --allow-fallback   Explicitly select the public substitute"
         echo "    translations   Install the Simplified Chinese applet catalogs"
-        echo "    icons          Windows Modern icon pack"
-        echo "    lookfeel       Global themes (asks Light/Dark)"
+        echo "    icons          Windows 11 icon pack"
+        echo "    lookfeel       Windows 11 global theme (Light / Dark)"
         echo "    layout         Panel layout template"
         echo "    showdesk       Show Desktop applet"
         echo "    startmenu      Start Menu applet"
         echo "    systray        System Tray (C++ — needs compiler)"
         echo "    icontasks      Icon Tasks taskbar (C++ — needs compiler)"
+        echo "    contextmenu    Desktop right-click context menu (C++ — needs compiler)"
         echo "    digitalclock   Digital Clock (QML)"
         echo "    taskbarbuttons Search and Task View buttons (optional; add them from Add Widgets)"
         echo "    applets        All applets (the taskbar buttons are installed, not placed)"
         echo "    sessionlock    Session lock screen (Meta+L)"
         echo "    alttab         Windows 11-style Alt+Tab window switcher"
         echo "    shortcuts      Windows keyboard shortcuts (backs up and replaces some KDE keys)"
-        echo "    apps           Haruna, KWrite, Mission Center; video default; Snipping Tool behaviour"
-        echo "    deps           Kvantum, Flatpak and the C++ applets' build dependencies"
+        echo "    apps           Haruna, KWrite, KDE System Monitor; video default; Snipping Tool behaviour"
+        echo "    deps           Kvantum and C++ plugin build dependencies"
         echo "    fonts          Segoe UI (or open Selawik if missing) and Cascadia Mono"
         echo "    sounds         Local Windows sound theme (requires resource import)"
         echo "    transparency   on|off|refresh — Windows' Transparency effects switch (off: solid windows and popups)"

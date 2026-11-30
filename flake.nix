@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Declarative Flake interface for KDE Windows Modern (Windows 11 26H2 Build 26300.9974),
+# Declarative Flake interface for Windows 11 Theme for KDE Plasma (Windows 11 26H2),
 # modeled on catppuccin/nix (https://github.com/catppuccin/nix) while preserving
 # imperative ./install.sh and ./install-nixos.sh workflows.
 {
-  description = "KDE Windows Modern — Windows 11 26H2 (Build 26300.9974) fidelity suite for KDE Plasma 6";
+  description = "Windows 11 Theme for KDE Plasma — A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

@@ -95,9 +95,16 @@ if command -v kwriteconfig6 &>/dev/null; then
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "$THEME_NAME"
     kwriteconfig6 --file kcmicons --group Icons --key Theme "$THEME_NAME"
 
+    rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache" 2>/dev/null || true
     if command -v kbuildsycoca6 &>/dev/null; then
         step "Refreshing KDE icon cache"
         kbuildsycoca6 --noincremental &>/dev/null || true
+    fi
+    if command -v busctl &>/dev/null; then
+        busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 4 0 &>/dev/null || true
+        for group in 0 1 2 3 4 5; do
+            busctl --user emit /KIconLoader org.kde.KIconLoader iconChanged i "$group" &>/dev/null || true
+        done
     fi
 else
     warn "kwriteconfig6 not found — icon theme installed but not activated."

@@ -36,15 +36,17 @@ geometry and interaction constraints, not a second progress inventory.
 
 ## Start and Search
 
-- Start uses a 626x734 (Small) or 818x874 (Large, auto at screen width >= 1600)
-  logical inner content surface inside the 8px KSVG dialog frame, matching
-  Windows 11 26H2 `StartResources.xbf` outer extents (642x750 and 834x890),
-  with a 25px inner margin (8 + 25 = 33px outer inset, leaving exact 576 = 6x96
-  and 768 = 8x96 content columns). Search uses a wider 758x734 or 992x874
-  logical inner content size (774x750 or 1008x890 outer), clamped to the same
-  work area. Both use the same frame, height and vertical placement. Search home
-  and results keep one stable Search size; entering or leaving Search may
-  change the width. Narrow screens may clamp both to the same width.
+- Start uses a 626x734 (Automatic / Small default, matching Windows 11 26H2
+  retail `StartDocked.dll` 642x750 outer extent and 6x96 pinned columns) or
+  optional 818x874 (explicit Large mode, matching `StartResources.xbf` 834x890
+  outer extent and 8x96 columns) logical inner content surface inside the 8px
+  KSVG dialog frame, with a 25px inner margin (8 + 25 = 33px outer inset).
+  Search uses the `SearchUx.UI.dll` (`WideAtStartupDelta = 440`) 758x734 logical
+  inner content size (774x750 outer; 992x874 inner only when explicit Large mode
+  is selected), clamped to the same work area. Both use the same frame, height
+  and vertical placement, and size their panel anchor span to the outer flyout
+  width so `libPlasmaQuick`'s `AppletPopup` center-magnetism heuristic never
+  yanks leading-edge Start or Search to the middle of the screen.
 - The full taskbar Search box opens at its own anchor with no duplicate
   input on the empty Search page; Start keeps its own top input.
   Start's native search actions live at applet scope, not button scope.

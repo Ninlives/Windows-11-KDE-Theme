@@ -34,7 +34,7 @@ WM_INSTALL_LOG=""
 wm_msg() {
     local key="$1"
     case "${WM_UI_LANG}:${key}" in
-        zh_CN:menu_title) printf 'Windows Modern · 安装菜单\n1. 备份清洁并安装\n2. 升级并安装\n3. 执行清洁卸载\n' ;;
+        zh_CN:menu_title) printf 'Windows 11 Theme for KDE Plasma · 安装菜单\n1. 备份清洁并安装\n2. 升级并安装\n3. 执行清洁卸载\n' ;;
         zh_CN:menu_prompt) printf '请输入数字选择 [1/2/3]：' ;;
         zh_CN:bad_choice) echo "请输入数字 1、2 或 3。" ;;
         zh_CN:no_sudo) echo "请使用 KDE 桌面用户运行，不要 sudo。" ;;
@@ -53,7 +53,7 @@ wm_msg() {
         zh_CN:log_at) echo "详细日志已保存至：" ;;
         zh_CN:failed) echo "操作未完成，已自动执行安全回滚。详细日志：" ;;
 
-        zh_TW:menu_title) printf 'Windows Modern · 安裝選單\n1. 備份清潔並安裝\n2. 升級並安裝\n3. 執行清潔解除安裝\n' ;;
+        zh_TW:menu_title) printf 'Windows 11 Theme for KDE Plasma · 安裝選單\n1. 備份清潔並安裝\n2. 升級並安裝\n3. 執行清潔解除安裝\n' ;;
         zh_TW:menu_prompt) printf '請輸入數字選擇 [1/2/3]：' ;;
         zh_TW:bad_choice) echo "請輸入數字 1、2 或 3。" ;;
         zh_TW:no_sudo) echo "請以 KDE 桌面使用者身分執行，請勿使用 sudo。" ;;
@@ -72,7 +72,7 @@ wm_msg() {
         zh_TW:log_at) echo "詳細記錄檔已儲存至：" ;;
         zh_TW:failed) echo "操作未完成，已自動執行安全復原。詳細記錄檔：" ;;
 
-        ja:menu_title) printf 'Windows Modern · セットアップ メニュー\n1. バックアップしてクリーン インストール\n2. アップグレード インストール\n3. クリーン アンインストール\n' ;;
+        ja:menu_title) printf 'Windows 11 Theme for KDE Plasma · セットアップ メニュー\n1. バックアップしてクリーン インストール\n2. アップグレード インストール\n3. クリーン アンインストール\n' ;;
         ja:menu_prompt) printf '番号を選択してください [1/2/3]: ' ;;
         ja:bad_choice) echo "1、2、または 3 を入力してください。" ;;
         ja:no_sudo) echo "sudo を使わず、デスクトップ ユーザーとして実行してください。" ;;
@@ -91,7 +91,7 @@ wm_msg() {
         ja:log_at) echo "詳細ログの保存先: " ;;
         ja:failed) echo "処理が中断されたため、元の状態へロールバックしました。ログ: " ;;
 
-        ko:menu_title) printf 'Windows Modern · 설치 메뉴\n1. 백업 및 클린 설치\n2. 업그레이드 설치\n3. 클린 제거 및 복원\n' ;;
+        ko:menu_title) printf 'Windows 11 Theme for KDE Plasma · 설치 메뉴\n1. 백업 및 클린 설치\n2. 업그레이드 설치\n3. 클린 제거 및 복원\n' ;;
         ko:menu_prompt) printf '번호를 선택하세요 [1/2/3]: ' ;;
         ko:bad_choice) echo "1, 2 또는 3을 입력하세요." ;;
         ko:no_sudo) echo "sudo 없이 데스크톱 사용자로 실행하세요." ;;
@@ -110,33 +110,33 @@ wm_msg() {
         ko:log_at) echo "상세 로그 위치: " ;;
         ko:failed) echo "작업이 실패하여 이전 상태로 자동 복원되었습니다. 로그: " ;;
 
-        de:menu_title) printf 'Windows Modern · Installationsmenü\n1. Sichern & Neuinstallation\n2. Aktualisieren & Installieren\n3. Saubere Deinstallation\n' ;;
+        de:menu_title) printf 'Windows 11 Theme for KDE Plasma · Installationsmenü\n1. Sichern & Neuinstallation\n2. Aktualisieren & Installieren\n3. Saubere Deinstallation\n' ;;
         de:menu_prompt) printf 'Auswahl eingeben [1/2/3]: ' ;;
         de:*) case "$key" in bad_choice) echo "Bitte 1, 2 oder 3 eingeben." ;; no_sudo) echo "Bitte ohne sudo als Desktop-Benutzer ausführen." ;; only_nixos) echo "Dieses Skript ist nur für NixOS bestimmt." ;; need_session) echo "Bitte in einer aktiven Plasma-Sitzung ausführen." ;; busy) echo "Ein anderer Vorgang läuft bereits." ;; p_preflight) echo "Umgebung und Quellen werden geprüft..." ;; p_build) echo "Laufzeitumgebung und Plugins werden erstellt..." ;; p_assets) echo "Windows 11 26H2 Symbole, Cursor und Hintergrundbilder werden vorbereitet..." ;; p_stage) echo "Einstellungen werden gesichert und aktiviert..." ;; p_apply) echo "Darstellung, Materialien und Tastenkombinationen werden angewendet..." ;; p_verify) echo "Aktive Plasma-Shell wird überprüft..." ;; p_done) echo "Installation erfolgreich abgeschlossen" ;; p_uninstall) echo "Ursprüngliche Desktop-Konfiguration wird wiederhergestellt..." ;; p_uninstall_done) echo "Deinstallation abgeschlossen" ;; log_at) echo "Protokolldatei: " ;; failed) echo "Vorgang fehlgeschlagen; Änderungen wurden zurückgesetzt. Protokoll: " ;; esac ;;
 
-        fr:menu_title) printf "Windows Modern · Menu d’installation\n1. Sauvegarder et installer proprement\n2. Mettre à niveau et installer\n3. Désinstallation propre\n" ;;
+        fr:menu_title) printf "Windows 11 Theme for KDE Plasma · Menu d’installation\n1. Sauvegarder et installer proprement\n2. Mettre à niveau et installer\n3. Désinstallation propre\n" ;;
         fr:menu_prompt) printf 'Entrez votre choix [1/2/3] : ' ;;
         fr:*) case "$key" in bad_choice) echo "Veuillez entrer 1, 2 ou 3." ;; no_sudo) echo "Exécutez sans sudo avec votre session utilisateur." ;; only_nixos) echo "Ce script est réservé à NixOS." ;; need_session) echo "Exécutez depuis un terminal Plasma actif." ;; busy) echo "Une autre opération est déjà en cours." ;; p_preflight) echo "Vérification de l’environnement et préparation des sources..." ;; p_build) echo "Compilation et vérification des extensions..." ;; p_assets) echo "Préparation des icônes, curseurs et fonds d’écran 26H2..." ;; p_stage) echo "Sauvegarde et déploiement des composants..." ;; p_apply) echo "Application des thèmes, matériaux et raccourcis..." ;; p_verify) echo "Vérification de Plasma Shell en cours d’exécution..." ;; p_done) echo "Installation terminée avec succès" ;; p_uninstall) echo "Restauration de la configuration d’origine..." ;; p_uninstall_done) echo "Désinstallation terminée" ;; log_at) echo "Journal enregistré dans : " ;; failed) echo "Échec de l’opération ; restauration effectuée. Journal : " ;; esac ;;
 
-        es:menu_title) printf 'Windows Modern · Menú de instalación\n1. Respaldar e instalar en limpio\n2. Actualizar e instalar\n3. Desinstalación limpia\n' ;;
+        es:menu_title) printf 'Windows 11 Theme for KDE Plasma · Menú de instalación\n1. Respaldar e instalar en limpio\n2. Actualizar e instalar\n3. Desinstalación limpia\n' ;;
         es:menu_prompt) printf 'Seleccione una opción [1/2/3]: ' ;;
         es:*) case "$key" in bad_choice) echo "Introduzca 1, 2 o 3." ;; no_sudo) echo "Ejecute como usuario de escritorio sin sudo." ;; only_nixos) echo "Este script es solo para NixOS." ;; need_session) echo "Ejecute dentro de una sesión activa de Plasma." ;; busy) echo "Ya hay otra operación en curso." ;; p_preflight) echo "Comprobando entorno y preparando código fuente..." ;; p_build) echo "Compilando y verificando complementos..." ;; p_assets) echo "Preparando iconos, cursores y fondos 26H2..." ;; p_stage) echo "Respaldando configuración y aplicando componentes..." ;; p_apply) echo "Aplicando apariencia, materiales y atajos..." ;; p_verify) echo "Verificando Plasma Shell en ejecución..." ;; p_done) echo "Instalación completada correctamente" ;; p_uninstall) echo "Restaurando configuración original del escritorio..." ;; p_uninstall_done) echo "Desinstalación completada" ;; log_at) echo "Registro guardado en: " ;; failed) echo "Error en la operación; se restauró el estado anterior. Registro: " ;; esac ;;
 
-        ru:menu_title) printf 'Windows Modern · Меню установки\n1. Резервная копия и чистая установка\n2. Обновление и установка\n3. Чистое удаление и восстановление\n' ;;
+        ru:menu_title) printf 'Windows 11 Theme for KDE Plasma · Меню установки\n1. Резервная копия и чистая установка\n2. Обновление и установка\n3. Чистое удаление и восстановление\n' ;;
         ru:menu_prompt) printf 'Выберите вариант [1/2/3]: ' ;;
         ru:*) case "$key" in bad_choice) echo "Введите 1, 2 или 3." ;; no_sudo) echo "Запускайте от имени пользователя без sudo." ;; only_nixos) echo "Этот сценарий предназначен только для NixOS." ;; need_session) echo "Запустите в активном сеансе Plasma." ;; busy) echo "Другая операция уже выполняется." ;; p_preflight) echo "Проверка окружения и подготовка исходников..." ;; p_build) echo "Сборка и проверка среды выполнения плагинов..." ;; p_assets) echo "Подготовка значков, курсоров и обоев Windows 11 26H2..." ;; p_stage) echo "Резервное копирование и переключение компонентов..." ;; p_apply) echo "Применение оформления, материалов и клавиш..." ;; p_verify) echo "Проверка запущенной оболочки Plasma Shell..." ;; p_done) echo "Установка успешно завершена" ;; p_uninstall) echo "Восстановление исходной конфигурации рабочего стола..." ;; p_uninstall_done) echo "Удаление завершено, настройки восстановлены" ;; log_at) echo "Подробный журнал: " ;; failed) echo "Операция прервана, выполнен откат. Журнал: " ;; esac ;;
 
-        pt_BR:menu_title) printf 'Windows Modern · Menu de instalação\n1. Fazer backup e instalação limpa\n2. Atualizar e instalar\n3. Desinstalação limpa\n' ;;
+        pt_BR:menu_title) printf 'Windows 11 Theme for KDE Plasma · Menu de instalação\n1. Fazer backup e instalação limpa\n2. Atualizar e instalar\n3. Desinstalação limpa\n' ;;
         pt_BR:menu_prompt) printf 'Digite sua escolha [1/2/3]: ' ;;
         pt_BR:*) case "$key" in bad_choice) echo "Digite 1, 2 ou 3." ;; no_sudo) echo "Execute como usuário da área de trabalho, sem sudo." ;; only_nixos) echo "Este script é exclusivo para NixOS." ;; need_session) echo "Execute em uma sessão ativa do Plasma." ;; busy) echo "Outra operação já está em andamento." ;; p_preflight) echo "Verificando ambiente e preparando código-fonte..." ;; p_build) echo "Compilando e verificando plugins da área de trabalho..." ;; p_assets) echo "Preparando ícones, cursores e papéis de parede 26H2..." ;; p_stage) echo "Fazendo backup e alternando componentes..." ;; p_apply) echo "Aplicando aparência, materiais e atalhos..." ;; p_verify) echo "Verificando o Plasma Shell em execução..." ;; p_done) echo "Instalação concluída com sucesso" ;; p_uninstall) echo "Restaurando configuração original da área de trabalho..." ;; p_uninstall_done) echo "Desinstalação concluída" ;; log_at) echo "Log salvo em: " ;; failed) echo "Falha na operação; alterações revertidas. Log: " ;; esac ;;
 
-        it:menu_title) printf 'Windows Modern · Menu di installazione\n1. Backup e installazione pulita\n2. Aggiorna e installa\n3. Disinstallazione pulita\n' ;;
+        it:menu_title) printf 'Windows 11 Theme for KDE Plasma · Menu di installazione\n1. Backup e installazione pulita\n2. Aggiorna e installa\n3. Disinstallazione pulita\n' ;;
         it:menu_prompt) printf 'Inserisci la scelta [1/2/3]: ' ;;
         it:*) case "$key" in bad_choice) echo "Inserisci 1, 2 o 3." ;; no_sudo) echo "Esegui come utente desktop senza sudo." ;; only_nixos) echo "Questo script è solo per NixOS." ;; need_session) echo "Esegui da una sessione Plasma attiva." ;; busy) echo "Un’altra operazione è già in corso." ;; p_preflight) echo "Verifica dell’ambiente e preparazione dei sorgenti..." ;; p_build) echo "Compilazione e verifica dei plugin desktop..." ;; p_assets) echo "Preparazione di icone, cursori e sfondi 26H2..." ;; p_stage) echo "Backup e attivazione dei componenti..." ;; p_apply) echo "Applicazione di aspetto, materiali e scorciatoie..." ;; p_verify) echo "Verifica di Plasma Shell in esecuzione..." ;; p_done) echo "Installazione completata con successo" ;; p_uninstall) echo "Ripristino della configurazione originale..." ;; p_uninstall_done) echo "Disinstallazione completata" ;; log_at) echo "Registro salvato in: " ;; failed) echo "Operazione non riuscita; ripristino eseguito. Registro: " ;; esac ;;
 
         *)
             case "$key" in
-                menu_title) printf 'Windows Modern · Setup Menu\n1. Backup & clean install\n2. Upgrade & install\n3. Clean uninstall\n' ;;
+                menu_title) printf 'Windows 11 Theme for KDE Plasma · Setup Menu\n1. Backup & clean install\n2. Upgrade & install\n3. Clean uninstall\n' ;;
                 menu_prompt) printf 'Select an option [1/2/3]: ' ;;
                 bad_choice) echo "Please enter 1, 2, or 3." ;;
                 no_sudo) echo "Run as your KDE desktop user without sudo." ;;
@@ -833,11 +833,11 @@ PY
 # Original owner inputs are staged outside the live desktop. Their exact
 # paths and hash verification are shared with the normal importer.
 wm_progress 48 "$(wm_msg p_assets)"
-if [ -f "$ROOT/native-resources/resource-manifest.json" ]; then
+if [ -f "${WM_26H2_SOURCE:-$ROOT/26H2}/Windows/Fonts/SegoeIcons.ttf" ]; then
+    input="${WM_26H2_SOURCE:-$ROOT/26H2}"
+elif [ -f "$ROOT/native-resources/resource-manifest.json" ]; then
     input="$ROOT/native-resources"
     bash "$ROOT/scripts/stage-native-resources.sh" --verify "$input"
-elif [ -f "${WM_26H2_SOURCE:-$ROOT/26H2}/Windows/Fonts/SegoeIcons.ttf" ]; then
-    input="${WM_26H2_SOURCE:-$ROOT/26H2}"
 else
     # Share the same verified pinned cache with the packager. An earlier
     # resource directory in STATE must not override a newer resource pin.
@@ -1028,6 +1028,15 @@ fi
 if [ -z "$(kreadconfig6 --file plasmanotifyrc --group Notifications --key ShowPopupTimeout)" ]; then
     kwriteconfig6 --notify --file plasmanotifyrc --group Notifications --key ShowPopupTimeout false
 fi
+if [ ! -L "$CONFIG/plasma_workspace.notifyrc" ]; then
+    if [ -z "$(kreadconfig6 --file plasma_workspace.notifyrc --group Event/startkde --key Action)" ]; then
+        kwriteconfig6 --file plasma_workspace.notifyrc --group Event/startkde --key Action Sound
+    fi
+    if [ -z "$(kreadconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Action)" ]; then
+        kwriteconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Action "Popup|Sound"
+        kwriteconfig6 --file plasma_workspace.notifyrc --group Event/notification --key Sound "message-new-instant"
+    fi
+fi
 if [ ! -f "$HOME/.local/share/windows-modern/transparency-off" ] && [ ! -f "$DATA/windows-modern/transparency-off" ]; then
     kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
     kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
@@ -1046,7 +1055,11 @@ if [ "$upgrading" -eq 0 ]; then
         kwriteconfig6 --notify --file kcminputrc --group Mouse --key cursorTheme Windows-Modern-26H2
     fi
     bash "$ROOT/scripts/theme/switch-mode.sh" "$variant"
-kwriteconfig6 --file kdeglobals --group Sounds --key Theme windows-modern
+    target_sound_theme="windows-modern"
+    if [ "$variant" = "light" ] && [ -f "$DATA/sounds/windows-modern-light/index.theme" ]; then
+        target_sound_theme="windows-modern-light"
+    fi
+    kwriteconfig6 --notify --file kdeglobals --group Sounds --key Theme "$target_sound_theme"
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme --delete
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize Tiny
 kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto false
@@ -1072,11 +1085,16 @@ kwriteconfig6 --file spectaclerc --group General --key clipboardGroup PostScreen
     start_shell
     bash "$ROOT/scripts/set-wallpaper.sh"
 else
-    # Migrate only our old light-mode icon choice; do not touch custom themes.
+    # Migrate only our old light-mode icon and sound choices; do not touch custom themes.
     if [ "$(kreadconfig6 --file kdeglobals --group Icons --key Theme)" = windows-modern ] &&
        [ "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" = WindowsModernLight ]; then
         kwriteconfig6 --notify --file kdeglobals --group Icons --key Theme windows-modern-light
         kwriteconfig6 --file kcmicons --group Icons --key Theme windows-modern-light
+    fi
+    if [ -f "$DATA/sounds/windows-modern-light/index.theme" ] &&
+       [ "$(kreadconfig6 --file kdeglobals --group Sounds --key Theme)" = windows-modern ] &&
+       [ "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" = WindowsModernLight ]; then
+        kwriteconfig6 --notify --file kdeglobals --group Sounds --key Theme windows-modern-light
     fi
     if [ -f "$DATA/icons/Windows-Modern-26H2/index.theme" ] &&
        [ "$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme)" = Bibata-Modern-Ice ]; then

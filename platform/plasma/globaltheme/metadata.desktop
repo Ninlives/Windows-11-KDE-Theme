@@ -1,19 +1,24 @@
 [Desktop Entry]
-Name=Windows-modern-dark
-Comment=Windows Modern Dark theme for KDE Plasma 6. Based on Win11OS-kde by yeyushengfan258.
+Name=Windows 11
+Name[zh_CN]=Windows 11
+Name[zh_TW]=Windows 11
+Name[ja]=Windows 11
+Name[ko]=Windows 11
+Comment=A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.
+Comment[zh_CN]=基于 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 风格全局主题，集成浅色与深色模式。
+Comment[zh_TW]=基於 Windows 11 26H2 的 KDE Plasma 6 完整 Windows 11 風格全域主題，整合淺色與深色模式。
 Encoding=UTF-8
-Keywords=Desktop;Workspace;Appearance;Look and Feel;Logout;Lock;Suspend;Shutdown;Hibernate;
+Keywords=Desktop;Workspace;Appearance;Look and Feel;Windows 11;26H2;Light;Dark;Logout;Lock;Suspend;Shutdown;Hibernate;
 
 Type=Service
 
 X-KDE-ServiceTypes=Plasma/LookAndFeel
 X-KDE-ParentApp=
-X-KDE-PluginInfo-Author=Jeysef
-X-KDE-PluginInfo-Category=
-X-KDE-PluginInfo-Email=jeysef@users.noreply.github.com
+X-KDE-PluginInfo-Author=Yohaku
+X-KDE-PluginInfo-Category=Global Themes (Plasma 6)
 X-KDE-PluginInfo-License=GPL-3.0-only
 X-KDE-PluginInfo-Name=org.kde.windowsmodern.dark
 X-KDE-PluginInfo-Version=1.2.2
-X-KDE-PluginInfo-Website=https://github.com/YohakuSama/KDE-Windows-Modern
+X-KDE-PluginInfo-Website=https://github.com/YohakuSama/Windows-11-KDE-Theme
 X-KDE-fallbackPackage=org.kde.breeze.desktop
 X-Plasma-MainScript=defaults

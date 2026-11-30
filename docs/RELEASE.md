@@ -39,7 +39,7 @@ bash scripts/release.sh --dry-run
 This checks and packages the public artifacts without creating a tag or
 uploading files. For an explicitly approved public release, authenticate
 with the GitHub CLI, verify that the configured origin push destination is
-`YohakuSama/KDE-Windows-Modern`, and run `bash scripts/release.sh` with the
+`YohakuSama/Windows-11-KDE-Theme`, and run `bash scripts/release.sh` with the
 approved metadata version. The script must not rewrite remotes or create
 repositories. It uploads only files listed in `dist/.manifest`, never the
 private owner manifest.

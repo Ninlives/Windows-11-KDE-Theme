@@ -2,6 +2,6 @@ A **Windows 11-style clock** for the Plasma 6 panel: time above date, sized like
 
 It keeps Plasma's clock settings: time and date formats, time zones and calendar plugins.
 
-Add it with *Add Widgets → Windows Modern Digital Clock*.
+Add it with *Add Widgets → Digital Clock (Windows 11)*.
 
-Part of [Windows Modern](https://github.com/Jeysef/KDE-Windows-Modern), a Windows 11 look and feel for Plasma 6; the Windows Modern global themes install it automatically. License: GPL-3.0.
+Part of [Windows 11 Theme for KDE Plasma](https://github.com/YohakuSama/Windows-11-KDE-Theme), based on Windows 11 26H2 for KDE Plasma 6. License: GPL-3.0.

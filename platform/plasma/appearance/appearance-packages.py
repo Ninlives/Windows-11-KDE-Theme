@@ -71,14 +71,14 @@ LIGHT_WIDGET_COLORS = {
     "frame": {},
     "lineedit": LIGHT_ACCENT,
     "listitem": {b"#3D3D3D": b"#fcfcfc"},
-    "tasks": {b"#3D3D3D": b"#e5e5e5", b"#FFFFFF": b"#000000", **LIGHT_ACCENT},
+    "tasks": {b"#3D3D3D": b"#e5e5e5", b"#858585": b"#727272", **LIGHT_ACCENT},
     "translucentbackground": {b"#2C2C2C": b"#F9F9F9", b"#3F3F3F": b"#E5E5E5"},
     "solid/widgets/background": {},
     "translucent/widgets/background": {b"#2C2C2C": b"#eff0f1"},
     "configuration-icons": {b"#2C2C2C": b"#eff0f1"},
     "line": {b"#2C2C2C": b"#eff0f1"},
     "plasmoidheading": {b"#2C2C2C": b"#eff0f1"},
-    "solid/widgets/panel-background": {},
+    "solid/widgets/panel-background": {b"#ffffff": b"#000000"},
     "switch": {},
 }
 SVG_HEX_COLOR = re.compile(rb"#[0-9a-fA-F]{6}(?![0-9a-fA-F])")
@@ -166,7 +166,11 @@ LIGHT_WIDGET_PAINT = {
     "frame": ((b"fill:#2C2C2C;", b"fill:currentColor;", 2),),
     "lineedit": ((b'opacity:0.04"', b'opacity:0.03"', 2),),
     "listitem": ((b'fill:#2C2C2C"', b'fill:currentColor"', 1),),
-    "tasks": ((b'fill-opacity="0.06"', b'fill-opacity="0.035"', 1),),
+    "tasks": (
+        (b'fill-opacity="0.059"', b'fill-opacity="0.502"', 2),
+        (b'stroke="#FFFFFF" stroke-opacity="0.125"', b'stroke="#000000" stroke-opacity="0.090"', 2),
+        (b'opacity="0.40"', b'opacity="0.80"', 1),
+    ),
     "translucentbackground": ((b"(translucent dark)", b"(translucent light)", 1),),
     "solid/widgets/background": (
         (b'fill="#2C2C2C"', b'fill="#F3F3F3"', 16),
@@ -175,6 +179,7 @@ LIGHT_WIDGET_PAINT = {
     "solid/widgets/panel-background": (
         (b"color:#1C1C1C", b"color:#eff0f1", 4),
         (b"fill:#1C1C1C", b"fill:#F3F3F3", 3),
+        (b"opacity:0.20;fill:url(#", b"opacity:0.10;fill:url(#", 2),
     ),
     "switch": (
         (b'opacity="0.55"', b'opacity="0.45"', 3),
@@ -399,8 +404,9 @@ def desktoptheme(root, destination, mode):
         metadata = target / "metadata.desktop"
         data = metadata.read_bytes()
         metadata.write_bytes(data.replace(b"Windows-modern-dark", b"Windows-modern-light")
-                             .replace(b"Windows Modern Dark desktop theme",
-                                      b"Windows Modern Light desktop theme")
+                             .replace(b"Name=Windows 11 Dark", b"Name=Windows 11 Light")
+                             .replace(b"Windows 11 26H2 Dark desktop theme",
+                                      b"Windows 11 26H2 Light desktop theme")
                              .replace(b"intensity=1.0\nsaturation=1.05",
                                       b"intensity=1.0\nsaturation=1.02"))
         generators = root / "scripts/theme"
@@ -444,7 +450,7 @@ def aurorae(root, destination, mode):
     for name in ("metadata.desktop", "metadata.json"):
         path = target / name
         data = path.read_bytes()
-        path.write_bytes(data.replace(b"Windows Modern Dark", b"Windows Modern Light")
+        path.write_bytes(data.replace(b"Windows 11 Dark", b"Windows 11 Light")
                          .replace(b"windows-modern-dark-aurorae", b"windows-modern-light-aurorae"))
 
     rc = target / "windows-modern-dark-auroraerc"
@@ -493,45 +499,58 @@ def lookfeel(root, destination, mode):
                 raise ValueError("Unexpected shared global defaults: " + dark)
             defaults = defaults.replace(dark, light)
         (contents / "defaults").write_text(defaults, encoding="utf-8")
+        previews_src = root / "scripts/store/lookfeel-light-previews"
         previews = contents / "previews"
-        shutil.copytree(root / "scripts/store/lookfeel-light-previews", previews)
-        shutil.copy2(previews / "preview.png", previews / "splash.png")
+        if (previews_src / "preview.png").is_file():
+            shutil.copytree(previews_src, previews)
+            shutil.copy2(previews / "preview.png", previews / "splash.png")
         meta = json.loads((base / "metadata.json").read_text(encoding="utf-8"))
         plugin = meta["KPlugin"]
         plugin["Id"] = LIGHT_PACKAGE
-        plugin["Name"] = "Windows Modern Light"
-        plugin["Description"] = plugin["Description"].replace("Windows Modern Dark", "Windows Modern Light", 1)
+        plugin["Name"] = "Windows 11 Light"
+        plugin["Description"] = "A complete Windows 11-inspired light global theme for KDE Plasma 6, based on Windows 11 26H2."
+        for k in [k for k in plugin if k.startswith(("Name[", "Description["))]:
+            plugin.pop(k, None)
         meta["X-KPackage-Dependencies"] = light_lookfeel_dependencies(
             root, meta.get("X-KPackage-Dependencies", []))
         (target / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
         desktop = (base / "metadata.desktop").read_text(encoding="utf-8")
         (target / "metadata.desktop").write_text(
-            desktop.replace("Windows-modern-dark", "Windows-modern-light")
-                   .replace("Windows Modern Dark theme", "Windows Modern Light theme")
+            desktop.replace("Name=Windows 11\n", "Name=Windows 11 Light\n", 1)
+                   .replace("A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.",
+                            "A complete Windows 11-inspired light global theme for KDE Plasma 6, based on Windows 11 26H2.", 1)
                    .replace(PACKAGE, LIGHT_PACKAGE), encoding="utf-8")
         return target
     target = destination / PACKAGE
     shutil.copytree(base, target)
-    if mode == "unified":
-        # Keep the historic package id: existing greeter paths, saved
-        # configurations and upgrades continue to work. Only one global
-        # theme is installed by the full installer.
+    if mode == "dark":
         meta_path = target / "metadata.json"
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         plugin = meta["KPlugin"]
-        plugin["Name"] = "Windows Modern"
-        plugin["Description"] = ("Windows Modern for KDE Plasma 6, with light and dark appearance modes. "
-                                 "Based on Win11OS-kde by yeyushengfan258.")
+        plugin["Name"] = "Windows 11 Dark"
+        plugin["Description"] = "A complete Windows 11-inspired dark global theme for KDE Plasma 6, based on Windows 11 26H2."
+        for k in [k for k in plugin if k.startswith(("Name[", "Description["))]:
+            plugin.pop(k, None)
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+        desktop = target / "metadata.desktop"
+        desktop.write_text(desktop.read_text(encoding="utf-8")
+                           .replace("Name=Windows 11\n", "Name=Windows 11 Dark\n", 1)
+                           .replace("A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.",
+                                    "A complete Windows 11-inspired dark global theme for KDE Plasma 6, based on Windows 11 26H2.", 1),
+                           encoding="utf-8")
+    elif mode == "unified":
+        # Keep the historic package id: existing greeter paths, saved
+        # configurations and upgrades continue to work. Only one global
+        # theme ("Windows 11") is installed by the full installer.
+        meta_path = target / "metadata.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        plugin = meta["KPlugin"]
+        plugin["Name"] = "Windows 11"
+        plugin["Description"] = "A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes."
         deps = meta.get("X-KPackage-Dependencies", [])
         meta["X-KPackage-Dependencies"] = list(dict.fromkeys(
             deps + light_lookfeel_dependencies(root, deps)))
         meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
-        desktop = target / "metadata.desktop"
-        desktop.write_text(desktop.read_text(encoding="utf-8")
-                           .replace("Name=Windows-modern-dark\n", "Name=Windows Modern\n", 1)
-                           .replace("Windows Modern Dark theme for KDE Plasma 6.",
-                                    "Windows Modern for KDE Plasma 6, with light and dark appearance modes.", 1),
-                           encoding="utf-8")
         scripts = target / "contents/scripts"
         scripts.mkdir()
         for name in ("switch-mode.sh", "sync-accent.py", "accent-algorithms.py",

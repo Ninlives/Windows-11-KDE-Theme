@@ -3,20 +3,21 @@
     "KPlugin": {
         "Authors": [
             {
-                "Email": "jeysef@users.noreply.github.com",
-                "Name": "Jeysef"
+                "Name": "Yohaku"
             }
         ],
-        "BugReportUrl": "https://github.com/YohakuSama/KDE-Windows-Modern/issues",
+        "BugReportUrl": "https://github.com/YohakuSama/Windows-11-KDE-Theme/issues",
         "Category": "Window Management",
-        "Description": "Win+Up and Win+Down as on Windows 11: maximize, restore, minimize, and snap to halves and quarters.",
+        "Description": "Win+Up and Win+Down window management shortcuts matching Windows 11 26H2: maximize, restore, minimize, and snap to halves and quarters.",
         "EnabledByDefault": false,
         "Icon": "preferences-system-windows-effect-windowgeometry",
         "Id": "org.kde.windowsmodern.snapkeys",
         "License": "GPL-3.0-or-later",
-        "Name": "Windows Modern: Win+Up / Win+Down",
+        "Name": "Windows 11: Win+Up / Win+Down",
+        "Name[zh_CN]": "Windows 11：Win+Up / Win+Down 贴靠快捷键",
+        "Name[zh_TW]": "Windows 11：Win+Up / Win+Down 貼齊快速鍵",
         "Version": "1.2.2",
-        "Website": "https://github.com/YohakuSama/KDE-Windows-Modern"
+        "Website": "https://github.com/YohakuSama/Windows-11-KDE-Theme"
     },
     "X-Plasma-API": "javascript",
     "X-Plasma-MainScript": "code/main.js"

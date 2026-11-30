@@ -37,7 +37,7 @@ CONFIG_NAMES = (
     "plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kcminputrc",
     "ksplashrc", "kglobalshortcutsrc", "Kvantum/kvantum.kvconfig",
     "kvantum.kvconfig", "gtk-3.0/settings.ini", "gtk-4.0/settings.ini",
-    "xsettingsd/xsettingsd.conf", "mimeapps.list", "plasmanotifyrc", "spectaclerc", "dolphinrc", "konsolerc", "konsolestaterc", "dolphinstaterc",
+    "xsettingsd/xsettingsd.conf", "mimeapps.list", "plasmanotifyrc", "plasma_workspace.notifyrc", "spectaclerc", "dolphinrc", "konsolerc", "konsolestaterc", "dolphinstaterc",
     "kcmicons", "kxkbrc", "environment.d/90-windows-modern-test.conf",
     "systemd/user/plasma-plasmashell.service.d/90-windows-modern-test.conf",
 )
@@ -254,6 +254,8 @@ def plan(root, state, profile):
     packages(native / "wallpapers", DATA / "wallpapers")
     result[DATA / "windows-modern/native-assets"] = native
     result[DATA / "sounds/windows-modern"] = native / "sounds/windows-modern"
+    if (native / "sounds/windows-modern-light/index.theme").is_file():
+        result[DATA / "sounds/windows-modern-light"] = native / "sounds/windows-modern-light"
     result[DATA / "icons/windows-modern"] = state / "staged-icons"
     result[DATA / "icons/windows-modern-light"] = state / "staged-icons-light"
     result[DATA / "icons/Bibata-Modern-Ice"] = (profile / "share/icons/Bibata-Modern-Ice").resolve()
@@ -320,9 +322,9 @@ def plan(root, state, profile):
         launcher.write_text(
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=Windows Modern Terminal\n"
-            "Name[zh_CN]=Windows Modern 终端\n"
-            "Name[zh_TW]=Windows Modern 終端機\n"
+            "Name=Windows 11 Terminal\n"
+            "Name[zh_CN]=Windows 11 终端\n"
+            "Name[zh_TW]=Windows 11 終端機\n"
             "Icon=utilities-terminal\n"
             f"Exec={command}\n"
             f"TryExec={command}\n"
@@ -349,9 +351,9 @@ def plan(root, state, profile):
         launcher.write_text(
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=Windows Modern Explorer\n"
-            "Name[zh_CN]=Windows Modern 文件资源管理器\n"
-            "Name[zh_TW]=Windows Modern 檔案總管\n"
+            "Name=Windows 11 Explorer\n"
+            "Name[zh_CN]=Windows 11 文件资源管理器\n"
+            "Name[zh_TW]=Windows 11 檔案總管\n"
             "Icon=system-file-manager\n"
             f"Exec={command} %u\n"
             f"TryExec={command}\n"
@@ -540,6 +542,7 @@ def all_targets(mapping):
         APP_STATE / "dolphinstaterc",
         DATA / "konsole/WindowsModern.profile",
         DATA / "konsole/WindowsModern-tabs.css",
+        DATA / "sounds/windows-modern-light",
         DATA / "icons/Windows-Modern-26H2",
         DATA / "fonts/windows-modern-26h2",
         DATA / "applications" / KONSOLE_LAUNCHER,

@@ -387,14 +387,32 @@ files=(kdeglobals kdeglobals kcmicons Kvantum/kvantum.kvconfig kwinrc kwinrc)
 groups=(KDE Icons Icons General org.kde.kdecoration2 org.kde.kdecoration2)
 keys=(widgetStyle Theme Theme theme library theme)
 values=("$style" "$icons" "$icons" Windows-modern org.kde.kwin.aurorae "$decoration")
+current_sound_theme="$(read_key kdeglobals Sounds Theme)"
+if [ "$current_sound_theme" = "windows-modern" ] || [ "$current_sound_theme" = "windows-modern-light" ]; then
+    target_sound_theme="windows-modern"
+    if [ "$mode" = "light" ] && find_data "sounds/windows-modern-light/index.theme"; then
+        target_sound_theme="windows-modern-light"
+    fi
+    if find_data "sounds/$target_sound_theme/index.theme"; then
+        files+=(kdeglobals)
+        groups+=(Sounds)
+        keys+=(Theme)
+        values+=("$target_sound_theme")
+    fi
+fi
 old_values=()
 for i in "${!keys[@]}"; do
     old_values+=("$(read_key "${files[i]}" "${groups[i]}" "${keys[i]}")")
 done
 
 notify_appearance() {
-    # Match KDE's KLookAndFeelManager notifications for style and icons.
+    # Flush KIconLoader's shared-memory cache before broadcasting SETTINGS_STYLE (2)
+    # and SETTINGS_ICONS (4) so running Qt/KDE processes (plasmashell TaskManager,
+    # Start Menu, KRunner, Dolphin) re-resolve windows-modern vs windows-modern-light
+    # icons (such as Microsoft Store / Discover) immediately.
+    rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache" 2>/dev/null || true
     busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 2 0 || return 1
+    busctl --user emit /KGlobalSettings org.kde.KGlobalSettings notifyChange ii 4 0 || return 1
     local group
     for group in 0 1 2 3 4 5; do
         busctl --user emit /KIconLoader org.kde.KIconLoader iconChanged i "$group" || return 1
