@@ -233,8 +233,10 @@ MouseArea {
     readonly property int trailingInset: showBell ? 2 : Kirigami.Units.smallSpacing
     readonly property int bellCellWidth: 28
     // SegoeIcons bell/snooze glyphs fill 0.875-0.938em of their 2048 viewBox;
-    // a 16 DIP slot (24px cell -> 21-22px ink at 150%) matches Wi-Fi/Volume/Battery/IME.
-    readonly property int bellIconSize: Math.max(1, Math.min(16, Math.floor(panelHeight)))
+    // panelProminentGlyphExtent (18 DIP -> 23x25px ink at 150%) preserves Windows 11
+    // 26H2's intentional visual hierarchy where the bell and IME indicators read
+    // slightly larger than Wi-Fi/Volume/Battery status pictograms.
+    readonly property int bellIconSize: ControlMetrics.panelProminentGlyphExtent(16, panelHeight)
     implicitWidth: panelContent.implicitWidth + leadingInset + trailingInset
     implicitHeight: panelWindow && panelWindow.height > 0 ? Math.min(panelWindow.height, 48) : 40
     Layout.minimumWidth: implicitWidth

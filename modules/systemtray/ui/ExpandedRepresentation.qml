@@ -87,7 +87,8 @@ Item {
 
     function applySplitBlur(force = false, preOpen = false) {
         if (!popup.customCard || (!popup.popupDialog.visible && !preOpen)) {
-            popup.splitAcrylic = false;
+            if (!popup.allowSplitAcrylic || !popup.customCard)
+                popup.splitAcrylic = false;
             popup.lastSplitBlurSignature = "";
             return;
         }
@@ -109,23 +110,23 @@ Item {
     }
 
     function scheduleSplitBlur(force = false) {
-        if (customCard && popupDialog.visible) {
-            applySplitBlur(force, false);
+        if (popup.customCard && popup.popupDialog.visible) {
+            popup.applySplitBlur(force, false);
             if (container && typeof container.triggerOpportunisticWifiScan === "function")
                 container.triggerOpportunisticWifiScan();
         } else {
-            lastSplitBlurSignature = "";
-            if (!allowSplitAcrylic || !customCard) {
-                splitAcrylic = false;
+            popup.lastSplitBlurSignature = "";
+            if (!popup.allowSplitAcrylic || !popup.customCard) {
+                popup.splitAcrylic = false;
                 Plasmoid.setSplitPopupBlur(popup, settingsSurface, settingsSurface, mediaCard.radius, false);
             }
         }
     }
-    onSeparatedMediaChanged: scheduleSplitBlur()
-    onCustomCardChanged: scheduleSplitBlur()
+    onSeparatedMediaChanged: popup.scheduleSplitBlur()
+    onCustomCardChanged: popup.scheduleSplitBlur()
     onAllowSplitAcrylicChanged: {
-        if (!allowSplitAcrylic) splitAcrylic = false;
-        scheduleSplitBlur();
+        if (!popup.allowSplitAcrylic) popup.splitAcrylic = false;
+        popup.scheduleSplitBlur();
     }
     Connections {
         target: Plasmoid
@@ -135,8 +136,8 @@ Item {
             popup.scheduleSplitBlur(true);
         }
     }
-    onWidthChanged: scheduleSplitBlur()
-    onHeightChanged: scheduleSplitBlur()
+    onWidthChanged: popup.scheduleSplitBlur()
+    onHeightChanged: popup.scheduleSplitBlur()
 
     property alias plasmoidContainer: container
 

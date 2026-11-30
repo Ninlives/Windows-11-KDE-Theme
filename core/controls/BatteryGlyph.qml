@@ -7,7 +7,7 @@ import "batteryState.js" as BatteryState
 
 Item {
     id: root
-    property real glyphSize: 18
+    property real glyphSize: 17
     property real percent: -1
     property bool charging: false
     property bool pluggedIn: charging

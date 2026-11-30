@@ -69,6 +69,19 @@ ContainmentItem {
         return null;
     }
 
+    function syncTrayPopups() {
+        const wantOverflow = systemTrayState.overflowOpen;
+        const wantMain = systemTrayState.expanded && !wantOverflow;
+        if (!wantMain && dialog.visible)
+            dialog.openForState();
+        if (!wantOverflow && overflowDialog.visible)
+            overflowDialog.openForState();
+        if (wantMain)
+            dialog.openForState();
+        if (wantOverflow)
+            overflowDialog.openForState();
+    }
+
     Layout.minimumWidth: vertical ? Kirigami.Units.iconSizes.small : mainLayout.implicitWidth
     Layout.minimumHeight: vertical ? mainLayout.implicitHeight : Kirigami.Units.iconSizes.small
 
@@ -104,9 +117,9 @@ ContainmentItem {
     readonly property bool panelPowerSaver: panelPowerProfiles.activeProfile === "power-saver"
     readonly property bool showPanelBatteryPercentage: !vertical
         && Plasmoid.configuration.showBatteryPercentage && panelBatteryPercentKnown
-    // KDE Kirigami SVG rasterization optical calibration: render 18 DIP (22.5x18 DIP
-    // rectangular cell at Sysbatt.ttf's 1.25:1 ratio, 27px height at 150%) so tray
-    // ink matches Windows 11 26H2 DirectWrite glyphs without appearing undersized.
+    // KDE Kirigami SVG rasterization optical calibration: render 17 DIP (21.25x17 DIP
+    // rectangular cell at Sysbatt.ttf's 1.25:1 ratio, 31x21px ink at 150%) so tray
+    // status pictograms match Windows 11 26H2 while IME & Bell stay slightly larger.
     readonly property int batteryGlyphSize: vertical
         ? Math.max(1, Math.min(coreItemSize, Math.floor(width / 1.25)))
         : TrayMetrics.panelStatusGlyphExtent(coreItemSize, height)
@@ -269,6 +282,7 @@ ContainmentItem {
         }
 
         DnD.DropArea {
+            id: trayDropArea
             anchors.fill: parent
 
             preventStealing: true
@@ -288,13 +302,13 @@ ContainmentItem {
             }
 
             onDragEnter: event => {
-                if (!systemTrayAppletName(event)) {
+                if (!trayDropArea.systemTrayAppletName(event)) {
                     event.ignore();
                 }
             }
 
             onDrop: event => {
-                const plasmoidId = systemTrayAppletName(event);
+                const plasmoidId = trayDropArea.systemTrayAppletName(event);
                 if (!plasmoidId) {
                     event.ignore();
                     return;
@@ -508,25 +522,12 @@ ContainmentItem {
             onTriggered: if (!dialog.visible && !overflowDialog.visible) systemTrayState.expanded = false;
         }
 
-        function syncTrayPopups() {
-            const wantOverflow = systemTrayState.overflowOpen;
-            const wantMain = systemTrayState.expanded && !wantOverflow;
-            if (!wantMain && dialog.visible)
-                dialog.openForState();
-            if (!wantOverflow && overflowDialog.visible)
-                overflowDialog.openForState();
-            if (wantMain)
-                dialog.openForState();
-            if (wantOverflow)
-                overflowDialog.openForState();
-        }
-
         // Dialog's default property is its single QQuickItem mainItem.
         // Nonvisual helpers belong to the owning item, not that property.
         Connections {
             target: systemTrayState
-            function onExpandedChanged() { syncTrayPopups(); }
-            function onOverflowOpenChanged() { syncTrayPopups(); }
+            function onExpandedChanged() { root.syncTrayPopups(); }
+            function onOverflowOpenChanged() { root.syncTrayPopups(); }
         }
         Connections {
             target: Plasmoid
@@ -581,7 +582,7 @@ ContainmentItem {
                 x = offset.x;
                 y = offset.y;
             }
-            onTargetChanged: Qt.callLater(sync)
+            onTargetChanged: Qt.callLater(() => trayPopupAnchor.sync())
         }
 
         Item {
@@ -638,32 +639,32 @@ ContainmentItem {
             }
             function openForState() {
                 if (systemTrayState.overflowOpen) {
-                    if (!visualParent || !visualParent.Window.window || !expander.visible
-                            || visualParent.width <= 0 || visualParent.height <= 0) {
+                    if (!overflowDialog.visualParent || !overflowDialog.visualParent.Window.window || !expander.visible
+                            || overflowDialog.visualParent.width <= 0 || overflowDialog.visualParent.height <= 0) {
                         systemTrayState.expanded = false;
                         return;
                     }
                     overflowPopupAnchor.sync();
                     expandedSync.stop();
-                    if (coordinatedPopup)
+                    if (overflowDialog.coordinatedPopup)
                         Plasmoid.prepareShellPopup("tray", overflowDialog);
-                    applyPanelSlide();
+                    overflowDialog.applyPanelSlide();
                     overflowContent.applyOverflowBlur(true, true);
-                    visible = true;
+                    overflowDialog.visible = true;
                 } else {
-                    applyPanelSlide();
-                    visible = false;
+                    overflowDialog.applyPanelSlide();
+                    overflowDialog.visible = false;
                 }
             }
-            onWidthChanged: if (visible) applyPanelSlide()
-            onHeightChanged: if (visible) applyPanelSlide()
+            onWidthChanged: if (overflowDialog.visible) overflowDialog.applyPanelSlide()
+            onHeightChanged: if (overflowDialog.visible) overflowDialog.applyPanelSlide()
             onVisibleChanged: {
-                if (!visible) {
+                if (!overflowDialog.visible) {
                     overflowContent.applyOverflowBlur(false, false);
                     expandedSync.restart();
                 } else {
                     expandedSync.stop();
-                    applyPanelSlide();
+                    overflowDialog.applyPanelSlide();
                     overflowContent.applyOverflowBlur(true, false);
                     overflowDialog.requestActivate();
                     Qt.callLater(() => {
@@ -705,20 +706,20 @@ ContainmentItem {
                 function applyOverflowBlur(force = false, preOpen = false) {
                     void force;
                     if (!overflowDialog.visible && !preOpen) {
-                        if (!allowSplitAcrylic) {
-                            splitAcrylic = false;
+                        if (!overflowContent.allowSplitAcrylic) {
+                            overflowContent.splitAcrylic = false;
                             Plasmoid.setSplitPopupBlur(overflowContent, overflowSurface, overflowSurface, overflowSurface.radius, false);
                         }
                         return;
                     }
-                    splitAcrylic = Plasmoid.setSplitPopupBlur(overflowContent,
-                        overflowSurface, overflowSurface, overflowSurface.radius, allowSplitAcrylic);
+                    overflowContent.splitAcrylic = Plasmoid.setSplitPopupBlur(overflowContent,
+                        overflowSurface, overflowSurface, overflowSurface.radius, overflowContent.allowSplitAcrylic);
                 }
-                onWidthChanged: if (overflowDialog.visible) applyOverflowBlur(false, false)
-                onHeightChanged: if (overflowDialog.visible) applyOverflowBlur(false, false)
+                onWidthChanged: if (overflowDialog.visible) overflowContent.applyOverflowBlur(false, false)
+                onHeightChanged: if (overflowDialog.visible) overflowContent.applyOverflowBlur(false, false)
                 onAllowSplitAcrylicChanged: {
-                    if (!allowSplitAcrylic) splitAcrylic = false;
-                    applyOverflowBlur(true, false);
+                    if (!overflowContent.allowSplitAcrylic) overflowContent.splitAcrylic = false;
+                    overflowContent.applyOverflowBlur(true, false);
                 }
 
                 Rectangle {
@@ -744,8 +745,8 @@ ContainmentItem {
                     metrics: overflowContent.overflowMetrics
                     visible: overflowItemsView.layout.itemCount > 0
                     onVisibleChanged: {
-                        if (visible) {
-                            layout.forceActiveFocus();
+                        if (overflowItemsView.visible) {
+                            overflowItemsView.layout.forceActiveFocus();
                             systemTrayState.oldVisualIndex = systemTrayState.newVisualIndex = -1;
                         }
                     }
@@ -801,23 +802,23 @@ ContainmentItem {
             }
             function openForState() {
                 if (systemTrayState.expanded && !systemTrayState.overflowOpen) {
-                    if (!visualParent || !visualParent.Window.window || !visualParent.visible
-                            || visualParent.width <= 0 || visualParent.height <= 0) {
+                    if (!dialog.visualParent || !dialog.visualParent.Window.window || !dialog.visualParent.visible
+                            || dialog.visualParent.width <= 0 || dialog.visualParent.height <= 0) {
                         systemTrayState.expanded = false;
                         return;
                     }
                     trayPopupAnchor.sync();
                     expandedSync.stop();
-                    if (coordinatedPopup)
+                    if (dialog.coordinatedPopup)
                         Plasmoid.prepareShellPopup("tray", dialog);
-                    applyPanelSlide();
+                    dialog.applyPanelSlide();
                     expandedRepresentation.applySplitBlur(true, true);
-                    visible = true;
+                    dialog.visible = true;
                     geometryProbe.attempts = 0;
                     geometryProbe.restart();
                 } else {
-                    applyPanelSlide();
-                    visible = false;
+                    dialog.applyPanelSlide();
+                    dialog.visible = false;
                 }
             }
 
@@ -825,11 +826,11 @@ ContainmentItem {
                 : (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersOpaqueBackground)
                     ? PlasmaCore.Dialog.SolidBackground : PlasmaCore.Dialog.StandardBackground
 
-            onWidthChanged: if (visible) applyPanelSlide()
-            onHeightChanged: if (visible) applyPanelSlide()
+            onWidthChanged: if (dialog.visible) dialog.applyPanelSlide()
+            onHeightChanged: if (dialog.visible) dialog.applyPanelSlide()
 
             onVisibleChanged: {
-                if (!visible) {
+                if (!dialog.visible) {
                     if (expandedRepresentation) {
                         expandedRepresentation.resetQuickSettings();
                         expandedRepresentation.scheduleSplitBlur();
@@ -837,10 +838,10 @@ ContainmentItem {
                     expandedSync.restart();
                 } else {
                     expandedSync.stop();
-                    applyPanelSlide();
+                    dialog.applyPanelSlide();
                     expandedRepresentation.scheduleSplitBlur(true);
                     dialog.requestActivate();
-                    Qt.callLater(expandedRepresentation.focusCurrentPage);
+                    Qt.callLater(() => expandedRepresentation.focusCurrentPage());
                     Qt.callLater(() => expandedRepresentation.scheduleSplitBlur(true));
                 }
             }

@@ -89,9 +89,9 @@ PlasmaCore.ToolTipArea {
 
     Kirigami.Icon {
         anchors.centerIn: parent
-        // SegoeIcons U+E70E occupies 0.75em width in its 2048 viewBox; a 16 DIP
-        // slot yields 12 DIP (18x10 physical px at 150%), centered on the panel midline.
-        width: Math.max(12, tooltip.iconSize)
+        // SegoeIcons U+E70E occupies 0.750x0.406em in its 2048 viewBox; panelChevronExtent
+        // (15 DIP) renders a crisp 17x10px chevron at 150%, centered on the panel midline.
+        width: TrayMetrics.panelChevronExtent(tooltip.iconSize, Math.min(tooltip.width, tooltip.height))
         height: width
 
         readonly property string arrowRole: {

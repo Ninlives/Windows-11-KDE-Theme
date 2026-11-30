@@ -195,7 +195,7 @@ AbstractItem {
         parent: plasmoidContainer.iconContainer
         anchors.centerIn: parent
         readonly property int visibleGlyphSize: TrayMetrics.panelStatusGlyphExtent(
-            parent.height, plasmoidContainer.height)
+            parent.height, Math.min(plasmoidContainer.width, plasmoidContainer.height))
         width: plasmoidContainer.inVisibleLayout && plasmoidContainer.itemId !== "org.kde.plasma.battery"
             ? visibleGlyphSize : parent.width
         height: plasmoidContainer.inVisibleLayout ? visibleGlyphSize : parent.height

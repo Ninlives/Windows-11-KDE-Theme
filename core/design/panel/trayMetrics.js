@@ -20,30 +20,31 @@ function coreIconSize(thickness, scaleToFit) {
     return iconSize(thickness, scaleToFit);
 }
 
-// KDE Kirigami SVG rasterization optical calibration:
-// - Pictograms (Wi-Fi 0.703em, Volume 0.843em, Battery 0.62em body) carry internal
-//   side/vertical bearings inside Microsoft's 2048-unit em-box; 1.125x of the 16 DIP
-//   slot (18 DIP -> 27px cell, ~20-21px ink at 150%) matches Win11 26H2 DirectWrite.
-// - Full-em CJK IME indicators (SegoeIcons U+E982 "中" = 0.938em, U+E983 "英" = 0.875em,
-//   U+E986 "あ" = 1.000em) have zero internal top/bottom icon padding; 15/16 (0.9375x ->
-//   15 DIP -> 22.5px cell, ~20-21px ink at 150%) aligns CJK optical height 1:1 with
-//   Wi-Fi, Volume, and Battery across 100%/125%/150%/200% DPI without state-change shifts.
+// KDE Kirigami SVG rasterization optical calibration (shared via ControlMetrics):
+// - Chevron ("^", U+E70E): 0.9375x (15 DIP -> 17x10px at 150%).
+// - Status pictograms (Wi-Fi, Volume, Battery, Bluetooth, SNI): 1.0625x (17 DIP ->
+//   Wi-Fi 26x18px, Volume 26x22px, Battery 31x21px at 150%, matching Win11 26H2).
+// - Prominent full-em indicators (CJK IME "中"/"英" & Notification Bell): 1.125x
+//   (18 DIP -> 23-25px ink at 150%), preserving Win11 26H2's intentional visual
+//   hierarchy where IME and Bell read slightly larger than status pictograms.
+function panelChevronExtent(slotSize, maxExtent) {
+    return ControlMetrics.panelChevronExtent(slotSize, maxExtent);
+}
+
 function panelStatusGlyphExtent(slotSize, maxExtent) {
-    const base = Math.max(1, Math.round(slotSize * 1.125));
-    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
-    return Math.max(1, Math.min(Math.max(1, Math.floor(maxExtent)), base));
+    return ControlMetrics.panelStatusGlyphExtent(slotSize, maxExtent);
 }
 
 function panelImeGlyphExtent(slotSize, maxExtent) {
-    const base = Math.max(11, Math.round(slotSize * 0.9375));
-    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
-    return Math.max(1, Math.min(Math.max(1, Math.floor(maxExtent)), base));
+    return ControlMetrics.panelProminentGlyphExtent(slotSize, maxExtent);
+}
+
+function panelBellGlyphExtent(slotSize, maxExtent) {
+    return ControlMetrics.panelProminentGlyphExtent(slotSize, maxExtent);
 }
 
 function panelImeFontPixelSize(slotSize, maxExtent) {
-    const base = Math.max(10, Math.round(slotSize * 0.875));
-    if (maxExtent === undefined || !Number.isFinite(maxExtent)) return base;
-    return Math.max(8, Math.min(Math.max(8, Math.floor(maxExtent)), base));
+    return ControlMetrics.panelImeFontPixelSize(slotSize, maxExtent);
 }
 
 // Match the visible size of the normalized imports (~23/24) without

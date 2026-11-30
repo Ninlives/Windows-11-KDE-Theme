@@ -72,3 +72,30 @@ function taskbarRunningIndicatorColor(dark, active, attention, accentColor) {
         return accentColor;
     return dark ? "#8BFFFFFF" : "#72000000";
 }
+
+// KDE Plasma / Kirigami SVG & FreeType optical calibration for 16 DIP taskbar tray slots:
+// Genuine Windows 11 26H2 renders "中"/"英" IME indicators and the Notification Bell
+// visually slightly larger (~23-25px ink at 150%) than status pictograms (Wi-Fi 18px,
+// Volume 22px, Battery 21-22px) and the overflow chevron (17x10px), while Qt QSvgRenderer
+// linear coverage AA renders ~6-10% lighter/smaller than DirectWrite stem darkening.
+function clampPanelExtent(base, minVal, maxExtent) {
+    if (maxExtent === undefined || !Number.isFinite(maxExtent))
+        return Math.max(minVal, base);
+    return Math.max(1, Math.min(Math.max(1, Math.floor(maxExtent)), Math.max(minVal, base)));
+}
+
+function panelChevronExtent(slotSize, maxExtent) {
+    return clampPanelExtent(Math.round(slotSize * 0.9375), 12, maxExtent);
+}
+
+function panelStatusGlyphExtent(slotSize, maxExtent) {
+    return clampPanelExtent(Math.round(slotSize * 1.0625), 1, maxExtent);
+}
+
+function panelProminentGlyphExtent(slotSize, maxExtent) {
+    return clampPanelExtent(Math.round(slotSize * 1.125), 1, maxExtent);
+}
+
+function panelImeFontPixelSize(slotSize, maxExtent) {
+    return clampPanelExtent(Math.round(slotSize), 10, maxExtent);
+}
