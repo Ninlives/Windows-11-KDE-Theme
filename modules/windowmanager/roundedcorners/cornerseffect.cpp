@@ -1870,6 +1870,27 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
     syncWindowState(w, true);
     syncPopupState(w);
     applyPopupForceBlurRole(w);
+    if (m_popups.contains(w) && !w->isTooltip()) {
+        // Match Windows 11 26H2 single-instance MenuFlyout behavior: when a new menu opens,
+        // retire any already-closed (isDeleted) menu still lingering in KWin fadingpopups'
+        // 600 ms tail so two context menus never overlap or pollute the new menu's Acrylic blur.
+        QList<QPointer<KWin::EffectWindow>> staleClosingMenus;
+        for (auto pit = m_popups.constBegin(); pit != m_popups.constEnd(); ++pit) {
+            KWin::EffectWindow *oldW = pit.key();
+            if (oldW && oldW != w && oldW->isDeleted() && !oldW->isTooltip()) {
+                staleClosingMenus.append(QPointer<KWin::EffectWindow>(oldW));
+            }
+        }
+        for (const QPointer<KWin::EffectWindow> &gp : staleClosingMenus) {
+            if (KWin::EffectWindow *oldW = gp.data(); oldW && oldW->isDeleted()) {
+                const auto pit = m_popups.constFind(oldW);
+                if (pit != m_popups.constEnd() && !pit->lastShadowRepaintRect.isEmpty() && KWin::effects) {
+                    KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+                }
+                oldW->setData(KWin::WindowClosedGrabRole, QVariant::fromValue(static_cast<void *>(this)));
+            }
+        }
+    }
     if (w->isModal()) {
         refreshModalSmokeStates();
     }
@@ -2212,62 +2233,68 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
         return cards;
     }
 
-    if (const KWin::SurfaceInterface *surf = w->surface()) {
-        const KWin::RegionF blurReg = surf->blurRegion();
-        if (!blurReg.isEmpty()) {
-            const QPointF surfOffset = w->bufferGeometry().topLeft() - fg.topLeft();
-            const auto bands = blurReg.rects();
+    // While live (!isDeleted), KWin's BlurEffect pre-blurs renderTarget across surf->blurRegion().
+    // Once closing (isDeleted), handleWindowClosed clears WindowForceBlurRole so BlurEffect never
+    // blurs a rectangular frame; skip directly to m_popupCardsCache (*usedCachedCards = true) so
+    // renderAcrylicBackdrop's multi-pass fallback FBO blurs every closing frame smoothly.
+    if (!w->isDeleted()) {
+        if (const KWin::SurfaceInterface *surf = w->surface()) {
+            const KWin::RegionF blurReg = surf->blurRegion();
+            if (!blurReg.isEmpty()) {
+                const QPointF surfOffset = w->bufferGeometry().topLeft() - fg.topLeft();
+                const auto bands = blurReg.rects();
 
-            // Connected-component merge over scanline bands (tolerating <= 1.5 DIP raster steps
-            // while keeping >= 8 DIP gaps between Quick Settings / Notification / Toast cards separate).
-            for (const KWin::RectF &rawBand : bands) {
-                if (rawBand.isEmpty()) {
-                    continue;
-                }
-                KWin::RectF rect = rawBand.translated(surfOffset);
-                bool merged = false;
-                for (KWin::RectF &cluster : cards) {
-                    if (cluster.adjusted(-1.5, -1.5, 1.5, 1.5).intersects(rect)) {
-                        cluster |= rect;
-                        merged = true;
-                        break;
+                // Connected-component merge over scanline bands (tolerating <= 1.5 DIP raster steps
+                // while keeping >= 8 DIP gaps between Quick Settings / Notification / Toast cards separate).
+                for (const KWin::RectF &rawBand : bands) {
+                    if (rawBand.isEmpty()) {
+                        continue;
+                    }
+                    KWin::RectF rect = rawBand.translated(surfOffset);
+                    bool merged = false;
+                    for (KWin::RectF &cluster : cards) {
+                        if (cluster.adjusted(-1.5, -1.5, 1.5, 1.5).intersects(rect)) {
+                            cluster |= rect;
+                            merged = true;
+                            break;
+                        }
+                    }
+                    if (!merged) {
+                        cards.push_back(rect);
                     }
                 }
-                if (!merged) {
-                    cards.push_back(rect);
-                }
-            }
-            // Second pass in case an intermediate band bridged two earlier clusters.
-            for (size_t i = 0; i < cards.size(); ++i) {
-                for (size_t j = i + 1; j < cards.size();) {
-                    if (cards[i].adjusted(-1.5, -1.5, 1.5, 1.5).intersects(cards[j])) {
-                        cards[i] |= cards[j];
-                        cards.erase(cards.begin() + ptrdiff_t(j));
-                    } else {
-                        ++j;
+                // Second pass in case an intermediate band bridged two earlier clusters.
+                for (size_t i = 0; i < cards.size(); ++i) {
+                    for (size_t j = i + 1; j < cards.size();) {
+                        if (cards[i].adjusted(-1.5, -1.5, 1.5, 1.5).intersects(cards[j])) {
+                            cards[i] |= cards[j];
+                            cards.erase(cards.begin() + ptrdiff_t(j));
+                        } else {
+                            ++j;
+                        }
                     }
                 }
-            }
 
-            if (!w->isDock()) {
-                const KWin::RectF borderSafeBounds =
-                    (localBounds.width() > 2.0 && localBounds.height() > 2.0)
-                    ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
-                    : localBounds;
-                for (KWin::RectF &card : cards) {
-                    // Meet the midline of the 1px outer border (0.5 DIP inset) so the SDF
-                    // rounded AcrylicLuminosity box leaves zero inner gap and zero outer fringe.
-                    card = card.adjusted(-0.5, -0.5, 0.5, 0.5).intersected(borderSafeBounds);
+                if (!w->isDock()) {
+                    const KWin::RectF borderSafeBounds =
+                        (localBounds.width() > 2.0 && localBounds.height() > 2.0)
+                        ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
+                        : localBounds;
+                    for (KWin::RectF &card : cards) {
+                        // Meet the midline of the 1px outer border (0.5 DIP inset) so the SDF
+                        // rounded AcrylicLuminosity box leaves zero inner gap and zero outer fringe.
+                        card = card.adjusted(-0.5, -0.5, 0.5, 0.5).intersected(borderSafeBounds);
+                    }
+                    if (!cards.empty()) {
+                        m_popupCardsCache[w] = cards;
+                    }
+                } else {
+                    for (KWin::RectF &card : cards) {
+                        card = card.intersected(localBounds);
+                    }
                 }
-                if (!cards.empty()) {
-                    m_popupCardsCache[w] = cards;
-                }
-            } else {
-                for (KWin::RectF &card : cards) {
-                    card = card.intersected(localBounds);
-                }
+                return cards;
             }
-            return cards;
         }
     }
 
@@ -2389,17 +2416,19 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
     if (useTaskbarWallpaper) {
         sourceTex = m_taskbarWallpaperTex.get();
     } else if (usedCachedCards) {
-        // Closing (Deleted) Wayland popups and Frame-0 pre-commit popups lack a live
-        // SurfaceInterface::blurRegion(), so KWin's BlurEffect did not pre-blur renderTarget.
-        // Run a fast 2-pass hardware GL_LINEAR downscale filter (1/4 -> 1/12) so every
-        // opening/closing transition frame retains smooth Windows 11 Acrylic blur.
+        // Closing (Deleted) Wayland popups and Frame-0 pre-commit popups are not pre-blurred by
+        // KWin's BlurEffect. Run a 4-step Dual-Downsample + Tent-Upsample pass (1 -> 1/2 -> 1/6 ->
+        // 1/16 -> 1/6) ping-ponging between m_backdropFbo and m_blurFallbackFbo so every opening
+        // and closing frame retains silky-smooth, facet-free Windows 11 Acrylic blur.
         const int fullW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
         const int fullH = std::max(1, int(std::round(double(blitLogical.height()) * scale)));
-        const int midW = std::clamp((fullW + 3) / 4, 2, 1024);
-        const int midH = std::clamp((fullH + 3) / 4, 2, 1024);
-        const int lowW = std::clamp((fullW + 11) / 12, 2, 512);
-        const int lowH = std::clamp((fullH + 11) / 12, 2, 512);
-        if (!ensureBackdropScratch(midW, midH) || !ensureBlurFallbackScratch(lowW, lowH)) {
+        const int halfFboW = std::clamp((fullW + 1) / 2, 2, 2048);
+        const int halfFboH = std::clamp((fullH + 1) / 2, 2, 2048);
+        const int midW = std::clamp((fullW + 5) / 6, 2, 1024);
+        const int midH = std::clamp((fullH + 5) / 6, 2, 1024);
+        const int lowW = std::clamp((fullW + 15) / 16, 2, 512);
+        const int lowH = std::clamp((fullH + 15) / 16, 2, 512);
+        if (!ensureBackdropScratch(halfFboW, halfFboH) || !ensureBlurFallbackScratch(midW, midH)) {
             return;
         }
         const GLboolean scissorBeforeBlit = glIsEnabled(GL_SCISSOR_TEST);
@@ -2407,11 +2436,37 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
             glDisable(GL_SCISSOR_TEST);
         }
         const bool blitOk = m_backdropFbo->blitFromRenderTarget(
-            renderTarget, viewport, blitLogical, KWin::Rect(0, 0, midW, midH));
+            renderTarget, viewport, blitLogical, KWin::Rect(0, 0, halfFboW, halfFboH));
         if (blitOk) {
             KWin::GLFramebuffer::pushFramebuffer(m_backdropFbo.get());
             m_blurFallbackFbo->blitFromFramebuffer(
+                KWin::Rect(0, 0, halfFboW, halfFboH), KWin::Rect(0, 0, midW, midH), GL_LINEAR);
+            KWin::GLFramebuffer::popFramebuffer();
+
+            KWin::GLFramebuffer::pushFramebuffer(m_blurFallbackFbo.get());
+            m_backdropFbo->blitFromFramebuffer(
                 KWin::Rect(0, 0, midW, midH), KWin::Rect(0, 0, lowW, lowH), GL_LINEAR);
+            // Pad 1-texel right/bottom clamp border into m_backdropFbo (distinct FBOs, GLES-safe)
+            // so the GL_LINEAR upsample in Step 4 never blends stale halfFboW/halfFboH pixels at
+            // x = lowW or y = lowH when lowW < m_backdropFbo->width() / lowH < m_backdropFbo->height().
+            const QSize backdropSize = m_backdropFbo->size();
+            if (lowW < backdropSize.width()) {
+                m_backdropFbo->blitFromFramebuffer(
+                    KWin::Rect(midW - 1, 0, 1, midH), KWin::Rect(lowW, 0, 1, lowH), GL_LINEAR);
+            }
+            if (lowH < backdropSize.height()) {
+                m_backdropFbo->blitFromFramebuffer(
+                    KWin::Rect(0, midH - 1, midW, 1), KWin::Rect(0, lowH, lowW, 1), GL_LINEAR);
+            }
+            if (lowW < backdropSize.width() && lowH < backdropSize.height()) {
+                m_backdropFbo->blitFromFramebuffer(
+                    KWin::Rect(midW - 1, midH - 1, 1, 1), KWin::Rect(lowW, lowH, 1, 1), GL_NEAREST);
+            }
+            KWin::GLFramebuffer::popFramebuffer();
+
+            KWin::GLFramebuffer::pushFramebuffer(m_backdropFbo.get());
+            m_blurFallbackFbo->blitFromFramebuffer(
+                KWin::Rect(0, 0, lowW, lowH), KWin::Rect(0, 0, midW, midH), GL_LINEAR);
             KWin::GLFramebuffer::popFramebuffer();
         }
         if (scissorBeforeBlit) {
@@ -2420,8 +2475,8 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         if (!blitOk) {
             return;
         }
-        dstW = lowW;
-        dstH = lowH;
+        dstW = midW;
+        dstH = midH;
         sourceTex = m_blurFallbackTex.get();
     } else {
         dstW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
@@ -2605,10 +2660,15 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
                 float((cardGlobal.right() - double(screenGeo.left())) / double(screenGeo.width())),
                 float((cardGlobal.bottom() - double(screenGeo.top())) / double(screenGeo.height())));
         } else {
-            const double pxLeft = (cardGlobal.left() - double(blitLogical.left())) * scale;
-            const double pxRight = (cardGlobal.right() - double(blitLogical.left())) * scale;
-            const double pxTop = (cardGlobal.top() - double(blitLogical.top())) * scale;
-            const double pxBot = (cardGlobal.bottom() - double(blitLogical.top())) * scale;
+            // Map logical cardGlobal inside blitLogical onto the actual destination sub-rect
+            // Rect(0, 0, dstW, dstH) written into sourceTex (1:1 for m_backdropTex, downscaled
+            // midW x midH for m_blurFallbackTex) so downscaled closing blur never overflows uvClampBounds.
+            const double dstScaleX = double(dstW) / std::max(1.0, double(blitLogical.width()));
+            const double dstScaleY = double(dstH) / std::max(1.0, double(blitLogical.height()));
+            const double pxLeft = (cardGlobal.left() - double(blitLogical.left())) * dstScaleX;
+            const double pxRight = (cardGlobal.right() - double(blitLogical.left())) * dstScaleX;
+            const double pxTop = (cardGlobal.top() - double(blitLogical.top())) * dstScaleY;
+            const double pxBot = (cardGlobal.bottom() - double(blitLogical.top())) * dstScaleY;
             uvTopLeftBottomRight = QVector4D(
                 float(pxLeft / texW),
                 float((texH - pxTop) / texH),
