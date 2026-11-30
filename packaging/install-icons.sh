@@ -1,103 +1,78 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # ───────────────────────────────────────────────────────────────────
-#  install-icons.sh — Windows 11 icon pack
+#  install-icons.sh — Windows 11 26H2 icon pack (Dark base + Light overlay)
 # ───────────────────────────────────────────────────────────────────
 # shellcheck source=scripts/install-lib.sh
 source "$(dirname "$0")/install-lib.sh"
 
-# The source checkout keeps one canonical SVG per alias group. The full
-# installation archive already contains the materialized compatibility files.
-if [ -f "$SRC_DIR/icons/windows-modern-aliases.json" ]; then
-    python3 -I "$SRC_DIR/scripts/verify-svg-aliases.py" --check
-fi
-
 THEME_NAME="windows-modern"
+LIGHT_THEME_NAME="windows-modern-light"
 PROJECT_DIR="$SRC_DIR"
-SRC_DIR="$SRC_DIR/icons/$THEME_NAME"
+DARK_META_DIR="$PROJECT_DIR/icons/$THEME_NAME"
+LIGHT_META_DIR="$PROJECT_DIR/icons/$LIGHT_THEME_NAME"
 THEME_DIR="$ICONS_DIR/$THEME_NAME"
+LIGHT_THEME_DIR="$ICONS_DIR/$LIGHT_THEME_NAME"
 
-if [ ! -d "$SRC_DIR" ]; then
-    warn "Icon pack not found at $SRC_DIR"
+if [ ! -f "$DARK_META_DIR/index.theme" ] || [ ! -f "$LIGHT_META_DIR/index.theme" ]; then
+    err "Icon theme metadata missing in $PROJECT_DIR/icons/"
     exit 1
 fi
 
-# Owner bundles or local 26H2 checkouts prepare native assets automatically.
-if [ "$UID" -ne 0 ] && { [ -n "${WM_NATIVE_RESOURCE_SOURCE:-}" ] ||
-   [ -n "${WM_26H2_SOURCE:-}" ] ||
-   [ -f "$PROJECT_DIR/native-resources/resource-manifest.json" ] ||
-   [ -f "$PROJECT_DIR/26H2/Windows/Fonts/SegoeIcons.ttf" ]; }; then
-    bash "$PROJECT_DIR/scripts/prepare-native-assets.sh" || exit 1
-fi
+ensure_native_assets || exit 1
+python3 -I "$PROJECT_DIR/scripts/check-native-icon-import.py" --check-light \
+    "$NATIVE_ASSETS_DIR" "$PROJECT_DIR/scripts/native-assets-map.json" || exit 1
 
-# Never silently overlay an older import on a newer theme. Reuse the
-# original local source if the mapping changed; leave the installed theme
-# untouched if the source was removed or verification fails.
-if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
-    if ! python3 "$PROJECT_DIR/scripts/check-native-icon-import.py" "$NATIVE_ASSETS_DIR" "$PROJECT_DIR/scripts/native-assets-map.json"; then
-        info "Refreshing local Windows icon mappings from the remembered source..."
-        if ! bash "$PROJECT_DIR/scripts/prepare-native-assets.sh" ||
-            ! python3 "$PROJECT_DIR/scripts/check-native-icon-import.py" "$NATIVE_ASSETS_DIR" "$PROJECT_DIR/scripts/native-assets-map.json"; then
-            err "Local Windows icon refresh failed. Existing installed icon theme was not removed."
-            exit 1
-        fi
-    fi
-else
-    warn "No local native asset manifest: installing bundled compatibility artwork, not verified Windows originals."
-fi
-
-# Verify both original owner-selected SVGs before touching installed icons.
-store_dir="${XDG_DATA_HOME:-$HOME/.local/share}/windows-modern/store-artwork"
-python3 "$PROJECT_DIR/scripts/store-artwork.py" prepare "$store_dir" \
-    --bundled "$PROJECT_DIR/bundled-store-artwork" || exit 1
-
-info "Installing icon pack ($THEME_NAME)..."
-step "Removing old installation"
-rm -rf "$THEME_DIR"
-
-step "Copying $THEME_NAME"
+info "Installing Windows 11 26H2 icon pack ($THEME_NAME + $LIGHT_THEME_NAME)..."
 ensure_dir "$ICONS_DIR"
-cp -a "$SRC_DIR" "$THEME_DIR"
 
-# Same theme ID and filenames; no competing Windows icon theme.
-if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
-    step "Applying local Windows icon mappings"
-    while IFS= read -r -d '' asset; do
-        relative="${asset#"$NATIVE_ASSETS_DIR/icons/"}"
-        stem="${relative%.svg}"
-        rm -f "$THEME_DIR/$stem.png" "$THEME_DIR/$stem.svgz" "$THEME_DIR/$stem.xpm"
-    done < <(find "$NATIVE_ASSETS_DIR/icons" -type f -name '*.svg' -print0)
-    cp -a --remove-destination "$NATIVE_ASSETS_DIR/icons/." "$THEME_DIR/"
+stage="$(mktemp -d "$ICONS_DIR/.windows-modern-icons.XXXXXX")"
+cleanup() { rm -rf "$stage"; }
+trap cleanup EXIT
+
+cp -a "$DARK_META_DIR" "$stage/$THEME_NAME"
+cp -a --remove-destination "$NATIVE_ASSETS_DIR/icons/." "$stage/$THEME_NAME/"
+
+cp -a "$LIGHT_META_DIR" "$stage/$LIGHT_THEME_NAME"
+cp -a --remove-destination "$NATIVE_ASSETS_DIR/icons-light/." "$stage/$LIGHT_THEME_NAME/"
+
+rm -rf "$THEME_DIR" "$LIGHT_THEME_DIR"
+mv "$stage/$THEME_NAME" "$THEME_DIR"
+mv "$stage/$LIGHT_THEME_NAME" "$LIGHT_THEME_DIR"
+trap - EXIT
+rm -rf "$stage"
+
+if [ "$UID" -eq 0 ]; then
+    ensure_dir "/usr/share/windows-modern/native-assets"
+    cp -f "$NATIVE_ASSETS_DIR/manifest.json" "/usr/share/windows-modern/native-assets/manifest.json"
+    rm -rf "/usr/share/windows-modern/native-assets/icons"
+    cp -a "$NATIVE_ASSETS_DIR/icons" "/usr/share/windows-modern/native-assets/icons"
 fi
 
-# The light overlay inherits every icon except the Store aliases.
-rm -rf "$ICONS_DIR/windows-modern-light"
-python3 "$PROJECT_DIR/scripts/store-artwork.py" apply "$store_dir" "$THEME_DIR" \
-    "$ICONS_DIR/windows-modern-light" || exit 1
 if command -v gtk-update-icon-cache &>/dev/null; then
-    for dir in "$THEME_DIR" "$ICONS_DIR/windows-modern-light"; do
+    for dir in "$THEME_DIR" "$LIGHT_THEME_DIR"; do
         gtk-update-icon-cache -f "$dir" &>/dev/null || true
     done
 fi
+purge_plasma_svg_and_icon_caches
 
-info "Icons installed ($THEME_NAME)"
+info "Icons installed ($THEME_NAME + $LIGHT_THEME_NAME)"
 
-# ── Apply icon theme instantly (same as System Settings) ───────────
-# Skipped in batch mode — the parent 'all' driver applies the whole
-# look-and-feel (which sets the icon theme via defaults) at the end.
-if is_batch; then
+if is_batch || [ "$UID" -eq 0 ]; then
     exit 0
 fi
+
 if command -v kwriteconfig6 &>/dev/null; then
+    active_theme="$THEME_NAME"
     if command -v kreadconfig6 >/dev/null &&
        [ "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" = WindowsModernLight ]; then
-        THEME_NAME=windows-modern-light
+        active_theme="$LIGHT_THEME_NAME"
     fi
-    step "Applying icon theme ($THEME_NAME)"
-    # Plasma 6 stores the theme in kcmicons; kdeglobals is the legacy fallback
-    kwriteconfig6 --file kdeglobals --group Icons --key Theme "$THEME_NAME"
-    kwriteconfig6 --file kcmicons --group Icons --key Theme "$THEME_NAME"
+    step "Applying icon theme ($active_theme)"
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme "$active_theme"
+    kwriteconfig6 --file kcmicons --group Icons --key Theme "$active_theme"
 
-    rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache" 2>/dev/null || true
+    purge_plasma_svg_and_icon_caches
     if command -v kbuildsycoca6 &>/dev/null; then
         step "Refreshing KDE icon cache"
         kbuildsycoca6 --noincremental &>/dev/null || true

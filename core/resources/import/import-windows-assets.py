@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Import the owner's Windows resources locally; never extract the full archive."""
+"""Import the owner's Windows 11 26H2 resources locally; never extract the full archive."""
 import argparse
 import base64
 import hashlib
 import io
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import struct
 import sys
 import tempfile
@@ -19,9 +19,12 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from native_assets_input import read_assets, source_manifest, importer_fingerprint
-from native_assets_index import IndexedResources, mapped_original_names
-
+from native_assets_input import (
+    importer_fingerprint,
+    mapped_original_names,
+    read_assets,
+    source_manifest,
+)
 from native_pe_resources import pe_resources
 
 
@@ -32,13 +35,13 @@ def png_svg(content, width, height):
             f'xlink:href="data:image/png;base64,{b64}"/></svg>\n').encode()
 
 
-def indexed_icon_svg(indexed, module, group):
-    content, dimensions = indexed.preview(module, group)
+def raw_png_icon_svg(content, label):
     with Image.open(io.BytesIO(content)) as image:
-        if image.format != 'PNG' or image.size != dimensions:
-            raise ValueError(f'Unexpected preview image: {module}:{group}')
+        if image.format != 'PNG' or not (0 < image.width <= 1024 and 0 < image.height <= 1024):
+            raise ValueError(f'Unexpected PNG icon resource: {label}')
+        width, height = image.size
         image.verify()
-    return png_svg(content, *dimensions)
+    return png_svg(content, width, height)
 
 
 def icon_svg(resources, group):
@@ -252,7 +255,7 @@ def wallpaper_metadata(package, label, mapping):
     return meta
 
 
-def build(stage, data, mapping, indexed=None):
+def build(stage, data, mapping):
     hashes = {}
     outputs = {}
     def write(relative, content, source):
@@ -267,50 +270,68 @@ def build(stage, data, mapping, indexed=None):
             p.write_bytes(content)
             hashes[digest] = p
         outputs[relative] = {'source': source, 'sha256': digest}
+
     modules = sorted(mapping['libraries'].values())
-    libs = {} if indexed else {name: pe_resources(data['SystemResources/'+name]) for name in modules}
+    libs = {name: pe_resources(data['SystemResources/'+name]) for name in modules}
     font = TTFont(io.BytesIO(data['Fonts/SegoeIcons.ttf']))
-    # A metadata-only inventory is useful for reviewing mappings without
-    # moving or redistributing Microsoft font outlines, bitmaps or binaries.
     cmap = font.getBestCmap()
     catalog = {
         'font_version': font['name'].getDebugName(5),
         'glyph_codepoints': [f'{code:04x}' for code in sorted(cmap)],
         'mun_icon_groups': {
-            name: (indexed.numeric_group_ids(name) if indexed else
-                   sorted({key[1] for key in libs[name] if len(key) > 1 and key[0] == 14}))
+            name: sorted({key[1] for key in libs[name] if len(key) > 1 and key[0] == 14})
             for name in modules
         },
     }
-    # The owner archive is version 1.56; allow newly mapped symbols to
-    # fall back to bundled art if an older archive lacks them. Required
-    # previously verified resources still fail atomically if missing.
     optional_glyphs = set(mapping.get('optional_glyphs', []))
     missing_optional_glyphs = []
-    for source, names in mapping['icons'].items():
-        if ':' in source:
-            lib, group = source.split(':')
-            module = mapping['libraries'][lib]
-            content = indexed_icon_svg(indexed, module, int(group)) if indexed else icon_svg(libs[module], int(group))
-            for name in names.split():
-                write('icons/'+name+'.svg',content,source)
-        else:
-            if source in optional_glyphs and int(source, 16) not in cmap:
-                missing_optional_glyphs.append(source)
-                print('Optional glyph unavailable: ' + source)
-                continue
-            default_content = glyph_svg(font, source)
-            for name in names.split():
-                stem = name.rsplit('/', 1)[-1]
-                if stem.endswith('-symbolic'):
-                    stem = stem[:-9]
-                if ((source == 'e872' and stem in WIFI_ZERO_STEMS)
-                        or (source == 'e670' and stem in WIFI_LOCKED_ZERO_STEMS)):
-                    rendered = glyph_svg(font, source, target_name=name)
-                else:
-                    rendered = default_content
-                write('icons/'+name+'.svg',rendered,source)
+
+    def emit_icon_table(table, out_prefix):
+        for source, names in table.items():
+            if source.startswith('png:'):
+                png_key = source[4:]
+                content = raw_png_icon_svg(data[png_key], png_key)
+                for name in names.split():
+                    write(f'{out_prefix}/{name}.svg', content, source)
+            elif ':' in source:
+                lib, group = source.split(':')
+                module = mapping['libraries'][lib]
+                content = icon_svg(libs[module], int(group))
+                for name in names.split():
+                    write(f'{out_prefix}/{name}.svg', content, source)
+            else:
+                if source in optional_glyphs and int(source, 16) not in cmap:
+                    if source not in missing_optional_glyphs:
+                        missing_optional_glyphs.append(source)
+                        print('Optional glyph unavailable: ' + source)
+                    continue
+                default_content = glyph_svg(font, source)
+                for name in names.split():
+                    stem = name.rsplit('/', 1)[-1]
+                    if stem.endswith('-symbolic'):
+                        stem = stem[:-9]
+                    if ((source == 'e872' and stem in WIFI_ZERO_STEMS)
+                            or (source == 'e670' and stem in WIFI_LOCKED_ZERO_STEMS)):
+                        rendered = glyph_svg(font, source, target_name=name)
+                    else:
+                        rendered = default_content
+                    write(f'{out_prefix}/{name}.svg', rendered, source)
+
+    emit_icon_table(mapping['icons'], 'icons')
+    if mapping.get('icons_light'):
+        emit_icon_table(mapping['icons_light'], 'icons-light')
     font.close()
+
+    for font_src in mapping.get('fonts', ()):
+        raw_font = data[font_src]
+        with TTFont(io.BytesIO(raw_font)) as check_ttf:
+            if 'head' not in check_ttf or 'name' not in check_ttf:
+                raise ValueError('Invalid TrueType font resource: ' + font_src)
+        basename = PurePosixPath(font_src).name
+        if not basename.lower().endswith('.ttf'):
+            raise ValueError('Unexpected font extension: ' + font_src)
+        write('fonts/' + basename, raw_font, font_src)
+
     seen_wallpapers = set()
     for package, label, source, dark in mapping['wallpapers']:
         images = [('images',source)] + ([('images_dark',dark)] if dark else [])
@@ -325,6 +346,7 @@ def build(stage, data, mapping, indexed=None):
             write(f'wallpapers/{package}/contents/{folder}/{width}x{height}.jpg',data[name],name)
         meta = wallpaper_metadata(package, label, mapping)
         write(f'wallpapers/{package}/metadata.json',json.dumps(meta,indent=2).encode(),'metadata')
+
     startup_payload = None
     startup_source_id = None
     startup_events = ()
@@ -376,20 +398,25 @@ def build(stage, data, mapping, indexed=None):
             if silent_event not in active_events:
                 write(sounddir + '/stereo/' + silent_event + '.disabled', b'', 'metadata')
 
-    report = {'font': 'Segoe Fluent Icons', 'sources': source_manifest(data), 'outputs': outputs, 'icon_names': sum(x.startswith('icons/') for x in outputs),
-              'wallpaper_images':len(seen_wallpapers),'sound_events':sum(x.startswith('sounds/windows-modern/stereo/') and x.endswith('.wav') for x in outputs)}
+    report = {
+        'font': 'Segoe Fluent Icons',
+        'sources': source_manifest(data),
+        'outputs': outputs,
+        'icon_names': sum(x.startswith('icons/') for x in outputs),
+        'icon_light_names': sum(x.startswith('icons-light/') for x in outputs),
+        'font_files': sum(x.startswith('fonts/') for x in outputs),
+        'wallpaper_images': len(seen_wallpapers),
+        'sound_events': sum(x.startswith('sounds/windows-modern/stereo/') and x.endswith('.wav') for x in outputs),
+    }
     report['missing_optional_glyphs'] = missing_optional_glyphs
     report['resource_catalog'] = catalog
-    if indexed:
-        report['indexed_source'] = {'manifest_sha256': indexed.manifest_sha256,
-                                    'source_archive': indexed.index['source_archive']}
     (stage/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('source', type=Path, nargs='?', help='Windows resource ZIP/TAR archive, extracted Windows directory or indexed resource checkout')
+    parser.add_argument('source', type=Path, nargs='?', help='Windows resource ZIP/TAR archive or extracted Windows 11 26H2 directory')
     parser.add_argument('--reuse', action='store_true', help='Reimport from the source remembered by a successful local import')
     parser.add_argument('--catalog', type=Path, help='Export only resource IDs, source hashes and mapping coverage as JSON')
     parser.add_argument('--output', type=Path, default=Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'windows-modern/native-assets')
@@ -419,23 +446,20 @@ def main():
     mapping_file = Path(__file__).with_name('native-assets-map.json')
     mapping_bytes = mapping_file.read_bytes()
     mapping = json.loads(mapping_bytes)
-    indexed = IndexedResources(source) if source.is_dir() and (source / 'resource-manifest.json').is_file() else None
-    # Indexed mode consumes verified previews, not the complete MUN binaries.
-    wanted = mapped_original_names(mapping, indexed=indexed is not None)
+    wanted = mapped_original_names(mapping)
     optional = set()
-    if indexed is None:
-        for key in ('sounds_26h2_light', 'sounds_26h2_dark'):
-            optional.update('Media/' + src + '.wav' for src in mapping.get(key, ()))
-        startup_spec = mapping.get('sounds_startup_wave')
-        if startup_spec:
-            optional.add(startup_spec[0])
-    data = indexed.read_originals(wanted) if indexed else read_assets(source, wanted, optional=optional)
+    for key in ('sounds_26h2_light', 'sounds_26h2_dark'):
+        optional.update('Media/' + src + '.wav' for src in mapping.get(key, ()))
+    startup_spec = mapping.get('sounds_startup_wave')
+    if startup_spec:
+        optional.add(startup_spec[0])
+    data = read_assets(source, wanted, optional=optional)
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.native-assets-',dir=dest.parent) as temp:
         stage=Path(temp)/'new'
         stage.mkdir()
-        report=build(stage,data,mapping,indexed)
-        report['source_path'] = str(source)  # Local manifest only; never in the catalog.
+        report=build(stage,data,mapping)
+        report['source_path'] = str(source)
         report['mapping_sha256'] = hashlib.sha256(mapping_bytes).hexdigest()
         report['importer_sha256'] = importer_fingerprint()
         (stage/'manifest.json').write_text(json.dumps(report,indent=2)+'\n', encoding='utf-8')
@@ -450,15 +474,16 @@ def main():
             if previous.exists():
                 previous.rename(dest)
             raise
-    print(f"Imported {report['icon_names']} icon names, {report['wallpaper_images']} unique wallpapers, {report['sound_events']} sound events into {dest}")
+    print(f"Imported {report['icon_names']} Dark/base icons, {report['icon_light_names']} Light icons, "
+          f"{report['font_files']} fonts, {report['wallpaper_images']} wallpapers, "
+          f"{report['sound_events']} sound events into {dest}")
     if args.catalog:
-        # Do not export the local path, actual icon contents, font outlines,
-        # wallpapers or audio. Exclusive creation prevents overwriting files.
         catalog = {
             **report['resource_catalog'],
             'sources': report['sources'],
             'mapping_sha256': report['mapping_sha256'],
             'mapped_icon_paths': report['icon_names'],
+            'mapped_light_icon_paths': report['icon_light_names'],
             'missing_optional_glyphs': report['missing_optional_glyphs'],
         }
         catalog_path.parent.mkdir(parents=True, exist_ok=True)
@@ -466,7 +491,6 @@ def main():
             json.dump(catalog, file, indent=2)
             file.write('\n')
         print(f'Exported metadata-only resource catalog to {catalog_path}')
-    print('Run ./install.sh icons and ./install.sh themes, then ./install.sh sounds.')
 
 
 if __name__ == '__main__':

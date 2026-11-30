@@ -1279,8 +1279,10 @@ bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *
         if (ident.isEmpty()) {
             return false;
         }
-        static constexpr std::array<QLatin1StringView, 22> kFamilies = {
+        static constexpr std::array<QLatin1StringView, 34> kFamilies = {
             QLatin1StringView("firefox"),
+            QLatin1StringView("mozilla"),
+            QLatin1StringView("gecko"),
             QLatin1StringView("librewolf"),
             QLatin1StringView("waterfox"),
             QLatin1StringView("floorp"),
@@ -1295,10 +1297,20 @@ bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *
             QLatin1StringView("microsoft-edge"),
             QLatin1StringView("opera"),
             QLatin1StringView("electron"),
+            QLatin1StringView("cef"),
+            QLatin1StringView("webview"),
+            QLatin1StringView("webkit"),
             QLatin1StringView("vesktop"),
             QLatin1StringView("discord"),
             QLatin1StringView("slack"),
             QLatin1StringView("spotify"),
+            QLatin1StringView("telegram"),
+            QLatin1StringView("ayugram"),
+            QLatin1StringView("clash"),
+            QLatin1StringView("obsidian"),
+            QLatin1StringView("gimp"),
+            QLatin1StringView("inkscape"),
+            QLatin1StringView("blender"),
             QLatin1StringView("codium"),
             QLatin1StringView("antigravity"),
             QLatin1StringView("cursor"),
@@ -1314,41 +1326,75 @@ bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *
             || ident.contains(QLatin1StringView(".code"));
     };
 
-    const QString cls = w->windowClass().toLower();
-    if (matchesSelfDrawnPopupFamily(cls)) {
-        return true;
-    }
-    if (const KWin::Window *kw = w->window()) {
-        if (matchesSelfDrawnPopupFamily(kw->resourceClass().toLower())
-            || matchesSelfDrawnPopupFamily(kw->resourceName().toLower())
-            || matchesSelfDrawnPopupFamily(kw->desktopFileName().toLower())) {
+    auto windowMatchesFamily = [&matchesSelfDrawnPopupFamily](const KWin::EffectWindow *cand) -> bool {
+        if (!cand) {
+            return false;
+        }
+        if (matchesSelfDrawnPopupFamily(cand->windowClass().toLower())) {
             return true;
         }
+        if (const KWin::Window *kw = cand->window()) {
+            if (matchesSelfDrawnPopupFamily(kw->resourceClass().toLower())
+                || matchesSelfDrawnPopupFamily(kw->resourceName().toLower())
+                || matchesSelfDrawnPopupFamily(kw->desktopFileName().toLower())) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    auto windowIsKdeShell = [](const KWin::EffectWindow *cand) -> bool {
+        if (!cand) {
+            return false;
+        }
+        const QString c = cand->windowClass().toLower();
+        if (c.contains(u"plasmashell"_s)
+            || c.contains(u"krunner"_s)
+            || c.contains(u"kded"_s)
+            || c.contains(u"polkit"_s)
+            || c.contains(u"org.kde."_s)
+            || cand->isDock()
+            || cand->isDesktop()
+            || cand->isAppletPopup()) {
+            return true;
+        }
+        if (const KWin::Window *kw = cand->window()) {
+            const QString df = kw->desktopFileName().toLower();
+            if (df.contains(u"org.kde."_s) || df.contains(u"plasmashell"_s)) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // Walk the full transientFor() chain up to the root XdgToplevelWindow because Wayland
+    // xdg_popup surfaces carry no app_id of their own (and submenus parent to parent popups).
+    bool anyKdeShell = false;
+    const KWin::EffectWindow *rootParent = nullptr;
+    const KWin::EffectWindow *cur = w;
+    for (int hop = 0; cur && hop < 8; ++hop) {
+        if (windowMatchesFamily(cur)) {
+            return true;
+        }
+        if (windowIsKdeShell(cur)) {
+            anyKdeShell = true;
+        }
+        const KWin::EffectWindow *next = const_cast<KWin::EffectWindow *>(cur)->transientFor();
+        if (!next || next == cur || next == w) {
+            break;
+        }
+        rootParent = next;
+        cur = next;
     }
 
-    // Native Wayland CSD clients (such as GTK4/Libadwaita or custom CSD apps whose parent window
+    // Native Wayland CSD clients (such as GTK4/Libadwaita or custom CSD apps whose root toplevel
     // has no server-side KWin decoration and whose popup requests no org_kde_kwin_blur region)
     // render their own rounded popover card and client-side shadow margin inside the buffer.
-    if (!w->isX11Client()) {
+    if (!w->isX11Client() && rootParent && !anyKdeShell) {
         const KWin::SurfaceInterface *surf = w->surface();
         const bool hasBlur = surf && !surf->blurRegion().isEmpty();
-        if (!hasBlur) {
-            if (const KWin::EffectWindow *parent = const_cast<KWin::EffectWindow *>(w)->transientFor()) {
-                const QString parentCls = parent->windowClass().toLower();
-                const bool isKdeShell = cls.contains(u"plasmashell"_s)
-                    || cls.contains(u"krunner"_s)
-                    || cls.contains(u"kded"_s)
-                    || cls.contains(u"polkit"_s)
-                    || cls.contains(u"org.kde."_s)
-                    || parentCls.contains(u"plasmashell"_s)
-                    || parentCls.contains(u"org.kde."_s)
-                    || parent->isDock()
-                    || parent->isDesktop()
-                    || parent->isAppletPopup();
-                if (!isKdeShell && !parent->hasDecoration()) {
-                    return true;
-                }
-            }
+        if (!hasBlur && !rootParent->hasDecoration()) {
+            return true;
         }
     }
 
@@ -1432,13 +1478,6 @@ bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWi
                 }
             }
             return true;
-        }
-        // On Wayland with transparency & blur enabled, every Kvantum QMenu/QComboBox/QToolTip,
-        // PlasmaExtras.Menu, and NativeDesktopMenu commits an explicit org_kde_kwin_blur region
-        // (and blurChanged triggers syncPopupState immediately). Leave unblurred Wayland popups
-        // untouched so client-drawn popups keep their own shadows and corner masks.
-        if (!w->isX11Client() && m_transparencyEnabled && m_blurEnabled) {
-            return false;
         }
     }
     return true;
@@ -1720,6 +1759,7 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
         const KWin::BorderRadius br(state.radiusDip, state.radiusDip, state.radiusDip, state.radiusDip);
         if (kw->borderRadius() != br) {
             kw->setBorderRadius(br);
+            w->addRepaintFull();
         }
     }
 }
@@ -1814,8 +1854,13 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
             conns.append(connect(surf, &KWin::SurfaceInterface::blurChanged, this,
                                  [this, guardedW, isLive]() {
                                      if (isLive()) {
-                                         syncPopupState(guardedW.data());
-                                         applyPopupForceBlurRole(guardedW.data());
+                                         KWin::EffectWindow *ew = guardedW.data();
+                                         syncPopupState(ew);
+                                         applyPopupForceBlurRole(ew);
+                                         ew->addRepaintFull();
+                                         if (m_popups.contains(ew) && KWin::effects) {
+                                             KWin::effects->addRepaint(framelessShadowLogicalRect(ew));
+                                         }
                                      }
                                  }));
         }
@@ -2196,15 +2241,20 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
         }
     }
 
-    // Fallback exclusively for XWayland menus/tooltips where the blur hint lives on X11 atoms
-    // rather than SurfaceInterface::blurRegion(). Never fabricate a full-bounds Acrylic card
-    // for live native Wayland surfaces whose blurRegion() is empty.
-    if (w->isX11Client() && isFramelessMenuOrTipPopup(w)) {
+    // Fallback for XWayland menus/tooltips (where the blur hint lives on X11 atoms) and
+    // Frame-0 managed Wayland QMenu/PlasmaExtras.Menu popups during Kvantum BlurHelper's
+    // 10 ms QBasicTimer pre-commit window. Self-drawn CSD popups are already excluded above.
+    const bool managedWaylandPopup = !w->isX11Client()
+        && m_popups.contains(const_cast<KWin::EffectWindow *>(w));
+    if ((w->isX11Client() && isFramelessMenuOrTipPopup(w)) || managedWaylandPopup) {
         const KWin::RectF insetBounds =
             (localBounds.width() > 2.0 && localBounds.height() > 2.0)
             ? localBounds.adjusted(0.5, 0.5, -0.5, -0.5)
             : localBounds;
         cards.push_back(insetBounds);
+        if (managedWaylandPopup && usedCachedCards) {
+            *usedCachedCards = true;
+        }
     }
 
     return cards;
@@ -2613,7 +2663,7 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     wu.frameSizePx = QVector2D(frameW, frameH);
     wu.cornerRadiusPx = radiusPx;
     wu.borderColor = lerpColor(m_inactiveBorderColor, m_activeBorderColor, activeT);
-    wu.borderThicknessPx = radiiAllZero(radiusPx) ? 0.0f : float(std::max(1.0, std::round(kBorderThicknessDip * scale)));
+    wu.borderThicknessPx = radiiAllZero(radiusPx) ? 0.0f : float(std::max(1.0, double(kBorderThicknessDip) * scale));
     wu.shadowSpreadPx = shadowSpreadPx;
     wu.shadowPeakAlpha = shadowPeak;
     if (w->hasDecoration()) {

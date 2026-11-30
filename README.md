@@ -15,7 +15,7 @@
 | :---: | :---: |
 | ![Light Desktop](docs/screenshots/desktop-light.png) | ![Dark Desktop](docs/screenshots/desktop.png) |
 
-> **Independent Community Project**: `Windows 11 Theme for KDE Plasma` is not affiliated with, endorsed by, or sponsored by Microsoft or KDE e.V. Windows and Microsoft product marks remain the property of their respective owners.
+> **Independent Community Project**: `Windows 11 Theme for KDE Plasma` is maintained by **Yohaku** and is not affiliated with, endorsed by, or sponsored by Microsoft or KDE e.V.
 
 ---
 
@@ -32,48 +32,44 @@
 
 ## Highlights
 
-- **Windows 11 26H2 Visual & Interactive Fidelity**: Designed against Windows 11 26H2 (Build `26300.9974`) across the taskbar, Start Menu, Search, System Tray, Quick Settings, Notification Center, Calendar, Alt+Tab switcher, Snap Layouts / Snap Assist, Run dialog, desktop context menu, and lock screen.
-- **Genuine KDE Backends**: Powered directly by native KDE Plasma, KWin, NetworkManager, BlueZ, PipeWire / PulseAudio, PowerDevil, MPRIS, Klipper, KRunner / Milou, and PAM (`kscreenlocker`) — with no background daemons, telemetry, or web promotions.
-- **Native GPU Materials & Rounded Geometry**: Custom KWin 6 compositor effect delivering antialiased rounded corners, subtle surface/accent borders, elevation shadows, `Mica` titlebars, `Acrylic` taskbar and flyouts, and modal `Smoke` dimming on Wayland, with one-command fallback to solid surfaces.
-- **Unified Global Theme & Dynamic Accent**: Registers a single **`Windows 11`** Global Theme in KDE System Settings with a Light/Dark split preview, instant Light/Dark mode switching without resetting panel layouts, automatic wallpaper accent extraction, and all 48 Windows 11 accent swatches.
+- **Windows 11 26H2 Visual & Interactive Fidelity**: Designed against Windows 11 26H2 (Build `26300.9974`) across the taskbar, Start Menu, Search, System Tray, Quick Settings, Notification Center, Calendar, Alt+Tab switcher, Snap Layouts / Snap Assist, Run dialog, desktop context menu, cursors, typography, system sounds, and lock screen.
+- **Genuine KDE Backends**: Powered directly by native KDE Plasma, KWin, NetworkManager, BlueZ, PipeWire / PulseAudio, PowerDevil, MPRIS, Klipper, KRunner / Milou, and PAM (`kscreenlocker`) — with zero background daemons, telemetry, or web promotions.
+- **Native GPU Materials & Rounded Geometry**: Custom KWin 6 compositor effect delivering antialiased rounded corners, concentric `1 DIP` surface/accent strokes, analytical SDF elevation shadows, `Mica` titlebars, `Acrylic` taskbar and flyouts, and modal `Smoke` dimming on Wayland, with one-command toggle to solid surfaces.
+- **Unified `Windows 11` Global Theme & Dynamic Accent**: Registers a single **`Windows 11`** Global Theme in KDE System Settings with a Light/Dark split preview, instant Light/Dark mode switching without resetting panel layouts, automatic wallpaper accent extraction (`CIELAB` / `HSL` + `ICC` replay), and all 48 Windows 11 accent swatches.
 - **Multilingual Localization**: Ships with English (`en`) plus 10 localized catalogs (`zh_CN`, `zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru`, `pt_BR`, `it`) aligned with Microsoft UI terminology.
 
 ---
 
-## Compatibility & Verification Status
+## Compatibility
 
 | Environment | Scope & Status |
 | :--- | :--- |
 | **KDE Plasma `6.8` (Wayland) on NixOS** | Primary development and maintainer verification target (`150%` fractional scaling on Wayland; see [docs/PROJECT_QUALITY_LEDGER.md](docs/PROJECT_QUALITY_LEDGER.md)). |
-| **Arch Linux, Fedora, Ubuntu / Kubuntu / Debian / KDE neon, openSUSE** | Supported via `./install.sh` and automatic dependency installation (`pacman`, `dnf`, `apt-get`, `zypper`). Native C++ plugins compile locally against your installed Qt 6, KF6, Plasma 6, and KWin 6 headers; individual distributions are not claimed as independently desktop-certified. |
-| **Earlier Plasma 6 Releases & X11** | `./install.sh preview` installs user-space themes, icons, and QML applets while keeping stock panel C++ plugins. Native C++ plugin builds require matching Plasma 6.8 / KWin 6.8 ABIs, and full compositor materials require Wayland. |
+| **Arch Linux, Fedora, Ubuntu / Debian / KDE neon, openSUSE** | Unified one-command deployment via `./install.sh` (`pacman`, `dnf`, `apt-get`, `zypper`). Native C++ plugins compile locally against installed Qt 6, KF6, Plasma 6, and KWin 6 headers. |
+| **Earlier Plasma 6 Releases & X11** | `./install.sh preview` installs user-space themes, icons, fonts, sounds, and QML applets while keeping stock panel C++ plugins. Full compositor materials require Wayland on Plasma 6.8 / KWin 6.8. |
 
-**Build prerequisites (conventional distributions)**: `git`, `python3` (`3.10+`), `cmake`, `extra-cmake-modules`, a C++20/23 compiler (`g++` or `clang++`), **Kvantum (Qt 6)**, and matching **Qt 6 / KF6 / Plasma 6 / KWin 6 / `libepoxy`** development packages.
+**Prerequisites (standard distributions)**: `python3` (`3.10+` with `Pillow`, `fonttools`, and `PyGObject`), `cmake`, `extra-cmake-modules`, a C++20/23 compiler (`g++` or `clang++`), **Kvantum (Qt 6)**, and matching **Qt 6 / KF6 / Plasma 6 / KWin 6 / `libepoxy`** development packages (installed automatically by `./install.sh`).
 
 ---
 
-## Installation — Standard Linux Distributions
+## Installation
 
-Run the installer as your regular desktop user (**do not** run `./install.sh` itself with `sudo`; it prompts via `pkexec`/`sudo` only when installing missing system packages or plugin binaries):
+Extract the complete release archive (`Windows-11-KDE-Theme-<version>.zip`) and run `./install.sh` as your regular desktop user (**do not** run `./install.sh` itself with `sudo`):
 
 ```bash
-git clone --recurse-submodules https://github.com/YohakuSama/Windows-11-KDE-Theme.git
-cd Windows-11-KDE-Theme
+unzip Windows-11-KDE-Theme-*.zip
+cd Windows-11-KDE-Theme-*
 ./install.sh
 ```
 
-Before modifying your desktop, `./install.sh` automatically snapshots your existing Plasma, KWin, shortcut, and appearance configuration so you can restore it later.
+Before modifying your desktop, the installer automatically snapshots your existing Plasma, KWin, shortcut, font, sound, and appearance settings for one-step recovery, verifies all bundled assets, and deploys the unified **`Windows 11`** Global Theme.
 
-### Common CLI Commands (Arch, Fedora, Ubuntu / Debian, openSUSE)
+### Standard Linux Distributions (Arch, Fedora, Ubuntu / Debian, openSUSE)
 
 ```bash
 # Non-interactive full installation (Dark or Light mode):
 ./install.sh all --dark
 ./install.sh all --light
-
-# User-space visual preview (preserves your existing panel layout and stock C++ applets):
-./install.sh preview --dark
-./install.sh preview --light
 
 # Switch between Light and Dark modes anytime without resetting panel pins:
 ./scripts/theme/switch-mode.sh dark
@@ -83,22 +79,21 @@ Before modifying your desktop, `./install.sh` automatically snapshots your exist
 ./install.sh transparency on
 ./install.sh transparency off
 
-# Upgrade after pulling updates:
-git pull --recurse-submodules
-./install.sh all --dark          # or --light, or update a single component: ./install.sh themes
-
-# Inspect all individual component targets:
-./install.sh --help
+# Uninstall everything and restore your pre-install Plasma settings:
+./uninstall.sh all
+./uninstall.sh --list-backups
+./uninstall.sh --restore
 ```
 
 <details>
 <summary><b>Manual Dependency Commands (Arch, Fedora, Ubuntu / Debian, openSUSE)</b></summary>
 
-`./install.sh` installs these automatically on supported package managers. If you use a derivative distribution, install the corresponding packages manually first:
+`./install.sh` installs missing dependencies automatically on supported package managers. For derivative distributions, install the matching packages manually first:
 
 - **Arch Linux / EndeavourOS / Manjaro**
   ```bash
-  sudo pacman -S --needed kvantum gcc cmake extra-cmake-modules qt6-base qt6-declarative \
+  sudo pacman -S --needed kvantum python-pillow python-fonttools python-gobject \
+    gcc cmake extra-cmake-modules qt6-base qt6-declarative \
     kpackage kconfig ki18n kcoreaddons kwindowsystem kio kiconthemes kitemmodels \
     kservice kxmlgui kglobalaccel kjobwidgets kcmutils knotifications \
     plasma-activities plasma-activities-stats libplasma plasma-workspace \
@@ -106,7 +101,8 @@ git pull --recurse-submodules
   ```
 - **Fedora KDE**
   ```bash
-  sudo dnf install kvantum gcc-c++ cmake extra-cmake-modules \
+  sudo dnf install kvantum python3-pillow python3-fonttools python3-gobject \
+    gcc-c++ cmake extra-cmake-modules \
     qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
     kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
     kf6-kwindowsystem-devel kf6-kio-devel kf6-kiconthemes-devel kf6-kitemmodels-devel \
@@ -117,8 +113,8 @@ git pull --recurse-submodules
   ```
 - **Ubuntu / Kubuntu / Debian / KDE neon**
   ```bash
-  sudo apt-get update && sudo apt-get install qt6-style-kvantum g++ cmake extra-cmake-modules \
-    qt6-base-dev qt6-base-private-dev qt6-declarative-dev \
+  sudo apt-get update && sudo apt-get install qt6-style-kvantum python3-pil python3-fonttools python3-gi \
+    g++ cmake extra-cmake-modules qt6-base-dev qt6-base-private-dev qt6-declarative-dev \
     libkf6package-dev libkf6config-dev libkf6i18n-dev libkf6coreaddons-dev \
     libkf6windowsystem-dev libkf6kio-dev libkf6iconthemes-dev libkf6itemmodels-dev \
     libkf6service-dev libkf6xmlgui-dev libkf6globalaccel-dev libkf6jobwidgets-dev \
@@ -128,8 +124,8 @@ git pull --recurse-submodules
   ```
 - **openSUSE Tumbleweed / Slowroll**
   ```bash
-  sudo zypper install kvantum-manager libqt6-kvantum gcc-c++ cmake extra-cmake-modules \
-    qt6-base-devel qt6-base-private-devel qt6-declarative-devel \
+  sudo zypper install kvantum-manager libqt6-kvantum python3-Pillow python3-fonttools python3-gobject \
+    gcc-c++ cmake extra-cmake-modules qt6-base-devel qt6-base-private-devel qt6-declarative-devel \
     kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel \
     kf6-kwindowsystem-devel kf6-kio-devel kf6-kiconthemes-devel kf6-kitemmodels-devel \
     kf6-kservice-devel kf6-kxmlgui-devel kf6-kglobalaccel-devel kf6-kjobwidgets-devel \
@@ -139,140 +135,38 @@ git pull --recurse-submodules
   ```
 </details>
 
-### Uninstallation & Configuration Recovery (Standard Linux Distributions)
+### NixOS & Home Manager
+
+On NixOS, `./install.sh` automatically launches `install-nixos.sh` — a zero-`sudo`, reversible user-session installer that builds ABI-matched C++ plugins in `/nix/store` against your running `pkgs.kdePackages` without modifying `/etc/nixos`:
 
 ```bash
-# Remove all installed components and prompt to restore your pre-install Plasma settings:
-./uninstall.sh all
-
-# List saved configuration snapshots or restore a snapshot directly:
-./uninstall.sh --list-backups
-./uninstall.sh --restore
-./uninstall.sh --restore <BACKUP_ID>
-
-# Show all single-component removal options:
-./uninstall.sh --help
-```
-
----
-
-## Installation — NixOS & Home Manager
-
-On NixOS, `./install.sh` automatically delegates to `install-nixos.sh` — a zero-`sudo`, reversible user-session workflow that compiles ABI-matched C++ plugins inside `/nix/store` against your active `pkgs.kdePackages` without modifying `/etc/nixos`. Declarative NixOS and Home Manager modules are also provided via `flake.nix`.
-
-### Option A: Reversible User-Session Installer (No `sudo`)
-
-Run inside an active Plasma 6 desktop session:
-
-```bash
-git clone --recurse-submodules https://github.com/YohakuSama/Windows-11-KDE-Theme.git
-cd Windows-11-KDE-Theme
-./install.sh
-```
-
-| Menu Choice | Action |
-| :---: | :--- |
-| `1` | **Backup & clean install**: Snapshots current Plasma/KWin settings, builds plugins in `/nix/store`, stages the `Windows 11` Global Theme, and configures the default taskbar |
-| `2` | **Upgrade & install**: Incrementally rebuilds and hot-reloads updated components while preserving taskbar pins, wallpaper, and appearance mode |
-| `3` | **Clean uninstall**: Removes all staged user-session files and restores your exact pre-install desktop state |
-
-Non-interactive NixOS CLI commands:
-
-```bash
-./install.sh auto                      # Install if new, or incrementally upgrade existing setup
-./install.sh auto --dark               # Install or upgrade in Dark mode
-./install.sh auto --light              # Install or upgrade in Light mode
+./install.sh                           # Interactive menu: 1) Clean install, 2) Upgrade, 3) Uninstall
+./install.sh auto --dark               # Install or incrementally upgrade in Dark mode
+./install.sh auto --light              # Install or incrementally upgrade in Light mode
 ./install.sh auto --clean --dark       # Clean install & rebuild default taskbar (Dark)
-./install.sh auto --clean --light      # Clean install & rebuild default taskbar (Light)
-./install.sh upgrade                   # Incremental upgrade of an existing installation
-./install.sh transparency on           # Enable GPU Acrylic & Mica materials (or 'off' / 'refresh')
-./install.sh uninstall                 # Clean uninstall & restore original Plasma settings (same as ./uninstall.sh)
+./install.sh transparency on           # Toggle GPU Acrylic & Mica materials ('on' | 'off' | 'refresh')
+./install.sh uninstall                 # Clean uninstall & restore original Plasma settings
 ```
 
-### Option B: Declarative Flake (`nixosModules` & `homeModules`)
-
-> **Note on technical identifiers**: For backward compatibility across upgrades, declarative options and KPackage plugin IDs retain the internal `windowsModern` / `org.kde.windowsmodern.*` namespace while presenting **`Windows 11`** in the UI.
+Declarative NixOS and Home Manager modules are also exposed in `flake.nix` (`nixosModules.windows-modern` and `homeModules.windows-modern`; internal `windowsModern` / `org.kde.windowsmodern.*` identifiers are preserved for upgrade compatibility while presenting **`Windows 11`** in the UI):
 
 ```nix
 {
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    home-manager = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    windows11-kde-theme = {
-      url = "github:YohakuSama/Windows-11-KDE-Theme";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { nixpkgs, home-manager, windows11-kde-theme, ... }: {
-    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      modules = [
-        windows11-kde-theme.nixosModules.windows-modern
-        {
-          windowsModern = {
-            enable = true;
-            flavor = "dark";              # "dark" | "light"
-            roundedCorners.enable = true;
-            boot.plymouth.enable = false; # optional early-boot splash
-            privateAssets = {
-              enable = false;             # set true with a local unpacked 26H2 directory
-              source = null;              # e.g. /etc/nixos/secrets/windows11-26h2
-            };
-          };
-        }
-        home-manager.nixosModules.home-manager
-        {
-          home-manager.sharedModules = [ windows11-kde-theme.homeModules.windows-modern ];
-          home-manager.users.your-user.windowsModern = {
-            enable = true;
-            flavor = "dark";
-            accent = "auto";              # "auto" (wallpaper) or hex e.g. "#0078D4"
-            transparency.enable = true;
-            roundedCorners.enable = true;
-            showAccentOnTitleBarsAndBorders = false;
-            showAccentOnStartAndTaskbar = false;
-          };
-        }
-      ];
-    };
+  windowsModern = {
+    enable = true;
+    flavor = "dark";              # "dark" | "light"
+    accent = "auto";              # "auto" (wallpaper) or "#RRGGBB"
+    transparency.enable = true;
+    roundedCorners.enable = true;
   };
 }
 ```
 
 ---
 
-## Default Assets vs. Optional Local Windows 11 26H2 Import
-
-This repository distributes **zero** proprietary Microsoft binaries, fonts, cursors, wallpapers, or audio files. Everything works out of the box with open-source assets, while users who own an authorized local **Windows 11 26H2 (Build `26300.9974`)** image can optionally import native assets on their own machine:
-
-| Asset Category | Default Out-of-the-Box Install | With Local `26H2` Import (`./26H2` or `WM_26H2_SOURCE`) |
-| :--- | :--- | :--- |
-| **System & App Icons** | Bundled open-source Fluent SVG icon pack + public-domain Store marks (see [ATTRIBUTION.md](ATTRIBUTION.md)) | Adds exact `SegoeIcons.ttf` & `Sysbatt.ttf` dual-layer status glyphs, boxed CJK IME indicators, and battery artwork |
-| **Cursors** | `Bibata-Modern-Ice` (GPL-3.0) | Multi-DPI `Windows-Modern-26H2` XCursor theme converted from `Windows/Cursors/*.cur/*.ani` |
-| **Wallpapers** | Open fallback Light & Dark wallpapers | Official `img0.jpg` (Light), `img19.jpg` (Dark), and `img100.jpg` (Lock Screen) |
-| **System Sounds** | Existing KDE sound scheme retained | `48 kHz` **Windows 11 Light** & **Windows 11 Dark** event sound themes + startup sound |
-| **Typography** | Existing KDE system fonts retained (or open `Selawik` via `./install.sh fonts`) | `Segoe UI`, `Segoe UI Variable`, `Cascadia Mono`, and `Consolas` (on NixOS automatically; on standard distros via `./install.sh fonts`) |
-
-To enable local import, place or symlink the extracted directory at `./26H2/` (containing `Windows/`), or pass `WM_26H2_SOURCE`:
-
-```bash
-# Standard Linux distributions:
-WM_26H2_SOURCE=/path/to/26H2 ./install.sh all --dark
-WM_26H2_SOURCE=/path/to/26H2 ./install.sh fonts   # optional UI & terminal font import
-
-# NixOS:
-WM_26H2_SOURCE=/path/to/26H2 ./install.sh auto
-```
-
----
-
 ## Keyboard Shortcuts
 
-Installed by `all` / NixOS setup (`./install.sh shortcuts`), with automatic backup and restoration of previous KDE bindings:
+Configured automatically during full installation (`./install.sh shortcuts`), with backup and restoration of previous KDE bindings:
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -291,31 +185,19 @@ Installed by `all` / NixOS setup (`./install.sh shortcuts`), with automatic back
 
 ---
 
-## Technical Documentation
-
-Detailed design parameters, compositor shader architecture, asset provenance, and engineering records are maintained in `docs/`:
+## Documentation
 
 - [docs/WINDOWS11_FIDELITY.md](docs/WINDOWS11_FIDELITY.md) — Windows 11 26H2 layout metrics, material specifications, and host boundaries
 - [docs/STYLE.md](docs/STYLE.md) — Visual tokens, palette roles, and component styling conventions
 - [docs/APP_WINDOW_CHROME.md](docs/APP_WINDOW_CHROME.md) — Qt/Kvantum application styling, optional Dolphin/Konsole/Firefox chrome, and CSD/SSD boundaries
-- [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md) & [docs/CURSORS.md](docs/CURSORS.md) — Local Windows 11 26H2 resource and cursor import pipelines
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) & [docs/RELEASE.md](docs/RELEASE.md) — Modular source layout, static verification, and release packaging (`./scripts/package.sh`)
+- [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md) & [docs/CURSORS.md](docs/CURSORS.md) — Unified Windows 11 26H2 resource mapping, XCursor pipeline, and coverage boundaries
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) & [docs/RELEASE.md](docs/RELEASE.md) — Modular source architecture, static verification, and unified packaging (`./scripts/package.sh`)
 - [docs/PROJECT_QUALITY_LEDGER.md](docs/PROJECT_QUALITY_LEDGER.md) — Task ledger and verification tracking
 
 ---
 
-## Credits & License
+## Maintainer & License
 
-Maintained by **Yohaku** and released under the **GNU General Public License v3.0 (GPL-3.0)**, with individual KDE Plasma / Kirigami-derived components under **GPL-2.0-or-later** and open-source Fluent icon assets under **MIT** as indicated by file-level SPDX headers.
+Maintained by **Yohaku** and released under the **GNU General Public License v3.0 (GPL-3.0)**, with individual KDE Plasma-derived components under **GPL-2.0-or-later** as indicated by file-level SPDX headers.
 
-Upstream projects and artwork contributors:
-- `KDE-Windows-Modern` (Jeysef — historical ancestor foundation)
-- [`Win11OS-kde`](https://github.com/yeyushengfan258/Win11OS-kde) (yeyushengfan258)
-- [`KDE-Rounded-Corners`](https://github.com/matinlotfali/KDE-Rounded-Corners) (Matin Lotfaliei)
-- [`Eleven-icon-theme`](https://github.com/mjkim0727/Eleven-icon-theme) (mjkim0727)
-- [`Fluent-icon-theme`](https://github.com/vinceliuice/Fluent-icon-theme) & [`Fluent-kde`](https://github.com/vinceliuice/Fluent-kde) (vinceliuice)
-- [`menu-11-next`](https://github.com/Eisteed/menu-11-next) (Eisteed)
-- [`Win7 Show Desktop`](https://store.kde.org/p/1012297) (Chris Holland / Zren)
-- [`KDE Plasma`](https://kde.org/plasma-desktop/) (KDE e.V.)
-
-See [AUTHORS](AUTHORS), [ATTRIBUTION.md](ATTRIBUTION.md), [docs/UPSTREAM.md](docs/UPSTREAM.md), and [LICENSE](LICENSE) for complete provenance and license texts.
+See [AUTHORS](AUTHORS), [ATTRIBUTION.md](ATTRIBUTION.md), [docs/UPSTREAM.md](docs/UPSTREAM.md), and [LICENSE](LICENSE) for upstream code copyright notices and license texts.

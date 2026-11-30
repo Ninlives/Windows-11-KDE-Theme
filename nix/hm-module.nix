@@ -1,16 +1,22 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Declarative Home Manager module for KDE Windows Modern (modeled on catppuccin/nix).
+# Declarative Home Manager module for Windows 11 Theme for KDE Plasma.
 # Supports dynamic wallpaper/manual accent, mutable Kvantum/Aurorae runtime targets,
-# optional local 26H2 private assets, safe rollback, and coexistence with install-nixos.sh.
+# verified 26H2 native assets, safe rollback, and coexistence with install-nixos.sh.
 { repoRoot ? ../. }:
 { config, lib, pkgs, ... }:
 let
   cfg = config.windowsModern;
   wmPkgs = import ./packages.nix { inherit pkgs repoRoot; };
   qtPluginPrefix = pkgs.kdePackages.qtbase.qtPluginPrefix;
+  bundledAssets = repoRoot + "/native-assets";
+  effectiveAssetSource =
+    if cfg.privateAssets.source != null then cfg.privateAssets.source
+    else if builtins.pathExists (bundledAssets + "/core/manifest.json") then bundledAssets
+    else null;
 
   privatePkg = lib.optional cfg.privateAssets.enable (wmPkgs.buildPrivateAssets {
-    inherit (cfg.privateAssets) source installFonts installCursors installSounds;
+    source = effectiveAssetSource;
+    inherit (cfg.privateAssets) installFonts installCursors installSounds;
   });
 
   pluginDrvs = [
@@ -54,10 +60,7 @@ let
   widgetStyleName = if cfg.flavor == "light" then "kvantum" else "kvantum-dark";
   auroraeThemeName = "__aurorae__svg__windows-modern-${cfg.flavor}-aurorae";
   kvantumThemeVariant = if cfg.flavor == "light" then "Windows-modern" else "Windows-modernDark";
-  cursorThemeName =
-    if cfg.privateAssets.enable && cfg.privateAssets.installCursors
-    then "Windows-Modern-26H2"
-    else "Bibata-Modern-Ice";
+  cursorThemeName = "Windows-Modern-26H2";
   soundThemeName =
     if cfg.flavor == "light" then "windows-modern-light" else "windows-modern";
 in
@@ -70,8 +73,8 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = (!cfg.privateAssets.enable) || (cfg.privateAssets.source != null);
-        message = "windowsModern.privateAssets.source must be set when windowsModern.privateAssets.enable = true.";
+        assertion = (!cfg.privateAssets.enable) || (effectiveAssetSource != null);
+        message = "windowsModern.privateAssets.source must point to ./native-assets or an unpacked Windows 11 26H2 directory.";
       }
     ];
 
@@ -82,7 +85,6 @@ in
       wmPkgs.contextmenu
       wmPkgs.kvantum
       wmPkgs.translations
-      pkgs.bibata-cursors
     ]
     ++ lib.optional cfg.roundedCorners.enable wmPkgs.roundedcorners
     ++ privatePkg

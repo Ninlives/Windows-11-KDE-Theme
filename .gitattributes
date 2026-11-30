@@ -15,7 +15,6 @@ icons/** -diff
 /scripts/commit-icons.sh export-ignore
 /scripts/capture-screenshots.sh export-ignore
 /scripts/update-previews.sh export-ignore
-/scripts/store export-ignore
 
 # Developer-only icon guidance; installation does not need it.
 /docs/icon-pack export-ignore

@@ -1,1 +1,0 @@
-../packaging/store-artwork.py

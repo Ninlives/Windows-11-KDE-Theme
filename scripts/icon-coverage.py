@@ -45,7 +45,7 @@ def read_ini(path):
     return parser
 
 
-def theme_inventory(theme):
+def theme_inventory(theme, *, overlay_icons=None, allowed_empty_dirs=None):
     config = read_ini(theme / "index.theme")
     if config is None or not config.has_section("Icon Theme"):
         raise ValueError("Missing or unreadable icon theme index")
@@ -55,15 +55,18 @@ def theme_inventory(theme):
     missing_dirs = []
     dirs = set((index.get("Directories", "") + "," +
                 index.get("ScaledDirectories", "")).split(",")) - {""}
+    scan_base = overlay_icons if (overlay_icons is not None and overlay_icons.is_dir()) else theme
     for directory in sorted(dirs):
-        folder = theme / directory
+        folder = scan_base / directory
         if not folder.is_dir():
+            if allowed_empty_dirs is not None and directory in allowed_empty_dirs:
+                continue
             missing_dirs.append(directory)
             continue
         for path in sorted(folder.iterdir()):
             if path.suffix.lower() not in EXTENSIONS:
                 continue
-            rel = path.relative_to(theme).as_posix()
+            rel = path.relative_to(scan_base).as_posix()
             if path.is_symlink() and not path.exists():
                 broken.append(rel)
             elif path.is_file():
@@ -397,12 +400,27 @@ def main():
         subprocess.run([sys.executable, "-I", str(ROOT / "scripts/materialize-modules.py"),
                         "--prepare"], check=True, stdout=sys.stderr)
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    repo_mode = not args.installed and args.theme is None
     theme = args.theme or (data_home / "icons/windows-modern" if args.installed else ROOT / "icons/windows-modern")
-    manifest_path = args.manifest or data_home / "windows-modern/native-assets/manifest.json"
+    bundled_core = ROOT / "native-assets/core"
+    bundled_shell = ROOT / "native-assets/shell-assets/manifest.json"
+    if args.manifest is not None:
+        manifest_path = args.manifest
+    elif repo_mode and (bundled_core / "manifest.json").is_file():
+        manifest_path = bundled_core / "manifest.json"
+    else:
+        manifest_path = data_home / "windows-modern/native-assets/manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
     mapping = json.loads((ROOT / "scripts/native-assets-map.json").read_text(encoding="utf-8"))
-    names, broken, missing_dirs = theme_inventory(theme)
-    expected, actual, mismatched, unindexed = native_inventory(mapping, manifest, theme, names)
+    mapped_dirs = {target.split("/", 1)[0] for targets in mapping["icons"].values() for target in targets.split()}
+    overlay_icons = (bundled_core / "icons") if (repo_mode and (bundled_core / "icons").is_dir()) else None
+    names, broken, missing_dirs = theme_inventory(
+        theme,
+        overlay_icons=overlay_icons,
+        allowed_empty_dirs=(mapped_dirs if repo_mode and overlay_icons is None else None),
+    )
+    verify_theme_root = overlay_icons if overlay_icons is not None else theme
+    expected, actual, mismatched, unindexed = native_inventory(mapping, manifest, verify_theme_root, names)
     alternates = same_name_alternates(names, actual)
     qml = qml_candidates(ROOT)
     sources = source_candidates(ROOT, expected, names)
@@ -416,8 +434,10 @@ def main():
         for row in kcm["modules"]:
             if row["declared_icon"]:
                 by_kcm_icon[row["declared_icon"]].append(row["module"])
-    shell = shell_inventory(args.shell_manifest or
-                            data_home / "windows-modern/shell-assets/manifest.json")
+    default_shell = bundled_shell if (repo_mode and bundled_shell.is_file()) else (
+        data_home / "windows-modern/shell-assets/manifest.json"
+    )
+    shell = shell_inventory(args.shell_manifest or default_shell)
     report = defaultdict(list)
     for name in sorted(set(qml) | set(desktop) | set(expected) | set(by_kcm_icon)):
         status = classify(name, names, expected, actual)

@@ -1,16 +1,16 @@
 ------------------------ Windows 11 Theme for KDE Plasma -----------------------
 
- Yohaku - Author & Maintainer (https://github.com/YohakuSama/Windows-11-KDE-Theme)
+ Yohaku - Maintainer (https://github.com/YohakuSama/Windows-11-KDE-Theme)
 
- Upstream & Historical Attribution:
-   - Win11OS-kde by yeyushengfan258 (https://github.com/yeyushengfan258/Win11OS-kde)
-   - KDE-Windows-Modern ancestor by Jeysef
-   - KDE-Rounded-Corners by Matin Lotfaliei (https://github.com/matinlotfali/KDE-Rounded-Corners)
-   - Eleven icon pack by mjkim0727 (https://github.com/mjkim0727/Eleven-icon-theme)
-   - Fluent icon pack & Fluent-kde by vinceliuice (https://github.com/vinceliuice/Fluent-icon-theme)
-   - Menu11 - Next by Eisteed (https://github.com/Eisteed/menu-11-next)
-   - Show Desktop upstream by Zren / Chris Holland (https://github.com/Zren)
-   - KDE Plasma Workspace & Icons-Only Task Manager by Eike Hein and KDE e.V.
-   - See ATTRIBUTION.md and docs/UPSTREAM.md for the full list of upstream sources and licenses.
+ Upstream Code & Theme Copyright Holders (GPL-2.0+ / GPL-3.0+):
+   - KDE Plasma Workspace, Plasma Desktop & Plasma Login Manager — KDE e.V. and Eike Hein
+   - KDE-Rounded-Corners — Matin Lotfaliei (https://github.com/matinlotfali/KDE-Rounded-Corners)
+   - Win11OS-kde — yeyushengfan258 (https://github.com/yeyushengfan258/Win11OS-kde)
+   - Fluent-kde — vinceliuice (https://github.com/vinceliuice/Fluent-kde)
+   - OnzeMenuKDE / menu-11-next — adhec, Eisteed
+   - Show Desktop — Chris Holland (Zren)
+   - Individual QML/JS/C++ contributors recorded in per-file SPDX-FileCopyrightText headers
+
+ See ATTRIBUTION.md, docs/UPSTREAM.md, and LICENSE for complete upstream provenance and license texts.
 
 ------------------------ Windows 11 Theme for KDE Plasma -----------------------

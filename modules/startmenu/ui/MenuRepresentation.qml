@@ -918,7 +918,6 @@ Item {
                                     compact: true
                                     visible: userAvatar.status !== Image.Ready
                                     showImported: !Plasmoid.configuration.hideAccountIdentity
-                                    fallbackSource: Qt.resolvedUrl("default-account.svg")
                                 }
                             }
                             PlasmaComponents3.Label {

@@ -319,108 +319,106 @@ restart_plasmashell() {
     sleep 1
 }
 
-# ── Cursor theme ──────────────────────────────────────────────────
-# Native XCursor artwork; modern white/black edge, multi-size through
-# 96px. Preserve the user's chosen size and an existing installation.
+# ── Native Windows 11 26H2 assets (cursors, shell artwork, cache flush) ──
 # shellcheck source=scripts/cursor-assets.sh
 source "$SRC_DIR/scripts/cursor-assets.sh"
 
-cursor_theme_installed() {
-    local d
-    for d in "$ICONS_DIR" "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons /usr/local/share/icons; do
-        cursor_assets_valid "$d/$CURSOR_THEME" && return 0
-    done
-    return 1
+ensure_native_assets() {
+    if [ "$UID" -eq 0 ]; then
+        local bundled="$SRC_DIR/native-assets"
+        if [ -f "$bundled/core/manifest.json" ] &&
+           python3 -I "$SRC_DIR/scripts/check-native-icon-import.py" --check-light "$bundled/core" "$SRC_DIR/scripts/native-assets-map.json" >/dev/null &&
+           python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$bundled/core" "$bundled/core/wallpapers/Windows-modern" Windows-modern >/dev/null &&
+           python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$bundled/core" "$bundled/core/wallpapers/Windows-modern-lock" Windows-modern-lock >/dev/null &&
+           cursor_assets_valid "$bundled/cursors/$NATIVE_CURSOR_THEME" &&
+           python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --verify "$bundled/cursors" >/dev/null &&
+           python3 -I "$SRC_DIR/scripts/import-shell-assets.py" --verify "$bundled/shell-assets" >/dev/null; then
+            NATIVE_ASSETS_DIR="$bundled/core"
+            CURSOR_ASSETS_DIR="$bundled/cursors"
+            SHELL_ASSETS_DIR="$bundled/shell-assets"
+            return 0
+        fi
+        err "Missing verified bundled ./native-assets for system-wide root installation."
+        return 1
+    fi
+    WM_NATIVE_ASSETS_DIR="$NATIVE_ASSETS_DIR" \
+    WM_CURSOR_ASSETS_DIR="$CURSOR_ASSETS_DIR" \
+    WM_SHELL_ASSETS_DIR="$SHELL_ASSETS_DIR" \
+        bash "$SRC_DIR/scripts/prepare-native-assets.sh" || return 1
 }
 
-install_native_cursor_theme() {
+purge_plasma_svg_and_icon_caches() {
     [ "$UID" -ne 0 ] || return 0
-    command -v python3 &>/dev/null || return 0
-    [ -f "$SRC_DIR/scripts/import-cursor-assets.py" ] || return 0
-    local cursor_source="${WM_CURSOR_SOURCE:-}"
-    local candidate_26h2="${WM_26H2_SOURCE:-$SRC_DIR/26H2}"
-    if [ -z "$cursor_source" ] &&
-       ! python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --verify "$CURSOR_ASSETS_DIR" >/dev/null 2>&1 &&
-       [ -f "$candidate_26h2/Windows/Cursors/aero_arrow.cur" ]; then
-        cursor_source="$candidate_26h2"
-    fi
-    if [ -n "$cursor_source" ]; then
-        python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" "$cursor_source" \
-            --build "${WM_26H2_BUILD:-26300.9974}" --output "$CURSOR_ASSETS_DIR" || {
-            warn "Could not import local Windows 26H2 cursors; keeping fallback cursor theme."
-            return 0
-        }
-    fi
-    python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --verify "$CURSOR_ASSETS_DIR" >/dev/null 2>&1 || return 0
+    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}"
+    rm -f "$cache_dir/icon-cache.kcache" \
+          "$cache_dir"/plasma_theme_Windows-modern*.kcache \
+          "$cache_dir"/plasma-svgelements-Windows-modern* 2>/dev/null || true
+}
+
+install_cursor_theme() {
+    ensure_native_assets || return 1
     local dst="$ICONS_DIR/$NATIVE_CURSOR_THEME"
     local marker="$HOME/.local/share/windows-modern/backup/cursor-26h2.ours"
-    if { [ -e "$dst" ] || [ -L "$dst" ]; } && [ ! -f "$marker" ]; then
+    local legacy_bibata_marker="$HOME/.local/share/windows-modern/backup/cursor-bibata.ours"
+    if [ "$UID" -ne 0 ] && [ -f "$legacy_bibata_marker" ]; then
+        rm -rf "$ICONS_DIR/Bibata-Modern-Ice" 2>/dev/null || true
+        rm -f "$legacy_bibata_marker"
+    fi
+    if [ "$UID" -ne 0 ] && { [ -e "$dst" ] || [ -L "$dst" ]; } && [ ! -f "$marker" ]; then
         warn "Existing $NATIVE_CURSOR_THEME directory is user-managed; keeping it untouched."
         return 0
     fi
-    step "Cursor theme: $NATIVE_CURSOR_THEME (local 26H2 XCursor import)"
+    step "Cursor theme: $NATIVE_CURSOR_THEME (Windows 11 26H2 XCursor)"
     ensure_dir "$ICONS_DIR"
     local stage
-    stage="$(mktemp -d "$ICONS_DIR/.windows-modern-cursor.XXXXXX")"
+    stage="$(mktemp -d "$ICONS_DIR/.windows-modern-cursor.XXXXXX")" || return 1
     if cp -a "$CURSOR_ASSETS_DIR/$NATIVE_CURSOR_THEME" "$stage/new" &&
        cursor_assets_valid "$stage/new"; then
         if [ -e "$dst" ] || [ -L "$dst" ]; then
-            mv "$dst" "$stage/previous" || { rm -rf "$stage"; return 0; }
+            mv "$dst" "$stage/previous" || { rm -rf "$stage"; return 1; }
         fi
         if mv "$stage/new" "$dst"; then
-            ensure_dir "$HOME/.local/share/windows-modern/backup"
-            touch "$marker"
+            if [ "$UID" -ne 0 ]; then
+                ensure_dir "$HOME/.local/share/windows-modern/backup"
+                touch "$marker"
+            fi
+            rm -rf "$stage"
+            return 0
         elif [ -e "$stage/previous" ]; then
             mv "$stage/previous" "$dst" || true
         fi
     fi
     rm -rf "$stage"
+    err "Failed to deploy $NATIVE_CURSOR_THEME cursor theme."
+    return 1
 }
 
 install_native_shell_assets() {
-    [ "$UID" -ne 0 ] || return 0
-    command -v python3 &>/dev/null || return 0
-    [ -f "$SRC_DIR/scripts/import-shell-assets.py" ] || return 0
-    local shell_source="${WM_26H2_SOURCE:-}"
-    if [ -z "$shell_source" ] &&
-       ! python3 -I "$SRC_DIR/scripts/import-shell-assets.py" --verify "$SHELL_ASSETS_DIR" >/dev/null 2>&1 &&
-       [ -f "$SRC_DIR/26H2/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
-        shell_source="$SRC_DIR/26H2"
+    ensure_native_assets || return 1
+    local target_dir="$SHELL_ASSETS_DIR"
+    if [ "$UID" -eq 0 ]; then
+        target_dir="/usr/share/windows-modern/shell-assets"
     fi
-    if [ -n "$shell_source" ] &&
-       [ -f "$shell_source/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
-        step "Shell artwork: importing local Windows 26H2 shell assets"
-        python3 -I "$SRC_DIR/scripts/import-shell-assets.py" "$shell_source" \
-            --build "${WM_26H2_BUILD:-26300.9974}" --output "$SHELL_ASSETS_DIR" ||
-            warn "Could not import local Windows 26H2 shell assets; keeping built-in vector fallbacks."
-    fi
-}
-
-install_cursor_theme() {
-    [ "$UID" -ne 0 ] || return 0
-    if ! cursor_theme_installed; then
-        local dst="$ICONS_DIR/$CURSOR_THEME"
-        # Do not overwrite an unrelated or incomplete user-owned theme.
-        if [ -e "$dst" ] || [ -L "$dst" ]; then
-            warn "Existing $CURSOR_THEME directory is incomplete; keeping it untouched."
-        else
-            step "Cursor theme: $CURSOR_THEME (GPL-3.0)"
-            local tmp bundled="$SRC_DIR/bundled-cursors/$CURSOR_THEME"
-            tmp="$(mktemp -d)"
-            if { cursor_assets_valid "$bundled" && cp -a "$bundled" "$tmp/$CURSOR_THEME"; } ||
-                fetch_cursor_assets "$tmp/$CURSOR_THEME"; then
-                ensure_dir "$ICONS_DIR"
-                if mv "$tmp/$CURSOR_THEME" "$dst"; then
-                    ensure_dir "$HOME/.local/share/windows-modern/backup"
-                    touch "$HOME/.local/share/windows-modern/backup/cursor-bibata.ours"
-                fi
-            else
-                warn "Could not install $CURSOR_THEME; Plasma retains its native fallback."
+    if [ "$(cd "$SHELL_ASSETS_DIR" && pwd -P)" != "$(mkdir -p "$target_dir" && cd "$target_dir" && pwd -P)" ]; then
+        local parent stage
+        parent="$(dirname "$target_dir")"
+        ensure_dir "$parent"
+        stage="$(mktemp -d "$parent/.wm-shell-assets.XXXXXX")" || return 1
+        if cp -a "$SHELL_ASSETS_DIR" "$stage/new" &&
+           python3 -I "$SRC_DIR/scripts/import-shell-assets.py" --verify "$stage/new" >/dev/null; then
+            [ ! -e "$target_dir" ] && [ ! -L "$target_dir" ] || mv "$target_dir" "$stage/previous" || { rm -rf "$stage"; return 1; }
+            if ! mv "$stage/new" "$target_dir"; then
+                [ ! -e "$stage/previous" ] || mv "$stage/previous" "$target_dir" || true
+                rm -rf "$stage"
+                return 1
             fi
-            rm -rf "$tmp"
+        else
+            rm -rf "$stage"
+            return 1
         fi
+        rm -rf "$stage"
     fi
-    install_native_cursor_theme
+    python3 -I "$SRC_DIR/scripts/import-shell-assets.py" --verify "$target_dir" >/dev/null
 }
 
 refresh_lookfeel_preview_cache() {

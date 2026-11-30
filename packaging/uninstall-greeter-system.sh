@@ -34,7 +34,7 @@ fi
 
 # Remove only artwork installed by this greeter path; leave desktop-user
 # imports and independently installed system data untouched.
-for dir in /usr/share/windows-modern/native-assets /usr/share/windows-modern/shell-assets; do
+for dir in /usr/share/windows-modern/native-assets /usr/share/windows-modern/shell-assets /usr/share/wallpapers/Windows-modern; do
     if [ ! -L "$dir" ] && [ -f "$dir/.windows-modern-greeter" ]; then
         rm -rf -- "$dir"
         echo "  Removed $dir"

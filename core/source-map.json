@@ -76,6 +76,7 @@
       "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components/NativeGlyph.qml",
       "plasma/applets/org.kde.windowsmodern.systemtray/contents/ui/components/NativeGlyph.qml",
       "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/NativeGlyph.qml",
+      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/NativeGlyph.qml",
       "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/NativeGlyph.qml"
     ],
     "core/controls/NetworkStatusIcon.qml": [
@@ -227,17 +228,6 @@
     "core/palette/wallpaper-icc.py": [
       "scripts/theme/wallpaper-icc.py"
     ],
-    "core/resources/default-avatar-small.svg": [
-      "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/default-account.svg",
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/default-avatar-small.svg",
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/default-avatar-small.svg",
-      "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/default-avatar-small.svg"
-    ],
-    "core/resources/default-avatar.svg": [
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/default-avatar.svg",
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/default-avatar.svg",
-      "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/default-avatar.svg"
-    ],
     "core/resources/import/import-cursor-assets.py": [
       "scripts/import-cursor-assets.py"
     ],
@@ -250,9 +240,6 @@
     "core/resources/import/native-assets-map.json": [
       "scripts/native-assets-map.json"
     ],
-    "core/resources/import/native_assets_index.py": [
-      "scripts/native_assets_index.py"
-    ],
     "core/resources/import/native_assets_input.py": [
       "scripts/native_assets_input.py"
     ],
@@ -261,12 +248,6 @@
     ],
     "core/resources/import/native_pri_resources.py": [
       "scripts/native_pri_resources.py"
-    ],
-    "core/resources/portrait.LICENSE": [
-      "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/portrait.LICENSE",
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/lockscreen/portrait.LICENSE",
-      "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/splash/portrait.LICENSE",
-      "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen/portrait.LICENSE"
     ],
     "core/transactions/theme-files.py": [
       "scripts/theme/theme-files.py"
@@ -412,12 +393,6 @@
     "packaging/set-wallpaper.sh": [
       "scripts/set-wallpaper.sh"
     ],
-    "packaging/stage-native-resources.sh": [
-      "scripts/stage-native-resources.sh"
-    ],
-    "packaging/store-artwork.py": [
-      "scripts/store-artwork.py"
-    ],
     "packaging/uninstall-greeter-system.sh": [
       "scripts/uninstall-greeter-system.sh"
     ],
@@ -447,9 +422,6 @@
     ],
     "platform/plasma/appearance/appearance-packages.py": [
       "scripts/theme/appearance-packages.py"
-    ],
-    "platform/plasma/appearance/light-store-dependencies.json": [
-      "scripts/theme/light-store-dependencies.json"
     ],
     "platform/plasma/appearance/popupeffects.cpp": [
       "plasma/applets/org.kde.windowsmodern.icontasks/popupeffects.cpp",
@@ -862,7 +834,6 @@
     "scripts/install-taskbarbuttons.sh",
     "scripts/install-themes.sh",
     "scripts/install-translations.py",
-    "scripts/theme/light-store-dependencies.json",
     "scripts/theme/panel-frames.py",
     "scripts/theme/popup-frame.svg.in",
     "scripts/theme/popup-frames.py",
@@ -888,7 +859,6 @@
     "scripts/keyboard-labels.py",
     "scripts/konsole-chrome.sh",
     "scripts/native-assets-map.json",
-    "scripts/native_assets_index.py",
     "scripts/native_assets_input.py",
     "scripts/native_pe_resources.py",
     "scripts/native_pri_resources.py",
@@ -898,8 +868,6 @@
     "scripts/prepare-native-assets.sh",
     "scripts/qt-plugin-dir.sh",
     "scripts/set-wallpaper.sh",
-    "scripts/stage-native-resources.sh",
-    "scripts/store-artwork.py",
     "scripts/theme/accent-algorithms.py",
     "scripts/theme/accent-control.py",
     "scripts/theme/accent-renderers.py",

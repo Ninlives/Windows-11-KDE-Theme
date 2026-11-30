@@ -23,14 +23,18 @@ def render(template, mode, role, variant):
         if acrylic:
             fill = "#141414" if mode == "dark" else "#F3F3F3"
             opacity = "0.55" if mode == "dark" else "0.50"
+            border_attr = 'fill="#FFFFFF" fill-opacity="0.09"' if mode == "dark" else 'fill="#000000" fill-opacity="0.094"'
         else:
             fill = "#202020" if mode == "dark" else "#F2F2F2"
             opacity = "1"
-        border = "#383838" if mode == "dark" else "#DCDCDC"
+            border_attr = f'fill="{"#383838" if mode == "dark" else "#DCDCDC"}"'
     else:
         fill = "#2C2C2C" if mode == "dark" else "#F9F9F9"
-        opacity = ("0.88" if mode == "dark" else "0.92") if acrylic else "1"
-        border = "#3F3F3F" if mode == "dark" else "#E5E5E5"
+        opacity = "0.60" if acrylic else "1"
+        if acrylic:
+            border_attr = 'fill="#FFFFFF" fill-opacity="0.09"' if mode == "dark" else 'fill="#000000" fill-opacity="0.094"'
+        else:
+            border_attr = f'fill="{"#3F3F3F" if mode == "dark" else "#E5E5E5"}"'
     a, b, far = 4+r, 4+r+48, 4+2*r+48
     sr, send = r+12, 2*(r+12)+48
     values = dict(R=r, I=r-1, HR=f"{r - 0.5:g}", A=a, B=b, FAR=far, SR=sr,
@@ -38,7 +42,7 @@ def render(template, mode, role, variant):
                   SEND=send, SYEND=84+send,
                   CO=f"{(r - 0.5) / sr:g}", CM=f"{(r + 12 * 0.45) / sr:g}",
                   FILL=f'fill="{fill}" fill-opacity="{opacity}"',
-                  BORDER=border)
+                  BORDER=border_attr)
     # Content padding is independent of the nine-slice corner geometry.
     # WinUI DefaultToolTipStyle directly references ToolTipBorderPadding.
     top, bottom, left, right = (r, r, r, r) if dialog else (6, 8, 9, 9)

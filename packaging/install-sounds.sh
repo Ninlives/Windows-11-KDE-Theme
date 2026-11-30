@@ -7,10 +7,11 @@ if [ "$UID" -eq 0 ]; then
     err "Run the sound theme installer as your desktop user."
     exit 1
 fi
+ensure_native_assets || exit 1
 SOURCE="$NATIVE_ASSETS_DIR/sounds/windows-modern"
 SOURCE_LIGHT="$NATIVE_ASSETS_DIR/sounds/windows-modern-light"
-if [ ! -f "$SOURCE/index.theme" ]; then
-    err "Import your Windows resources first (scripts/import-windows-assets.py)."
+if [ ! -f "$SOURCE/index.theme" ] || [ ! -f "$SOURCE_LIGHT/index.theme" ]; then
+    err "Missing verified Windows 11 26H2 sound themes in $NATIVE_ASSETS_DIR/sounds."
     exit 1
 fi
 SOUND_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/sounds"

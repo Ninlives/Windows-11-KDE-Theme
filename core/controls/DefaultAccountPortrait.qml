@@ -4,14 +4,14 @@ import QtQuick.Window
 import QtCore
 import Qt5Compat.GraphicalEffects
 
-// A private original default account picture takes precedence over the
-// Fluent Person fallback. Personal pictures are handled by the caller.
+// Renders the genuine Windows 11 26H2 default account portrait imported from
+// ProgramData/Microsoft/User Account Pictures/user.png, or the Segoe Fluent
+// Contact glyph when account identity display is hidden.
 Rectangle {
     id: portrait
     objectName: "wmDefaultAccountPortrait"
     property bool compact: false
     property bool showImported: true
-    property url fallbackSource: Qt.resolvedUrl(compact ? "default-avatar-small.svg" : "default-avatar.svg")
     readonly property real dpr: Math.max(1, Window.window ? Window.window.devicePixelRatio : 1)
     readonly property string importedSource: {
         if (!showImported) return "";
@@ -46,16 +46,13 @@ Rectangle {
         }
     }
 
-    Image {
+    NativeGlyph {
         objectName: "wmDefaultAccountGlyph"
         anchors.centerIn: parent
-        width: Math.round(Math.min(parent.width, parent.height) * (portrait.compact ? 0.82 : 0.66))
+        width: Math.round(Math.min(parent.width, parent.height) * (portrait.compact ? 0.62 : 0.56))
         height: width
-        source: portrait.fallbackSource
-        visible: !portrait.showImported || original.status !== Image.Ready
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        sourceSize.width: Math.max(1, Math.ceil(width * portrait.dpr))
-        sourceSize.height: Math.max(1, Math.ceil(height * portrait.dpr))
+        roleName: "user-identity-symbolic"
+        foreground: portrait.compact ? "#7A7A7A" : "#E6FFFFFF"
+        visible: (!portrait.showImported || original.status !== Image.Ready) && nativeSource.length > 0
     }
 }

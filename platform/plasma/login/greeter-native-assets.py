@@ -19,7 +19,14 @@ def native_files(base):
     root = base / 'native-assets'
     verify = runpy.run_path(str(SCRIPTS / 'check-native-icon-import.py'))['verify_import']
     verify(root, SCRIPTS / 'native-assets-map.json')
-    return [root / 'manifest.json', *sorted((root / 'icons').rglob('*.svg'))]
+    wp_check = runpy.run_path(str(SCRIPTS / 'check-native-wallpaper.py'))['verify']
+    wp_files = []
+    for pkg in ('Windows-modern', 'Windows-modern-lock'):
+        wp_dir = root / 'wallpapers' / pkg
+        if wp_dir.is_dir():
+            wp_check(root, wp_dir, pkg)
+            wp_files.extend(sorted(p for p in wp_dir.rglob('*') if p.is_file()))
+    return [root / 'manifest.json', *sorted((root / 'icons').rglob('*.svg')), *wp_files]
 
 
 def shell_files(base):

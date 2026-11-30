@@ -192,11 +192,17 @@ mkdir -p "${SYSTEM_LOOKFEEL}/contents"
 cp -r "${REPO_LOOKFEEL}/contents/lockscreen" "${SYSTEM_LOOKFEEL}/contents/"
 
 echo "           Ensuring greeter wallpaper is installed system-wide..."
-if [ ! -d "${SYSTEM_WALLPAPER}" ]; then
-    cp -r "${SRC_DIR}/wallpaper/Windows-modern" "${SYSTEM_WALLPAPER}"
-    echo "           Wallpaper installed to ${SYSTEM_WALLPAPER}"
-else
-    echo "           Wallpaper already present at ${SYSTEM_WALLPAPER}"
+if [ -d "${SYSTEM_ARTWORK}/native-assets/wallpapers/Windows-modern" ]; then
+    if [ ! -d "${SYSTEM_WALLPAPER}" ] || [ -f "${SYSTEM_WALLPAPER}/.windows-modern-greeter" ]; then
+        rm -rf "${SYSTEM_WALLPAPER}"
+        mkdir -p "$(dirname "${SYSTEM_WALLPAPER}")"
+        cp -r "${SYSTEM_ARTWORK}/native-assets/wallpapers/Windows-modern" "${SYSTEM_WALLPAPER}"
+        touch "${SYSTEM_WALLPAPER}/.windows-modern-greeter"
+        if command -v restorecon &>/dev/null; then restorecon -R "${SYSTEM_WALLPAPER}" 2>/dev/null || true; fi
+        echo "           Wallpaper installed to ${SYSTEM_WALLPAPER}"
+    else
+        echo "           Wallpaper already present at ${SYSTEM_WALLPAPER}"
+    fi
 fi
 
 # The greeter runs as the 'plasmalogin' user, who cannot read the icon pack
@@ -216,11 +222,13 @@ if [ -n "${GREETER_HOME}" ] && [ ! -e "$GREETER_BACKUP" ] && [ ! -e "$GREETER_BA
         : > "$GREETER_BACKUP.none"
     fi
 fi
-if [ -d "${SRC_DIR}/icons/windows-modern" ]; then
+if [ -f "${SRC_DIR}/icons/windows-modern/index.theme" ] && [ -d "${SYSTEM_ARTWORK}/native-assets/icons" ]; then
     if [ ! -d "${SYSTEM_ICONS}" ] || [ -f "${SYSTEM_ICONS}/.windows-modern-greeter" ]; then
         echo "           Installing the icon pack to ${SYSTEM_ICONS}..."
         rm -rf "${SYSTEM_ICONS}"
-        cp -r "${SRC_DIR}/icons/windows-modern" "${SYSTEM_ICONS}"
+        mkdir -p "${SYSTEM_ICONS}"
+        cp -p "${SRC_DIR}/icons/windows-modern/index.theme" "${SYSTEM_ICONS}/index.theme"
+        cp -r "${SYSTEM_ARTWORK}/native-assets/icons/." "${SYSTEM_ICONS}/"
         touch "${SYSTEM_ICONS}/.windows-modern-greeter"
         if command -v restorecon &>/dev/null; then restorecon -R "${SYSTEM_ICONS}" 2>/dev/null || true; fi
     else

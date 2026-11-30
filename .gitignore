@@ -1,7 +1,13 @@
 icons-old/
 /icons/*
 !/icons/windows-modern/
-!/icons/windows-modern/**
+!/icons/windows-modern/index.theme
+!/icons/windows-modern-light/
+!/icons/windows-modern-light/index.theme
+/icons/windows-modern/*
+!/icons/windows-modern/index.theme
+/icons/windows-modern-light/*
+!/icons/windows-modern-light/index.theme
 icons_v2/
 untracked/
 /~/
@@ -202,7 +208,6 @@ __pycache__/
 /scripts/install-taskbarbuttons.sh
 /scripts/install-themes.sh
 /scripts/install-translations.py
-/scripts/theme/light-store-dependencies.json
 /scripts/theme/panel-frames.py
 /scripts/theme/popup-frame.svg.in
 /scripts/theme/popup-frames.py

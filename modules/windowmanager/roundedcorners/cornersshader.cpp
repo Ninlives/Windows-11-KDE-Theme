@@ -82,6 +82,7 @@ void main(void)
     float d = sdfRoundedBox(position0, center, halfExtents, u_radius);
     float aa = max(fwidth(d), 0.75);
     float shapeMask = 1.0 - clamp(0.5 + d / aa, 0.0, 1.0);
+    vec2 uvPerPx = vec2(dFdx(texcoord0.x), dFdy(texcoord0.y));
 
     vec4 rawTex = texture(sampler, texcoord0);
     vec4 texNits = encodingToNits(rawTex,
@@ -95,13 +96,19 @@ void main(void)
         texNits.rgb *= (1.0 - u_smokeAlpha);
     }
 
-    // Partition-of-unity composition: innerMask + borderBand + (1 - shapeMask) == 1.0.
+    // Partition-of-unity composition: effectiveInner + effectiveBorder + (1 - shapeMask) == shapeMask + (1 - shapeMask).
+    // On CSD windows (u_shadowParams.z >= 1.5), gate the 8 DIP border by texNits.a so clients
+    // with larger native corner radii (e.g. GTK4/Libadwaita 12 DIP) never receive a floating
+    // 8 DIP ring outside their own rounded corner.
     float innerMask = shapeMask;
     float borderBand = 0.0;
     if (u_borderThickness > 0.0 && u_borderColor.a > 0.0) {
         innerMask = 1.0 - clamp(0.5 + (d + u_borderThickness) / aa, 0.0, 1.0);
         borderBand = clamp(shapeMask - innerMask, 0.0, 1.0);
     }
+    float csdCoverage = (u_shadowParams.z >= 1.5) ? clamp(texNits.a * 1.25, 0.0, 1.0) : 1.0;
+    float effectiveBorder = borderBand * csdCoverage;
+    float effectiveInner = shapeMask - effectiveBorder;
     vec3 borderLin = srgbToLinear(clamp(u_borderColor.rgb, 0.0, 1.0));
     vec4 borderNits = vec4(borderLin * refNits * u_borderColor.a, u_borderColor.a);
 
@@ -121,15 +128,24 @@ void main(void)
         } else if (u_shadowParams.z >= 1.5) {
             if (outsideFrame || texNits.a < 0.75) {
                 shadowNits = texNits;
-            } else if (u_shadowParams.x > 1.0 && u_shadowParams.y > 0.0) {
-                float t = clamp(max(d, 0.0) / u_shadowParams.x, 0.0, 1.0);
-                float sAlpha = u_shadowParams.y * auroraeShadowFalloff(t);
-                shadowNits = vec4(0.0, 0.0, 0.0, sAlpha);
+            } else {
+                // Probe the CSD/KWindowShadow exterior 1.5 px outside the adjacent straight
+                // edge so a clipped square CSD corner continues the window's actual exterior
+                // shadow inward to the 8 DIP arc with zero step discontinuity at position0 == 0.
+                float probeDx = (rel.x < 0.0) ? (-position0.x - 1.5) : (u_frameSize.x - position0.x + 1.5);
+                float probeDy = (rel.y < 0.0) ? max(0.0, 16.0 - position0.y) : min(0.0, (u_frameSize.y - 16.0) - position0.y);
+                vec2 probeUv = texcoord0 + vec2(probeDx * uvPerPx.x, probeDy * uvPerPx.y);
+                vec4 probeNits = encodingToNits(texture(sampler, probeUv),
+                                                sourceNamedTransferFunction,
+                                                sourceTransferFunctionParams.x,
+                                                sourceTransferFunctionParams.y);
+                float t = clamp(max(d - 1.5, 0.0) / max(u_shadowParams.x, 1.0), 0.0, 1.0);
+                shadowNits = probeNits * auroraeShadowFalloff(t);
             }
         }
     }
 
-    vec4 result = texNits * innerMask + borderNits * borderBand + shadowNits * (1.0 - shapeMask);
+    vec4 result = texNits * effectiveInner + borderNits * effectiveBorder + shadowNits * (1.0 - shapeMask);
 
     result.rgb = (colorimetryTransform * vec4(result.rgb, 1.0)).rgb;
     result = adjustSaturation(result);

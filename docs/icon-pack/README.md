@@ -1,23 +1,11 @@
-# Icon maintenance
+# Icon Pack Architecture
 
-The installed fallback icon theme lives in `icons/windows-modern/`. Its
-source credits are in [ATTRIBUTION.md](../../ATTRIBUTION.md); original
-Windows artwork is overlaid through the [native resource importer](../NATIVE_ASSETS.md).
+`icons/windows-modern/` (Dark/base) and `icons/windows-modern-light/` (Light mode overlay, `Inherits=windows-modern,hicolor`) contain only `index.theme` metadata in Git. All icon SVGs are generated and verified from unpacked Windows 11 26H2 (`Build 26300.9974`) system resources via `core/resources/import/native-assets-map.json` and `scripts/import-windows-assets.py` (see [docs/NATIVE_ASSETS.md](../NATIVE_ASSETS.md)).
 
-- Use the [freedesktop icon naming specification](https://specifications.freedesktop.org/icon-naming-spec/latest/)
-  for semantic names and context directories.
-- Preserve the correct application brand, file type, device and action
-  meanings. Keep distinct unavailable, disabled, warning and RTL states.
-- Review battery, network, volume, Bluetooth and other state families as
-  groups. Keep their optical dimensions consistent without stretching
-  artwork or making weak states artificially larger.
-- Verify dark/light palette behavior, symbolic SVG recoloring and the
-  actual selected icon at supported DPI scales. Do not claim that an
-  inherited fallback is original Windows artwork.
-- Use the current mapping, the complete reference library and
-  `scripts/icon-coverage.py` to inspect missing or fallback roles. Add
-  only reviewed resources to the compact runtime branch.
+## Maintenance Guidelines
 
-The historical multi-pack selection pipeline, generated inventory and
-comparison reports are available in Git history. They do not describe the
-current native resource workflow.
+- Map icons strictly from verified `26H2/` originals (`SegoeIcons.ttf` v1.56, `.mun` 256×256 PNG groups, `SystemApps`, and `WindowsApps`). Never introduce third-party substitute icon packs or hand-drawn SVGs.
+- Follow the [Freedesktop Icon Naming Specification](https://specifications.freedesktop.org/icon-naming-spec/latest/) for semantic names and context directories (`status`, `actions`, `apps`, `devices`, `places`, `mimetypes`, `categories`, `emblems`).
+- Preserve distinct optical dimensions and state differences from Windows 11 26H2 across battery, network, volume, Bluetooth, and IME indicators without stretching or artificially equalizing bounds.
+- Preserve upstream application brand icons via `Inherits=hicolor` — never override third-party app logos with generic glyphs.
+- Validate all mapping edits with `python3 scripts/check-native-icon-import.py --check-light` and `python3 scripts/icon-coverage.py`.

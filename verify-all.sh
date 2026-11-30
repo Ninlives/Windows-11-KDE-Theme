@@ -46,7 +46,6 @@ check_dir  "aurorae/windows-modern-dark-aurorae"           "Shared Aurorae sourc
 check_dir  "platform/plasma/appearance/atlas/Windows-modern-dark" "Editable Plasma theme atlas"
 check_dir  "plasma/desktoptheme/Windows-modern-dark"        "Materialized Plasma theme source"
 check_dir  "plasma/look-and-feel/org.kde.windowsmodern.dark" "Shared global theme source"
-check_file "scripts/theme/light-store-dependencies.json"    "Mode-specific Store dependencies"
 check_file "scripts/theme/appearance-packages.py"            "Shared appearance package materializer"
 check_file "scripts/theme/switch-mode.sh"                    "Appearance-only mode switch"
 check_file "scripts/theme/sync-accent.py"                    "Shared accent synchronization helper"
@@ -59,15 +58,17 @@ check_file "scripts/theme/theme-files.py"                    "Shared owned-file 
 check_file "app-decorations/kvantum/live-reload-1.1.9.patch" "Version-matched Qt 6 Kvantum live reload source"
 check_file "Kvantum/Windows-modern/Windows-modern.kvconfig.in" "Shared Kvantum configuration source"
 check_file "Kvantum/Windows-modern/Windows-modern.svg.in"      "Shared Kvantum artwork source"
-check_dir  "wallpaper/Windows-modern"                       "Wallpaper"
-check_file "icons/windows-modern/index.theme"               "Icon pack"
-store_icons=(icons/windows-modern/apps/discover.svg icons/windows-modern/apps/org.kde.discover.svg icons/windows-modern/apps/plasma-discover.svg icons/windows-modern/apps/plasmadiscover.svg icons/windows-modern/apps/muondiscover.svg)
-if cmp -s "${store_icons[0]}" "${store_icons[1]}" \
-   && cmp -s "${store_icons[0]}" "${store_icons[2]}" \
-   && cmp -s "${store_icons[0]}" "${store_icons[3]}"; then
-    pass "Source compatibility aliases agree; packaged artwork is verified separately"
-else
-    fail "Discover icon aliases differ"
+check_file "icons/windows-modern/index.theme"               "Icon pack metadata (Dark/base)"
+check_file "icons/windows-modern-light/index.theme"         "Icon pack metadata (Light overlay)"
+check_file "scripts/native-assets-map.json"                 "Unified Windows 11 26H2 asset map"
+if [ -f "native-assets/core/manifest.json" ]; then
+    if python3 -I scripts/check-native-icon-import.py --check-light native-assets/core scripts/native-assets-map.json >/dev/null &&
+       python3 -I scripts/import-cursor-assets.py --verify native-assets/cursors >/dev/null &&
+       python3 -I scripts/import-shell-assets.py --verify native-assets/shell-assets >/dev/null; then
+        pass "Prepared local 26H2 native-assets (icons, icons-light, fonts, wallpapers, sounds, cursors, shell-assets)"
+    else
+        fail "Prepared local 26H2 native-assets failed integrity verification"
+    fi
 fi
 if python3 -I scripts/theme/popup-frames.py --check >/dev/null; then
     pass "shared popup frame source (solid/acrylic, tooltip)"
@@ -137,22 +138,8 @@ if python3 -I scripts/theme/appearance-packages.py "$tasks_tmp/appearance"; then
 else
     fail "Shared appearance packages could not be materialized"
 fi
-if python3 -I scripts/theme/appearance-packages.py "$tasks_tmp/store" --component lookfeel-light; then
-    store_theme="$tasks_tmp/store/org.kde.windowsmodern.light"
-    check_file "$store_theme/metadata.json" "Light Store export metadata"
-    check_file "$store_theme/contents/defaults" "Light Store export defaults"
-    if [ -f "$store_theme/contents/previews/preview.png" ]; then
-        if cmp -s "$store_theme/contents/previews/preview.png" "$store_theme/contents/previews/splash.png"; then
-            pass "Light Store export shares the preview image"
-        else
-            fail "Light Store export preview missing or different"
-        fi
-    else
-        warn "Global theme preview screenshots pending final live acceptance capture (TODO)"
-    fi
-else
-    fail "Light Store export could not be materialized"
-fi
+check_file "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews/preview.png" "Unified global theme preview thumbnail"
+check_file "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews/fullscreenpreview.jpg" "Unified global theme fullscreen preview"
 rm -rf "$tasks_tmp"
 
 # ── Layout ──────────────────────────────────────────────────────────

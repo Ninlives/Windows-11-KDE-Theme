@@ -9,17 +9,46 @@ import zipfile
 MAX_RESOURCE_BYTES = 64 * 1024 * 1024
 
 
+def mapped_original_names(mapping):
+    wanted = {'Fonts/SegoeIcons.ttf'}
+    wanted.update(name for _, _, light, dark in mapping['wallpapers']
+                  for name in (light, dark) if name)
+    wanted.update('Media/' + name + '.wav' for name in mapping['sounds'])
+    wanted.update('SystemResources/' + name for name in mapping['libraries'].values())
+    for table_key in ('icons', 'icons_light'):
+        for source in mapping.get(table_key, ()):
+            if source.startswith('png:'):
+                wanted.add(source[4:])
+    wanted.update(mapping.get('fonts', ()))
+    return wanted
+
+
 def resource_name(path, wanted):
     parts = PurePosixPath(path).parts
-    if 'Windows' in parts:
-        name = '/'.join(parts[parts.index('Windows') + 1:])
-    else:
-        name = '/'.join(parts)
-    if name not in wanted:
-        return None
     if '..' in parts or PurePosixPath(path).is_absolute():
-        raise ValueError('Unsafe member path: ' + path)
-    return name
+        matches = []
+        if 'Windows' in parts:
+            matches.append('/'.join(parts[parts.index('Windows') + 1:]))
+        if 'Program Files' in parts:
+            matches.append('@root/' + '/'.join(parts[parts.index('Program Files'):]))
+        if 'ProgramData' in parts:
+            matches.append('@root/' + '/'.join(parts[parts.index('ProgramData'):]))
+        matches.append('/'.join(parts))
+        if any(m in wanted for m in matches):
+            raise ValueError('Unsafe member path: ' + path)
+        return None
+    candidates = []
+    if 'Windows' in parts:
+        candidates.append('/'.join(parts[parts.index('Windows') + 1:]))
+    if 'Program Files' in parts:
+        candidates.append('@root/' + '/'.join(parts[parts.index('Program Files'):]))
+    if 'ProgramData' in parts:
+        candidates.append('@root/' + '/'.join(parts[parts.index('ProgramData'):]))
+    candidates.append('/'.join(parts))
+    for name in candidates:
+        if name in wanted:
+            return name
+    return None
 
 
 def read_resource(stream, size, name):
@@ -41,12 +70,22 @@ def read_assets(source, wanted, optional=frozenset()):
         data[name] = read_resource(stream, size, name)
 
     if source.is_dir():
-        root = (source / 'Windows' if (source / 'Windows').is_dir() else source).resolve()
+        has_win = (source / 'Windows').is_dir()
+        win_root = (source / 'Windows' if has_win else source).resolve()
+        vol_root = source.resolve() if has_win else win_root.parent.resolve()
         for name in sorted(selected):
-            path = root / name
-            if not path.resolve().is_relative_to(root):
+            if name.startswith('@root/'):
+                rel = name[6:]
+                base = vol_root
+            else:
+                rel = name
+                base = win_root
+            if '..' in PurePosixPath(rel).parts or PurePosixPath(rel).is_absolute():
+                raise ValueError('Unsafe member path: ' + name)
+            path = base / rel
+            if not path.resolve().is_relative_to(base):
                 raise ValueError('Resource outside input directory: ' + name)
-            if path.is_file():
+            if path.is_file() and not path.is_symlink():
                 with path.open('rb') as stream:
                     add(name, path.stat().st_size, stream)
     elif zipfile.is_zipfile(source):
@@ -86,7 +125,7 @@ def importer_fingerprint():
     h = hashlib.sha256()
     root = Path(__file__).resolve().parent
     for name in ('import-windows-assets.py', 'native_assets_input.py',
-                 'native_assets_index.py', 'native_pe_resources.py'):
+                 'native_pe_resources.py'):
         h.update(name.encode() + b'\0')
         h.update(hashlib.sha256((root / name).read_bytes()).digest())
     return h.hexdigest()

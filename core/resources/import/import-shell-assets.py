@@ -12,10 +12,6 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from PIL import Image
-from fontTools.ttLib import TTFont, TTLibError
-from fontTools.pens.svgPathPen import SVGPathPen
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from native_pri_resources import embedded_resources
 
@@ -90,6 +86,9 @@ def read_original(root, path):
 
 def battery_artwork(data):
     """Export original outline and fill paths with one shared glyph canvas."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.ttLib import TTFont
+
     with TTFont(io.BytesIO(data)) as font:
         names = {n.toUnicode().strip().casefold() for n in font["name"].names
                  if n.nameID in (1, 16)}
@@ -137,6 +136,8 @@ def search_artwork(root, folder, theme, state, required=True):
         raise ValueError("Ambiguous original Search artwork: " + prefix)
     path = paths[0]
     data = read_original(root, path)
+    from PIL import Image
+
     with Image.open(io.BytesIO(data)) as image:
         if image.format != "PNG" or not 0 < min(image.size) <= max(image.size) <= 1024:
             raise ValueError("Invalid Search PNG: " + str(path))
@@ -180,6 +181,8 @@ def default_account_artwork(root):
         data = read_original(root, path)
         suffix = path.suffix.lower()
         expected = {".png": "PNG", ".jpg": "JPEG", ".bmp": "BMP"}[suffix]
+        from PIL import Image
+
         with Image.open(io.BytesIO(data)) as picture:
             if (picture.format != expected or picture.width != picture.height
                     or not 0 < picture.width <= 4096):
@@ -368,6 +371,6 @@ if __name__ == "__main__":
         parser.error("--build must be a numeric Windows build number")
     try:
         manifest = install(args.source, args.output, args.build)
-    except (OSError, ValueError, TTLibError, ET.ParseError) as exc:
+    except Exception as exc:
         parser.exit(1, f"Shell artwork import failed: {exc}\n")
     print(f"Imported {len(manifest['outputs'])} original shell artwork files from build {args.build}.")

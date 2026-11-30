@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Verify that a CI archive contains the exact revision and necessary payload."""
-from pathlib import PurePosixPath
+"""Verify that a CI integration archive contains the exact revision and prebuilt plugin payload."""
 from collections import Counter
 import hashlib
-import re
-import sys
-import runpy
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
+import runpy
+import sys
 from zipfile import ZipFile
 
-STORE = runpy.run_path(str(Path(__file__).with_name("store-artwork.py")))
 THEME_POLICY = runpy.run_path(str(Path(__file__).with_name("verify-owner-bundle.py")))
 
 
@@ -39,6 +37,8 @@ def verify(revision, filename):
         THEME_POLICY["verify_script_payload"](bundle, prefix)
         required = (
             "INTEGRATION-BUILD", "install.sh", "install-nixos.sh",
+            "icons/windows-modern/index.theme",
+            "icons/windows-modern-light/index.theme",
             "config/kxmlgui5/dolphin/dolphinui.rc",
             "config/kxmlgui5/konsole/sessionui.rc",
             "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components/ViewModeMenu.qml",
@@ -54,9 +54,6 @@ def verify(revision, filename):
             "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/CMakeLists.txt",
             "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/cornerseffect.cpp",
             "prebuilt/SHA256SUMS",
-            "bundled-store-artwork/manifest.json",
-            "bundled-store-artwork/Microsoft_Store_logo_dark.svg",
-            "bundled-store-artwork/Microsoft_Store_logo_light.svg",
         )
         missing = [name for name in required if prefix + name not in members]
         if missing:
@@ -77,13 +74,9 @@ def verify(revision, filename):
                     digest.update(chunk)
             if digest.hexdigest() != expected:
                 raise ValueError("Prebuilt plugin checksum mismatch: " + name)
-        artwork_prefix = prefix + "bundled-store-artwork/"
-        artwork = json.loads(bundle.read(artwork_prefix + "manifest.json"))
-        if set(artwork) != set(STORE["SOURCES"]):
-            raise ValueError("Missing reviewed Store variant")
-        for mode, info in artwork.items():
-            name = STORE["SOURCES"][mode][0]
-            STORE["verify_bytes"](mode, bundle.read(artwork_prefix + name), info)
+        if prefix + "native-assets/core/manifest.json" in members:
+            mapping = json.loads(bundle.read(prefix + "scripts/native-assets-map.json"))
+            THEME_POLICY["verify_native_assets_bundle"](bundle, prefix, mapping)
         corrupt = bundle.testzip()
         if corrupt is not None:
             raise ValueError("Corrupt ZIP entry: " + corrupt)

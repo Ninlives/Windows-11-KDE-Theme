@@ -1,62 +1,37 @@
-# Release and packaging guide
+# Release and Packaging Guide
 
-## Private owner test package
+## Unified Installable Archive (`scripts/package.sh`)
 
-Use `bash scripts/package.sh --owner` from a clean current checkout with
-the pinned login-manager submodule initialized. This is the complete
-private theme ZIP with the mapped original Windows resource inputs.
-The resource branch and archive contents are checked before
-`dist/.owner-manifest` is written. Do not publish this package through
-public Actions, GitHub releases or the KDE Store.
+Packaging is unified around **one complete, self-contained archive** (`dist/Windows-11-KDE-Theme-<version>.zip`) that deploys the single **`Windows 11`** Global Theme (with integrated Light and Dark modes) and all verified runtime assets across `NixOS`, `Arch Linux`, `Fedora`, `Ubuntu`, `Debian`, and `openSUSE` via `./install.sh`. Split substitute-icon editions, enhanced editions, and split Light/Dark KDE Store global theme archives are retired.
 
-## Public integration artifacts
-
-The existing CI workflow builds and checks native plugins for its target
-Fedora ABIs, then calls `scripts/package.sh --integration`. This provides
-a commit-specific integration ZIP and checksums, not the complete private
-owner resource package. NixOS builds its own ABI-matched plugins.
-
-## Public GitHub releases
-
-A public release requires a clean main checkout, consistent component
-metadata versions (edit canonical metadata in modules/ and platform/, not
-native generated outputs), the existing repository checks, actual desktop
-acceptance and reviewed release notes. A CI pass alone does not establish
-visual parity.
-
-
-The approved `v*` tag pushed by `scripts/release.sh` is the automatic
-release CI trigger. It runs the repository checks and Fedora plugin build,
-then attaches the plugin archives to the release. Normal branch pushes and
-pull-request events do not start CI. For a user-authorized final run, use
-Actions > CI > Run workflow after manual desktop acceptance and confirm the
-acceptance input.
+From a clean committed checkout with `./26H2/` (or pre-verified `./native-assets/`) and the pinned `third_party/plasma-login-manager` submodule initialized:
 
 ```bash
-bash scripts/release.sh --dry-run
+./scripts/package.sh
 ```
 
-This checks and packages the public artifacts without creating a tag or
-uploading files. For an explicitly approved public release, authenticate
-with the GitHub CLI, verify that the configured origin push destination is
-`YohakuSama/Windows-11-KDE-Theme`, and run `bash scripts/release.sh` with the
-approved metadata version. The script must not rewrite remotes or create
-repositories. It uploads only files listed in `dist/.manifest`, never the
-private owner manifest.
+`scripts/package.sh` performs the following steps and fails closed on any mismatch:
+1. Materializes all canonical module outputs (`scripts/materialize-modules.py --prepare`) and verifies version parity across every `metadata.json` and `metadata.desktop` file.
+2. Prepares and cryptographically verifies `./native-assets/{core,cursors,shell-assets}` from `./26H2/` (`scripts/prepare-native-assets.sh --bundle ./native-assets`).
+3. Exports the committed source tree, materializes real files in place of source-only symlinks, embeds the pinned `plasma-login-manager` submodule source, appends `native-assets/{core,cursors,shell-assets}` and `INTEGRATION-BUILD`, and validates every member and SHA-256 digest with `scripts/verify-owner-bundle.py` before publishing `dist/Windows-11-KDE-Theme-<version>.zip` and `dist/.manifest`.
 
-Do not publish original Windows binaries, fonts, or the owner resource
-payload. Preserve source licenses and attribution.
+For CI plugin integration testing (`workflow_dispatch`), `WM_BUNDLE_PLUGINS_DIR=<dir> ./scripts/package.sh --integration` appends `prebuilt/` plugin tarballs and verifies checksums via `scripts/verify-integration-bundle.py`.
 
-## KDE Store
+## Global Theme Preview Regeneration
 
-The independent project has no verified Store product IDs yet. The global
-metadata has no remote Store dependencies, and the publishing tools require
-an explicitly configured account in `scripts/store/products.json`. Do not
-use another maintainer's account or product IDs. When this project has its
-own listings, configure the verified account and IDs, review the dependencies
-and previews, and publish only with maintainer authorization. The public
-component archive exports one unified global theme.
+After capturing current live Light (`docs/screenshots/desktop-light.png`) and Dark (`docs/screenshots/desktop.png`) desktop screenshots, regenerate the Breeze-Twilight-style left-Light / right-Dark split preview for `Windows 11`:
 
-Review current live desktop captures before regenerating global theme
-previews. The ten reviewed Light and Dark README screenshots are tracked in
-`docs/screenshots/`; other local captures remain ignored.
+```bash
+./scripts/update-previews.sh
+```
+
+## Public Redistribution Licensing Blocker
+
+> **Important Licensing Constraint**: `dist/Windows-11-KDE-Theme-<version>.zip` bundles extracted Microsoft Windows 11 26H2 assets (`native-assets/{core,cursors,shell-assets}`: `SegoeIcons.ttf` SVGs, `Sysbatt.ttf` SVGs, `Segoe UI` / `SegUIVar.ttf` / `Consolas` fonts, `.mun` / `WindowsApps` PNG icons, `Windows-Modern-26H2` XCursors, Bloom/lock `.jpg` wallpapers, `Media/*.wav` system sounds, and `user.png`). Under the Microsoft Windows 11 Software License Terms, those proprietary assets **cannot be publicly redistributed** without authorization from Microsoft Corporation.
+>
+> - Never commit `/26H2/`, `/native-assets/`, or `/dist/` to Git (`testing` or `main`).
+> - Do **not** upload an archive containing `native-assets/` to public GitHub Releases or public package mirrors unless redistribution licensing has been resolved.
+
+## Release Workflow Gate
+
+Branch pushes to `testing` do not trigger CI (`static-check.yml` triggers only on `.github/static-check.request` changes or manual `workflow_dispatch`; `ci.yml` triggers only on `v*` tags or manual `workflow_dispatch` after desktop acceptance). Merging into `main`, creating pull requests, tagging releases, and running `scripts/release.sh` require explicit maintainer authorization after live desktop acceptance.

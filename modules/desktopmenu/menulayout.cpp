@@ -77,9 +77,13 @@ QIcon renderShellMenuSvg(const QString &shellAsset, bool dark, const QColor &acc
 {
     if (shellAsset.isEmpty() || shellAsset.contains(QLatin1Char('/')) || shellAsset.contains(QStringLiteral("..")))
         return {};
-    const auto path = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + QStringLiteral("/windows-modern/shell-assets/context-menu/")
-        + (dark ? QStringLiteral("dark/") : QStringLiteral("light/")) + shellAsset;
+    const auto path = QStandardPaths::locate(
+        QStandardPaths::GenericDataLocation,
+        QStringLiteral("windows-modern/shell-assets/context-menu/")
+            + (dark ? QStringLiteral("dark/") : QStringLiteral("light/")) + shellAsset,
+        QStandardPaths::LocateFile);
+    if (path.isEmpty())
+        return {};
     const QFileInfo info(path);
     if (!info.isFile() || info.isSymLink() || info.size() <= 0 || info.size() > maxMenuSvgBytes)
         return {};
@@ -124,12 +128,14 @@ QIcon nativeMenuIcon(const QString &role, const QString &fallbackRole,
 {
     if (const QIcon twoTone = renderShellMenuSvg(shellAsset, dark, accent); !twoTone.isNull())
         return twoTone;
-    const auto base = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + QStringLiteral("/windows-modern/native-assets/icons/");
     QString resolvedPath;
     for (const auto &candidate : {role, fallbackRole}) {
         if (candidate.isEmpty()) continue;
-        const QString path = base + candidate + QStringLiteral(".svg");
+        const QString path = QStandardPaths::locate(
+            QStandardPaths::GenericDataLocation,
+            QStringLiteral("windows-modern/native-assets/icons/") + candidate + QStringLiteral(".svg"),
+            QStandardPaths::LocateFile);
+        if (path.isEmpty()) continue;
         const QFileInfo info(path);
         if (info.isFile() && !info.isSymLink()) {
             resolvedPath = path;

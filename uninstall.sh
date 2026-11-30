@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
-#  uninstall.sh — remove all Windows Modern components
+#  uninstall.sh — remove Windows 11 Theme for KDE Plasma components
 #
-#  Usage:  ./uninstall.sh              Remove everything
-#          ./uninstall.sh <component>   Remove one component
+#  Usage:  ./uninstall.sh all          Remove everything
+#          ./uninstall.sh <component>  Remove one component
 # ───────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -169,12 +169,14 @@ uninstall_component() {
                         --group org.kde.image --group General --key "$key" --delete 2>/dev/null || true
                 done
             fi
+            purge_plasma_svg_and_icon_caches
             reset_kwin_borders
             info "Themes uninstalled."
             ;;
         icons)
             rm_path "$ICONS_DIR/windows-modern"
             rm_path "$ICONS_DIR/windows-modern-light"
+            purge_plasma_svg_and_icon_caches
             info "Icons uninstalled."
             ;;
         lookfeel)
@@ -424,13 +426,13 @@ offer_original_settings() {
     original="$(wm_backup_original)" || return 0
     if is_interactive; then
         local answer
-        read -r -p "Put back your Plasma settings from $original (before Windows Modern was installed)? [Y/n] " answer
+        read -r -p "Put back your Plasma settings from $original (before the Windows 11 theme was installed)? [Y/n] " answer
         case "$answer" in
             [nN]*) info "Kept. Later: ./uninstall.sh --restore" ;;
             *) restore_backup_snapshot "$original" ;;
         esac
     else
-        info "Your Plasma settings from before Windows Modern are saved: ./uninstall.sh --restore"
+        info "Your Plasma settings from before installation are saved: ./uninstall.sh --restore"
     fi
 }
 

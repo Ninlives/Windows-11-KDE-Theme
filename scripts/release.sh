@@ -134,21 +134,15 @@ CHANGES="$(awk -v v="$VERSION" '
     on { print }' CHANGELOG.md)"
 
 NOTES="$(cat <<EOF
-Windows 11-style desktop theme and shell components for KDE Plasma 6:
-Start, Search, taskbar, Quick Settings, notifications, window decorations,
-icons, shortcuts and Snap Layouts.
+Windows 11 Theme for KDE Plasma (based on Windows 11 26H2 Build 26300.9974):
+Unified Light and Dark global theme ("Windows 11"), Start, Search, taskbar,
+Quick Settings, Notification Center, Mica/Acrylic/Smoke compositor materials,
+icons, cursors, system sounds, and Snap Layouts.
 
 ### Install
 
-Extract the public theme ZIP (or clone the \`${TAG}\` tag) and run
-\`bash install.sh\` as the desktop user. On NixOS select 1 for first install,
-2 for upgrade or 3 to restore. The installer builds native plugins for the
-running Plasma ABI where matching binaries are unavailable.
-
-This public archive does not contain the owner's original Windows resource
-payload. See README.md and docs/NATIVE_ASSETS.md for local resource imports
-and the distinct private owner package. No private resource ZIP is uploaded
-by this release script.
+Extract \`Windows-11-KDE-Theme-${VERSION}.zip\` and run \`./install.sh\` as your
+desktop user (supports NixOS, Arch Linux, Fedora, Ubuntu, Debian, and openSUSE).
 
 ### Changes
 

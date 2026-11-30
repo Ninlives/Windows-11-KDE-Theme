@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 import hashlib
+import json
 import runpy
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 checker = runpy.run_path(str(ROOT / "scripts/verify-owner-bundle.py"))
 verify = checker["verify"]
-verify_resource_index = checker["verify_resource_index"]
+verify_native_assets_bundle = checker["verify_native_assets_bundle"]
 SHA = "a" * 40
 
 
@@ -19,7 +20,7 @@ class OwnerBundleTests(unittest.TestCase):
             path = Path(temp) / "owner.zip"
             with ZipFile(path, "w") as z:
                 z.writestr("theme/INTEGRATION-BUILD", SHA)
-            with self.assertRaisesRegex(ValueError, "Missing/empty owner payload"):
+            with self.assertRaisesRegex(ValueError, "Missing/empty bundle payload"):
                 verify(SHA, path)
 
     def test_large_size_alone_cannot_pass(self):
@@ -28,7 +29,7 @@ class OwnerBundleTests(unittest.TestCase):
             with ZipFile(path, "w") as z:
                 z.writestr("theme/INTEGRATION-BUILD", SHA)
                 z.writestr("theme/filler", "not a resource")
-            with self.assertRaisesRegex(ValueError, "Missing/empty owner payload"):
+            with self.assertRaisesRegex(ValueError, "Missing/empty bundle payload"):
                 verify(SHA, path)
 
     def test_unsafe_paths_rejected(self):
@@ -39,36 +40,65 @@ class OwnerBundleTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Invalid archive paths"):
                 verify(SHA, path)
 
-    def test_index_checks_selected_files_and_rejects_unused_ones(self):
-        original = "original/Windows/Fonts/SegoeIcons.ttf"
-        png = "png/example/1.png"
-        unused = "original/Windows/Fonts/unused.ttf"
-        contents = b"resource bytes"
-        digest = hashlib.sha256(contents).hexdigest()
-        mapping = {"libraries": {"i": "example"}, "wallpapers": [],
-                   "sounds": {}, "icons": {"i:1": "actions/example"}}
-        index = {
-            "original_files": [{"path": original, "sha256": digest, "size_bytes": len(contents)},
-                               {"path": unused, "sha256": digest, "size_bytes": len(contents)}],
-            "groups": [{"module": "example", "group_id": 1, "language_id": 1033,
-                        "preview_png": png, "frames": [{"png": png, "png_sha256": digest}]}],
+    def test_native_assets_bundle_checks_hashes_and_rejects_unused_files(self):
+        payload = b"sample asset bytes"
+        digest = hashlib.sha256(payload).hexdigest()
+        mapping = {
+            "icons": {"e700": "actions/example"},
+            "icons_light": {"png:store": "apps/discover"},
+        }
+        core_files = {
+            "icons/actions/example.svg": {"sha256": digest},
+            "icons-light/apps/discover.svg": {"sha256": digest},
+            "fonts/segoeui.ttf": {"sha256": digest},
+            "fonts/SegUIVar.ttf": {"sha256": digest},
+            "fonts/consola.ttf": {"sha256": digest},
+            "fonts/CascadiaMono.ttf": {"sha256": digest},
+            "sounds/windows-modern/index.theme": {"sha256": digest},
+            "sounds/windows-modern-light/index.theme": {"sha256": digest},
+            "wallpapers/Windows-modern/metadata.json": {"sha256": digest},
+            "wallpapers/Windows-modern-lock/metadata.json": {"sha256": digest},
+        }
+        cursor_files = {
+            "Windows-Modern-26H2/index.theme": {"sha256": digest},
+            "Windows-Modern-26H2/cursors/left_ptr": {"sha256": digest},
+            "Windows-Modern-26H2/cursors/xterm": {"sha256": digest},
+            "Windows-Modern-26H2/cursors/watch": {"sha256": digest},
+            "Windows-Modern-26H2/cursors/context-menu": {"sha256": digest},
+        }
+        shell_files = {
+            "account/default.png": {"sha256": digest},
         }
         with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "index.zip"
-            for case in ("complete", "wrong bytes", "missing preview", "extra font"):
+            path = Path(temp) / "assets.zip"
+            for case in ("complete", "wrong bytes", "missing icon", "extra file"):
                 with self.subTest(case=case):
                     with ZipFile(path, "w") as z:
-                        z.writestr("native/" + original, contents)
-                        if case != "missing preview":
-                            z.writestr("native/" + png, contents if case != "wrong bytes" else b"incorrect bytes")
-                        if case == "extra font":
-                            z.writestr("native/" + unused, contents)
+                        cur_core = dict(core_files)
+                        if case == "missing icon":
+                            cur_core.pop("icons-light/apps/discover.svg")
+                        z.writestr("pkg/native-assets/core/manifest.json",
+                                   json.dumps({"outputs": cur_core}))
+                        for rel in cur_core:
+                            z.writestr("pkg/native-assets/core/" + rel,
+                                       b"tampered" if (case == "wrong bytes" and rel == "fonts/segoeui.ttf") else payload)
+                        if case == "extra file":
+                            z.writestr("pkg/native-assets/core/unused.svg", payload)
+                        z.writestr("pkg/native-assets/cursors/manifest.json",
+                                   json.dumps({"format": "windows-modern-cursor-assets-v1", "outputs": cursor_files}))
+                        for rel in cursor_files:
+                            z.writestr("pkg/native-assets/cursors/" + rel, payload)
+                        z.writestr("pkg/native-assets/shell-assets/manifest.json",
+                                   json.dumps({"format": "windows-modern-shell-assets-v1", "outputs": shell_files}))
+                        for rel in shell_files:
+                            z.writestr("pkg/native-assets/shell-assets/" + rel, payload)
                     with ZipFile(path) as z:
                         if case == "complete":
-                            self.assertEqual(verify_resource_index(z, "native/", index, mapping), 2)
+                            self.assertEqual(verify_native_assets_bundle(z, "pkg/", mapping),
+                                             len(core_files) + len(cursor_files) + len(shell_files))
                         else:
-                            with self.assertRaisesRegex(ValueError, "hash mismatch|Missing indexed|Unused native"):
-                                verify_resource_index(z, "native/", index, mapping)
+                            with self.assertRaisesRegex(ValueError, "hash mismatch|Missing mapped|Unused native"):
+                                verify_native_assets_bundle(z, "pkg/", mapping)
 
     def test_development_payload_rejected(self):
         for name in ("26H2/Windows/explorer.exe", "tests/run-qml-tests.sh",

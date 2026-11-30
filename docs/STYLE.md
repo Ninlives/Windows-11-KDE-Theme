@@ -269,7 +269,7 @@ and shared grid components (see file tree below).
 **Imports:** Modern Qt6 style (no version numbers except
 `org.kde.plasma.private.kicker 0.1` and `org.kde.kitemmodels 1.0`).
 `KPlugin.Id`: `org.kde.windowsmodern.startmenu`, License `GPL-3.0-or-later`,
-Author `Jeysef`.
+Author `Yohaku`.
 
 #### Digital Clock applet (`plasma/applets/org.kde.windowsmodern.digitalclock/`)
 

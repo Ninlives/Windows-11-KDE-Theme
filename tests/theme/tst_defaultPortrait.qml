@@ -20,13 +20,11 @@ Item {
             verify(other.visible);
             compare(large.color, Qt.color("#10FFFFFF"));
             compare(other.color, large.color);
-            compare(glyph.width, 92);
-            tryCompare(glyph, "status", Image.Ready);
+            compare(glyph.width, 78);
             lockAvatar.size = 32;
             tryCompare(large, "compact", true);
             compare(large.color, Qt.color("#F2F2F2"));
-            compare(glyph.width, 26);
-            tryCompare(glyph, "status", Image.Ready);
+            compare(glyph.width, 20);
             lockAvatar.size = 140;
         }
     }

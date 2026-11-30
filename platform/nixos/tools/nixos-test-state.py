@@ -209,27 +209,18 @@ def rewrite_desktop_launcher(source, destination, executable_path):
     destination.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def stage_local_26h2_fonts(root, state):
+def stage_local_26h2_fonts(state):
     fonts_out = state / "staged-fonts-26h2"
     remove(fonts_out)
-    candidate = Path(os.environ.get("WM_26H2_SOURCE", str(root / "26H2")))
-    win_fonts = candidate / "Windows/Fonts"
-    if not win_fonts.is_dir():
-        return
-    selected = []
-    for pattern in ("segoeui*.ttf", "Seguivf.ttf", "consola*.ttf"):
-        selected.extend(sorted(win_fonts.glob(pattern)))
-    win_apps = candidate / "Program Files/WindowsApps"
-    if win_apps.is_dir():
-        for term_dir in sorted(win_apps.glob("Microsoft.WindowsTerminal_*")):
-            for pattern in ("CascadiaMono*.ttf", "CascadiaCode*.ttf"):
-                selected.extend(sorted(term_dir.glob(pattern)))
+    native_fonts = state / "native/fonts"
+    if not native_fonts.is_dir():
+        raise RuntimeError("Missing verified 26H2 fonts in " + str(native_fonts))
+    selected = sorted(p for p in native_fonts.glob("*.ttf") if p.is_file() and not p.is_symlink())
     if not selected:
-        return
+        raise RuntimeError("No verified 26H2 TrueType fonts found in " + str(native_fonts))
     fonts_out.mkdir(parents=True, exist_ok=True)
     for src in selected:
-        if src.is_file() and not src.is_symlink():
-            shutil.copy2(src, fonts_out / src.name)
+        shutil.copy2(src, fonts_out / src.name)
 
 
 def plan(root, state, profile):
@@ -254,17 +245,12 @@ def plan(root, state, profile):
     packages(native / "wallpapers", DATA / "wallpapers")
     result[DATA / "windows-modern/native-assets"] = native
     result[DATA / "sounds/windows-modern"] = native / "sounds/windows-modern"
-    if (native / "sounds/windows-modern-light/index.theme").is_file():
-        result[DATA / "sounds/windows-modern-light"] = native / "sounds/windows-modern-light"
+    result[DATA / "sounds/windows-modern-light"] = native / "sounds/windows-modern-light"
     result[DATA / "icons/windows-modern"] = state / "staged-icons"
     result[DATA / "icons/windows-modern-light"] = state / "staged-icons-light"
-    result[DATA / "icons/Bibata-Modern-Ice"] = (profile / "share/icons/Bibata-Modern-Ice").resolve()
-    if (state / "cursors/Windows-Modern-26H2/index.theme").is_file():
-        result[DATA / "icons/Windows-Modern-26H2"] = state / "cursors/Windows-Modern-26H2"
-    if (state / "shell-assets/manifest.json").is_file():
-        result[DATA / "windows-modern/shell-assets"] = state / "shell-assets"
-    if (state / "staged-fonts-26h2").is_dir() and any((state / "staged-fonts-26h2").glob("*.ttf")):
-        result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
+    result[DATA / "icons/Windows-Modern-26H2"] = state / "cursors/Windows-Modern-26H2"
+    result[DATA / "windows-modern/shell-assets"] = state / "shell-assets"
+    result[DATA / "fonts/windows-modern-26h2"] = state / "staged-fonts-26h2"
     result[DATA / "plasma/shells/org.kde.plasma.desktop"] = state / "staged-shell"
     result[DATA / "applications/windowsmodern-screenshot.desktop"] = root / "config/applications/windowsmodern-screenshot.desktop"
     qt_prefix = "lib/qt-6/plugins"
@@ -458,8 +444,15 @@ def make_staging(root, state):
         shutil.copy2(asset, dst)
     light_icons = state / "staged-icons-light"
     remove(light_icons)
-    subprocess.run([sys.executable, str(root / "scripts/store-artwork.py"), "apply",
-                    str(state / "store-artwork"), str(icons), str(light_icons)], check=True)
+    shutil.copytree(root / "icons/windows-modern-light", light_icons, symlinks=True)
+    make_writable(light_icons, files=True)
+    for asset in (native / "icons-light").rglob("*.svg"):
+        relative = asset.relative_to(native / "icons-light")
+        dst = light_icons / relative
+        for suffix in (".png", ".svgz", ".xpm", ".svg"):
+            remove(dst.with_suffix(suffix))
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(asset, dst)
 
     shell = state / "staged-shell"
     remove(shell)
@@ -496,7 +489,7 @@ def make_staging(root, state):
     lock = shell / "contents/lockscreen"
     shutil.copytree(root / "plasma/shells/org.kde.windowsmodern.lockscreen/contents/lockscreen", lock)
     make_writable(lock, files=True)
-    stage_local_26h2_fonts(root, state)
+    stage_local_26h2_fonts(state)
     # Keep the shipped sign-in portrait, not the unrelated account-control icon.
 
 COMPILED_IDS = ("org.kde.windowsmodern.systemtray", "org.kde.windowsmodern.icontasks")
@@ -509,9 +502,12 @@ def compiled_overrides():
 
 
 def retired_global_themes():
-    # This exact legacy package is no longer installed separately. Keep its
-    # original contents in the existing NixOS backup/rollback transaction.
-    return [DATA / "plasma/look-and-feel/org.kde.windowsmodern.light"]
+    # Retire legacy split light package and legacy Bibata cursor install;
+    # keep pre-test baseline contents in the NixOS backup/rollback transaction.
+    return [
+        DATA / "plasma/look-and-feel/org.kde.windowsmodern.light",
+        DATA / "icons/Bibata-Modern-Ice",
+    ]
 
 
 def retired_standalone_packages():

@@ -31,9 +31,8 @@ refresh_lookfeel_preview_cache "$LOOKFEEL_DIR/org.kde.windowsmodern.dark"
 # Keep the shipped sign-in portrait. The imageres account-control icon
 # is not the current Windows sign-in screen's default account picture.
 
-# The shared global theme names the modern multi-size cursor: make sure it exists, or
-# applying a theme would leave the cursor on a fallback.
-install_cursor_theme
+# The shared global theme names Windows-Modern-26H2: make sure it exists.
+install_cursor_theme || exit 1
 
 if ! is_batch && [ "$UID" -ne 0 ] && command -v kbuildsycoca6 &>/dev/null; then
     kbuildsycoca6 2>/dev/null || true
@@ -74,11 +73,7 @@ apply_appearance_mode "$variant"
 # Let the layout script finish writing panels before restarting Plasma.
 sleep 1
 restart_plasmashell
-if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
-    bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
-else
-    bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper not applied; set it manually in Desktop Settings."
-fi
+bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
 
 echo ""
 info "Done. If panels do not appear, run:"

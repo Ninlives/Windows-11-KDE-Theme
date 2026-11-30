@@ -64,10 +64,10 @@ in
   privateAssets = {
     enable = mkOption {
       type = types.bool;
-      default = false;
+      default = true;
       description = ''
-        Import local private Windows 11 26H2 (Build 26300.9974) icons, shell assets, cursors,
-        wallpapers, sounds, and fonts using the repository's verified importers.
+        Deploy verified Windows 11 26H2 (Build 26300.9974) icons, shell assets, cursors,
+        wallpapers, sounds, and fonts (from pre-bundled ./native-assets or a local 26H2 path).
       '';
     };
 
@@ -75,7 +75,7 @@ in
       type = types.nullOr types.path;
       default = null;
       example = lib.literalExpression "/etc/nixos/secrets/windows11-26h2";
-      description = "Path to an unpacked local Windows 11 26H2 tree or staged native-resources directory.";
+      description = "Path to pre-bundled ./native-assets or an unpacked local Windows 11 26H2 directory (auto-detected from ./native-assets when present).";
     };
 
     installFonts = mkOption {

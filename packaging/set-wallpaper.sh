@@ -1,25 +1,25 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Apply only verified owner images. Never crop or regenerate wallpaper bytes.
+# Apply only verified Windows 11 26H2 wallpapers. Never crop or regenerate wallpaper bytes.
 set -euo pipefail
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 native="${WM_NATIVE_ASSETS_DIR:-$data/windows-modern/native-assets}"
 wallpapers="$data/wallpapers"
 [ "$EUID" -ne 0 ] || { echo "Apply wallpapers as the desktop user." >&2; exit 1; }
-case "${1:-}" in ""|--lock-only|--allow-fallback) ;; *) echo "Unknown wallpaper option" >&2; exit 2;; esac
+case "${1:-}" in ""|--lock-only) ;; *) echo "Unknown wallpaper option: ${1:-}" >&2; exit 2;; esac
 
 verify() {
-    python3 "$script_dir/check-native-wallpaper.py" "$native" "$1" "$2"
+    python3 -I "$script_dir/check-native-wallpaper.py" "$native" "$1" "$2"
 }
 
 ensure_native() {
-    if python3 "$script_dir/check-native-icon-import.py" "$native" "$script_dir/native-assets-map.json" &&
+    if python3 -I "$script_dir/check-native-icon-import.py" --check-light "$native" "$script_dir/native-assets-map.json" >/dev/null 2>&1 &&
        verify "$native/wallpapers/Windows-modern" Windows-modern &&
        verify "$native/wallpapers/Windows-modern-lock" Windows-modern-lock; then
         return 0
     fi
-    bash "$script_dir/prepare-native-assets.sh" &&
+    WM_NATIVE_ASSETS_DIR="$native" bash "$script_dir/prepare-native-assets.sh" &&
         verify "$native/wallpapers/Windows-modern" Windows-modern &&
         verify "$native/wallpapers/Windows-modern-lock" Windows-modern-lock
 }
@@ -61,23 +61,15 @@ if [ "${1:-}" = --lock-only ]; then
 fi
 
 command -v plasma-apply-wallpaperimage >/dev/null || { echo "plasma-apply-wallpaperimage is required." >&2; exit 1; }
-if ensure_native; then
-    install_package Windows-modern
-    install_package Windows-modern-lock
-    desktop="$wallpapers/Windows-modern"
-    lock="$wallpapers/Windows-modern-lock"
-elif [ "${1:-}" = --allow-fallback ]; then
-    # Explicit opt-in only, never replace an original installed package.
-    desktop="$(cd "$script_dir/../wallpaper/Windows-modern" && pwd)"
-    lock="$desktop"
-    echo "Explicitly requested compatibility artwork; not an original Windows image." >&2
-else
-    echo "Owner's original wallpaper unavailable; leaving the current wallpaper untouched." >&2
+ensure_native || {
+    echo "Verified Windows 11 26H2 wallpaper package is unavailable." >&2
     exit 1
-fi
+}
+install_package Windows-modern
+install_package Windows-modern-lock
+desktop="$wallpapers/Windows-modern"
+lock="$wallpapers/Windows-modern-lock"
 
-# Native Plasma API, aspect-preserving fit: the entire image remains visible.
-# Do not silently fall back to the default crop mode on unsupported versions.
 applied=false
 for _ in 1 2 3 4 5; do
     if plasma-apply-wallpaperimage --fill-mode preserveAspectFit "$desktop"; then

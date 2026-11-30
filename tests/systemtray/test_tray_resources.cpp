@@ -53,7 +53,7 @@ int main(int argc, char **argv)
     for (const auto &required : {QStringLiteral("main.qml"),
                                  QStringLiteral("ActionPanel.qml"),
                                  QStringLiteral("lib/FluentScrollBar.qml"),
-                                 QStringLiteral("icons/battery-saver-symbolic.svg")}) {
+                                 QStringLiteral("components/NativeGlyph.qml")}) {
         if (!QFile::exists(prefix + required)) {
             qCritical().noquote() << "Required tray resource missing:" << prefix + required;
             failed = true;

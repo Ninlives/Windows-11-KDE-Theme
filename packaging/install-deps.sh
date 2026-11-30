@@ -10,7 +10,7 @@
 source "$(dirname "$0")/install-lib.sh"
 
 if command -v dnf &>/dev/null; then
-    runtime_pkgs=(kvantum)
+    runtime_pkgs=(kvantum python3-pillow python3-fonttools python3-gobject)
     build_pkgs=(gcc-c++ cmake extra-cmake-modules
                 qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
                 kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel
@@ -20,13 +20,13 @@ if command -v dnf &>/dev/null; then
                 libplasma-devel plasma-workspace-devel plasma-activities-devel plasma-activities-stats-devel
                 libksysguard-devel kwin-devel libepoxy-devel)
 elif command -v pacman &>/dev/null; then
-    runtime_pkgs=(kvantum)
+    runtime_pkgs=(kvantum python-pillow python-fonttools python-gobject)
     build_pkgs=(gcc cmake extra-cmake-modules qt6-base qt6-declarative
                 kpackage kconfig ki18n kcoreaddons kwindowsystem kio kiconthemes kitemmodels kservice kxmlgui kglobalaccel
                 kjobwidgets kcmutils knotifications plasma-activities plasma-activities-stats
                 libplasma plasma-workspace libksysguard kwin libepoxy dbusmenu-qt6)
 elif command -v apt-get &>/dev/null; then
-    runtime_pkgs=(qt6-style-kvantum)
+    runtime_pkgs=(qt6-style-kvantum python3-pil python3-fonttools python3-gi)
     build_pkgs=(g++ cmake extra-cmake-modules qt6-base-dev qt6-base-private-dev qt6-declarative-dev
                 libkf6package-dev libkf6config-dev libkf6i18n-dev libkf6coreaddons-dev libkf6windowsystem-dev libkf6kio-dev
                 libkf6iconthemes-dev libkf6itemmodels-dev libkf6service-dev libkf6xmlgui-dev libkf6globalaccel-dev
@@ -34,7 +34,7 @@ elif command -v apt-get &>/dev/null; then
                 libplasma-dev plasma-workspace-dev libplasmaactivities-dev libplasmaactivitiesstats-dev
                 libksysguard-dev kwin-dev libepoxy-dev)
 elif command -v zypper &>/dev/null; then
-    runtime_pkgs=(kvantum-manager libqt6-kvantum)
+    runtime_pkgs=(kvantum-manager libqt6-kvantum python3-Pillow python3-fonttools python3-gobject)
     build_pkgs=(gcc-c++ cmake extra-cmake-modules
                 qt6-base-devel qt6-base-private-devel qt6-declarative-devel
                 kf6-kpackage-devel kf6-kconfig-devel kf6-ki18n-devel kf6-kcoreaddons-devel

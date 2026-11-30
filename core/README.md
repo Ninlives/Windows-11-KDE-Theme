@@ -10,7 +10,7 @@ declares the generated native outputs, not a second implementation.
 | materials/ | Window material/transparency planning (`window-frames.py`) and popup frame generation (`popup-frames.py`) |
 | transactions/ | Shared user-owned file validation, atomic replacement and rollback (`theme-files.py`) |
 | controls/ | Shared glyphs, buttons, avatars, sliders, scrollbars, flyout controls and palette tokens |
-| resources/ | Shared portrait/license and original resource import/validation |
+| resources/ | Unified Windows 11 26H2 resource/cursor/shell-artwork importers, mapping (`native-assets-map.json`), and PE/PRI readers |
 | animations/ | Shared sign-in progress |
 | logic/ | Shared formatting, battery state, lock-screen text and panel-containment capability lookup |
 
@@ -48,11 +48,11 @@ Window-frame regeneration without an explicit staged directory writes
 modules/windowmanager/decoration/decoration.svg, the editable owner.
 The Plasma SVG atlas is owned by platform/plasma/appearance/atlas;
 its native tree is generated from the source map. Popup and panel frame
-generators write that atlas by default. The installable icon theme remains
-owned by icons/windows-modern; its exact duplicate SVG names are governed by
-the [canonical alias manifest](../icons/windows-modern-aliases.json) and
-[SVG resource policy](../docs/SVG_RESOURCES.md). Wallpaper assets retain
-their existing package ownership.
+generators write that atlas by default. The installable icon themes
+(`icons/windows-modern` and `icons/windows-modern-light`) hold `index.theme`
+metadata and are populated from verified `26H2` `native-assets` (see
+[SVG resource policy](../docs/SVG_RESOURCES.md) and
+[native assets guide](../docs/NATIVE_ASSETS.md)).
 
 See [modules](../modules/README.md), [platform](../platform/README.md),
 [packaging](../packaging/README.md) and the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+﻿# SPDX-License-Identifier: GPL-3.0-or-later
 # Unified one-command Windows 11 26H2 reference capture suite for Block 04:
 #   - D02: Multi-hue + CIELAB/HSL near-gray manual accent ramp sweep (uxtheme + UISettings cross-check)
 #   - D04 / D06-D08: Automatic multi-hue, luminance/chroma fallback, and WIC container/alpha wallpaper sweep
@@ -1212,7 +1212,7 @@ $windowsBuild = '{0}.{1}' -f $ver.CurrentBuildNumber, $ver.UBR
 $displayVersion = $ver.DisplayVersion
 $native = [WindowsModern.Suite26H2.NativeSuite]
 
-Write-Host ('==> KDE-Windows-Modern 26H2 Reference Capture Suite (Windows {0}, Build {1})' -f $displayVersion, $windowsBuild)
+Write-Host ('==> Windows 11 Theme for KDE Plasma — 26H2 Reference Capture Suite (Windows {0}, Build {1})' -f $displayVersion, $windowsBuild)
 
 # ---------------------------------------------------------------------------
 # Phase 1: D02 Multi-Hue + CIELAB/HSL Near-Gray Manual Accent Ramp Sweep

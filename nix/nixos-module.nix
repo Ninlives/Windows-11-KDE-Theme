@@ -1,13 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Declarative NixOS module for KDE Windows Modern (modeled on catppuccin/nix).
+# Declarative NixOS module for Windows 11 Theme for KDE Plasma.
 { repoRoot ? ../. }:
 { config, lib, pkgs, ... }:
 let
   cfg = config.windowsModern;
   wmPkgs = import ./packages.nix { inherit pkgs repoRoot; };
+  bundledAssets = repoRoot + "/native-assets";
+  effectiveAssetSource =
+    if cfg.privateAssets.source != null then cfg.privateAssets.source
+    else if builtins.pathExists (bundledAssets + "/core/manifest.json") then bundledAssets
+    else null;
 
   privatePkg = lib.optional (cfg.privateAssets.enable) (wmPkgs.buildPrivateAssets {
-    inherit (cfg.privateAssets) source installFonts installCursors installSounds;
+    source = effectiveAssetSource;
+    inherit (cfg.privateAssets) installFonts installCursors installSounds;
   });
 
   konsoleLauncher = lib.optional cfg.apps.konsole.enable (
@@ -45,8 +51,8 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = (!cfg.privateAssets.enable) || (cfg.privateAssets.source != null);
-        message = "windowsModern.privateAssets.source must be set when windowsModern.privateAssets.enable = true.";
+        assertion = (!cfg.privateAssets.enable) || (effectiveAssetSource != null);
+        message = "windowsModern.privateAssets.source must point to ./native-assets or an unpacked Windows 11 26H2 directory.";
       }
     ];
 
@@ -57,7 +63,6 @@ in
       wmPkgs.contextmenu
       wmPkgs.kvantum
       wmPkgs.translations
-      pkgs.bibata-cursors
     ]
     ++ lib.optional cfg.roundedCorners.enable wmPkgs.roundedcorners
     ++ privatePkg

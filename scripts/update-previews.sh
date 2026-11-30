@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # ───────────────────────────────────────────────────────────────────
-#  update-previews.sh — regenerate Global Theme previews from live captures
+#  update-previews.sh — regenerate the unified Global Theme preview
 #
-#  Generates:
-#  1. Unified "Windows 11" Global Theme (org.kde.windowsmodern.dark)
-#     Breeze-Twilight-style split preview: left half Light (desktop-light.png)
-#     + right half Dark (desktop.png).
-#  2. Store Light preview archive assets (scripts/store/lookfeel-light-previews)
-#     from the genuine Light desktop screenshot.
+#  Generates the unified "Windows 11" Global Theme (org.kde.windowsmodern.dark)
+#  Breeze-Twilight-style split preview: left half Light (desktop-light.png)
+#  + right half Dark (desktop.png).
 #
 #  Usage: ./scripts/update-previews.sh
 # ───────────────────────────────────────────────────────────────────
@@ -24,24 +22,22 @@ err()  { echo -e "${RED}==>${RESET} $*" >&2; }
 SHOT_DIR="$SRC_DIR/docs/screenshots"
 DARK_SRC="${WM_DARK_PREVIEW_SRC:-$SHOT_DIR/desktop.png}"
 LIGHT_SRC="${WM_LIGHT_PREVIEW_SRC:-$SHOT_DIR/desktop-light.png}"
-
 UNIFIED_DIR="$SRC_DIR/plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews"
-LIGHT_DIR="$SCRIPT_DIR/store/lookfeel-light-previews"
 
 for src in "$DARK_SRC" "$LIGHT_SRC"; do
     [[ -s "$src" ]] || { err "Missing $src — capture both Light and Dark live desktop screenshots first."; exit 1; }
 done
 
-mkdir -p "$UNIFIED_DIR" "$LIGHT_DIR"
+mkdir -p "$UNIFIED_DIR"
 
 if command -v python3 &>/dev/null && python3 -c "import PIL.Image" &>/dev/null; then
     info "Generating Light/Dark split Global Theme previews (left Light + right Dark)..."
-    python3 - "$LIGHT_SRC" "$DARK_SRC" "$UNIFIED_DIR" "$LIGHT_DIR" <<'PY'
+    python3 - "$LIGHT_SRC" "$DARK_SRC" "$UNIFIED_DIR" <<'PY'
 import sys
 from pathlib import Path
 from PIL import Image
 
-light_path, dark_path, unified_dir, light_dir = (Path(p) for p in sys.argv[1:5])
+light_path, dark_path, unified_dir = (Path(p) for p in sys.argv[1:4])
 
 light_im = Image.open(light_path).convert("RGB")
 dark_im = Image.open(dark_path).convert("RGB")
@@ -55,8 +51,6 @@ split_im = Image.new("RGB", (w, h))
 split_im.paste(light_im.crop((0, 0, mid, h)), (0, 0))
 split_im.paste(dark_im.crop((mid, 0, w, h)), (mid, 0))
 
-# Subtle 2px anti-aliased blend right along the center seam so JPEG/downsampling
-# never introduces ringing while preserving a crisp Breeze-Twilight vertical split.
 for y in range(h):
     lp = light_im.getpixel((mid - 1, y))
     dp = dark_im.getpixel((mid, y))
@@ -70,9 +64,6 @@ thumb_h = max(1, round(thumb_w * h / w))
 
 split_im.save(unified_dir / "fullscreenpreview.jpg", format="JPEG", quality=92, subsampling=0, optimize=True)
 split_im.resize((thumb_w, thumb_h), Image.Resampling.LANCZOS).save(unified_dir / "preview.png", format="PNG", optimize=True)
-
-light_im.save(light_dir / "fullscreenpreview.jpg", format="JPEG", quality=92, subsampling=0, optimize=True)
-light_im.resize((thumb_w, thumb_h), Image.Resampling.LANCZOS).save(light_dir / "preview.png", format="PNG", optimize=True)
 PY
 else
     CONVERT="$(command -v magick || command -v convert || true)"
@@ -83,12 +74,9 @@ else
         \( "$DARK_SRC" -gravity East -crop 50%x100%+0+0 +repage \) \
         +append -quality 92 -sampling-factor 1x1x1 -strip "$UNIFIED_DIR/fullscreenpreview.jpg"
     "$CONVERT" "$UNIFIED_DIR/fullscreenpreview.jpg" -resize 640x400^ -gravity center -extent 640x400 "$UNIFIED_DIR/preview.png"
-    "$CONVERT" "$LIGHT_SRC" -quality 92 -sampling-factor 1x1x1 -strip "$LIGHT_DIR/fullscreenpreview.jpg"
-    "$CONVERT" "$LIGHT_SRC" -resize 640x400^ -gravity center -extent 640x400 "$LIGHT_DIR/preview.png"
 fi
 
 step "Unified look-and-feel: $UNIFIED_DIR/fullscreenpreview.jpg + preview.png"
-step "Light Store export:    $LIGHT_DIR/fullscreenpreview.jpg + preview.png"
 echo ""
 info "Done. Reinstall to refresh System Settings:"
 echo "  ./install.sh lookfeel"

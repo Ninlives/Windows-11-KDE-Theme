@@ -20,7 +20,6 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).absolute().parents[2]
 PACKAGE = "org.kde.windowsmodern.dark"
-LIGHT_PACKAGE = "org.kde.windowsmodern.light"
 
 
 def _load_module(module_name, path):
@@ -468,120 +467,49 @@ def aurorae(root, destination, mode):
     return target
 
 
-def light_lookfeel_dependencies(root, dependencies):
-    # Store product IDs are an external compatibility contract, not a
-    # second global theme source. Only mode-specific IDs are overridden.
-    overrides = json.loads((root / "scripts/theme/light-store-dependencies.json").read_text(encoding="utf-8"))
-    if not overrides.keys() <= set(dependencies):
-        raise ValueError("Light Store dependency overrides do not match the shared metadata")
-    return [overrides.get(dep, dep) for dep in dependencies]
-
-
-def lookfeel(root, destination, mode):
+def lookfeel(root, destination):
     base = root / "plasma/look-and-feel" / PACKAGE
-    if mode == "light":
-        # Export the historical Store product from the common package.
-        # Copy only the original Store payload, not login/boot resources.
-        target = destination / LIGHT_PACKAGE
-        contents = target / "contents"
-        contents.mkdir(parents=True)
-        for name in ("layouts", "splash"):
-            shutil.copytree(base / "contents" / name, contents / name)
-        defaults = (base / "contents/defaults").read_text(encoding="utf-8")
-        for dark, light in (
-            ("ColorScheme=WindowsModernDark", "ColorScheme=WindowsModernLight"),
-            ("Theme=windows-modern\n", "Theme=windows-modern-light\n"),
-            ("widgetStyle=kvantum-dark", "widgetStyle=kvantum"),
-            ("windows-modern-dark-aurorae", "windows-modern-light-aurorae"),
-            ("name=Windows-modern-dark", "name=Windows-modern-light"),
-            ("Theme=" + PACKAGE, "Theme=" + LIGHT_PACKAGE),
-        ):
-            if defaults.count(dark) != 1:
-                raise ValueError("Unexpected shared global defaults: " + dark)
-            defaults = defaults.replace(dark, light)
-        (contents / "defaults").write_text(defaults, encoding="utf-8")
-        previews_src = root / "scripts/store/lookfeel-light-previews"
-        previews = contents / "previews"
-        if (previews_src / "preview.png").is_file():
-            shutil.copytree(previews_src, previews)
-            shutil.copy2(previews / "preview.png", previews / "splash.png")
-        meta = json.loads((base / "metadata.json").read_text(encoding="utf-8"))
-        plugin = meta["KPlugin"]
-        plugin["Id"] = LIGHT_PACKAGE
-        plugin["Name"] = "Windows 11 Light"
-        plugin["Description"] = "A complete Windows 11-inspired light global theme for KDE Plasma 6, based on Windows 11 26H2."
-        for k in [k for k in plugin if k.startswith(("Name[", "Description["))]:
-            plugin.pop(k, None)
-        meta["X-KPackage-Dependencies"] = light_lookfeel_dependencies(
-            root, meta.get("X-KPackage-Dependencies", []))
-        (target / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
-        desktop = (base / "metadata.desktop").read_text(encoding="utf-8")
-        (target / "metadata.desktop").write_text(
-            desktop.replace("Name=Windows 11\n", "Name=Windows 11 Light\n", 1)
-                   .replace("A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.",
-                            "A complete Windows 11-inspired light global theme for KDE Plasma 6, based on Windows 11 26H2.", 1)
-                   .replace(PACKAGE, LIGHT_PACKAGE), encoding="utf-8")
-        return target
     target = destination / PACKAGE
     shutil.copytree(base, target)
-    if mode == "dark":
-        meta_path = target / "metadata.json"
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        plugin = meta["KPlugin"]
-        plugin["Name"] = "Windows 11 Dark"
-        plugin["Description"] = "A complete Windows 11-inspired dark global theme for KDE Plasma 6, based on Windows 11 26H2."
-        for k in [k for k in plugin if k.startswith(("Name[", "Description["))]:
-            plugin.pop(k, None)
-        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
-        desktop = target / "metadata.desktop"
-        desktop.write_text(desktop.read_text(encoding="utf-8")
-                           .replace("Name=Windows 11\n", "Name=Windows 11 Dark\n", 1)
-                           .replace("A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes.",
-                                    "A complete Windows 11-inspired dark global theme for KDE Plasma 6, based on Windows 11 26H2.", 1),
-                           encoding="utf-8")
-    elif mode == "unified":
-        # Keep the historic package id: existing greeter paths, saved
-        # configurations and upgrades continue to work. Only one global
-        # theme ("Windows 11") is installed by the full installer.
-        meta_path = target / "metadata.json"
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        plugin = meta["KPlugin"]
-        plugin["Name"] = "Windows 11"
-        plugin["Description"] = "A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes."
-        deps = meta.get("X-KPackage-Dependencies", [])
-        meta["X-KPackage-Dependencies"] = list(dict.fromkeys(
-            deps + light_lookfeel_dependencies(root, deps)))
-        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
-        scripts = target / "contents/scripts"
-        scripts.mkdir()
-        for name in ("switch-mode.sh", "sync-accent.py", "accent-algorithms.py",
-                     "accent-renderers.py", "appearance-host.py", "accent-control.py",
-                     "wallpaper-icc.py", "window-frames.py", "theme-files.py", "palette.json"):
-            shutil.copy2(root / "scripts/theme" / name, scripts / name)
-        shutil.copy2(root / "color-schemes/WindowsModern.colors.in", scripts)
-        selectors = scripts / "popup-selectors"
-        sibling_desktop = destination.parent / "desktoptheme"
-        if (sibling_desktop / "Windows-modern-dark/dialogs/background.svg").is_file() and (
-                sibling_desktop / "Windows-modern-light/dialogs/background.svg").is_file():
+    # Keep the historic package id: existing greeter paths, saved
+    # configurations and upgrades continue to work. Only one unified global
+    # theme ("Windows 11") is materialized and installed.
+    meta_path = target / "metadata.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    plugin = meta["KPlugin"]
+    plugin["Name"] = "Windows 11"
+    plugin["Description"] = "A complete Windows 11-inspired global theme for KDE Plasma 6, based on Windows 11 26H2, with integrated light and dark modes."
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+    scripts = target / "contents/scripts"
+    scripts.mkdir()
+    for name in ("switch-mode.sh", "sync-accent.py", "accent-algorithms.py",
+                 "accent-renderers.py", "appearance-host.py", "accent-control.py",
+                 "wallpaper-icc.py", "window-frames.py", "theme-files.py", "palette.json"):
+        shutil.copy2(root / "scripts/theme" / name, scripts / name)
+    shutil.copy2(root / "color-schemes/WindowsModern.colors.in", scripts)
+    selectors = scripts / "popup-selectors"
+    sibling_desktop = destination.parent / "desktoptheme"
+    if (sibling_desktop / "Windows-modern-dark/dialogs/background.svg").is_file() and (
+            sibling_desktop / "Windows-modern-light/dialogs/background.svg").is_file():
+        for theme_mode in ("dark", "light"):
+            theme_name = "Windows-modern-" + theme_mode
+            for variant in ("", "translucent", "solid"):
+                for role in ("dialogs/background.svg", "widgets/panel-background.svg"):
+                    dst = selectors / theme_name / variant / role
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(sibling_desktop / theme_name / variant / role, dst)
+    else:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp_dt:
+            tmp_dt_path = Path(tmp_dt)
             for theme_mode in ("dark", "light"):
+                desktoptheme(root, tmp_dt_path, theme_mode)
                 theme_name = "Windows-modern-" + theme_mode
                 for variant in ("", "translucent", "solid"):
                     for role in ("dialogs/background.svg", "widgets/panel-background.svg"):
                         dst = selectors / theme_name / variant / role
                         dst.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.copy2(sibling_desktop / theme_name / variant / role, dst)
-        else:
-            import tempfile
-            with tempfile.TemporaryDirectory() as tmp_dt:
-                tmp_dt_path = Path(tmp_dt)
-                for theme_mode in ("dark", "light"):
-                    desktoptheme(root, tmp_dt_path, theme_mode)
-                    theme_name = "Windows-modern-" + theme_mode
-                    for variant in ("", "translucent", "solid"):
-                        for role in ("dialogs/background.svg", "widgets/panel-background.svg"):
-                            dst = selectors / theme_name / variant / role
-                            dst.parent.mkdir(parents=True, exist_ok=True)
-                            shutil.copy2(tmp_dt_path / theme_name / variant / role, dst)
+                        shutil.copy2(tmp_dt_path / theme_name / variant / role, dst)
     for fresh_path in (target / "metadata.json", target / "metadata.desktop",
                        *(target / "contents/previews").glob("*")):
         if fresh_path.is_file():
@@ -635,7 +563,8 @@ KVANTUM_SVG_PAINT = {
         "dock_focus_surface": "#3F3F3F",
         "frame_border": "#FFFFFF",
         "indicator_hover_surface": "#FFFFFF",
-        "popup_border": "#454545",
+        "popup_border": "#FFFFFF",
+        "popup_border_opacity": ".09",
         "dock_border": "#FFFFFF",
         "checked_backing": "#FFFFFF",
         "slider_outline": "none",
@@ -660,7 +589,8 @@ KVANTUM_SVG_PAINT = {
         "dock_focus_surface": "#FFFFFF",
         "frame_border": "#E5E5E5",
         "indicator_hover_surface": "#F9F9F9",
-        "popup_border": "#DADADA",
+        "popup_border": "#000000",
+        "popup_border_opacity": ".094",
         "dock_border": "#A0A0A0",
         "checked_backing": "none",
         "slider_outline": "#D5D5D5",
@@ -731,20 +661,18 @@ def materialize(root, output, component="runtime"):
         if component == "runtime":
             global_theme = output / "look-and-feel"
             global_theme.mkdir()
-            lookfeel(root, global_theme, "unified")
+            lookfeel(root, global_theme)
     elif component == "color-schemes":
         color_schemes(root, output)
     elif component == "desktopthemes":
         for mode in ("dark", "light"):
             desktoptheme(root, output, mode)
     elif component == "lookfeel":
-        lookfeel(root, output, "unified")
+        lookfeel(root, output)
     elif component.startswith("desktoptheme-"):
         desktoptheme(root, output, component.removeprefix("desktoptheme-"))
     elif component.startswith("aurorae-"):
         aurorae(root, output, component.removeprefix("aurorae-"))
-    elif component.startswith("lookfeel-"):
-        lookfeel(root, output, component.removeprefix("lookfeel-"))
     else:
         raise ValueError("Unknown appearance component: " + component)
 
@@ -755,8 +683,7 @@ if __name__ == "__main__":
     parser.add_argument("--component", default="runtime",
                         choices=("runtime", "themes", "desktopthemes", "lookfeel", "color-schemes",
                                  "desktoptheme-dark", "desktoptheme-light",
-                                 "aurorae-dark", "aurorae-light",
-                                 "lookfeel-dark", "lookfeel-light"))
+                                 "aurorae-dark", "aurorae-light"))
     args = parser.parse_args()
     # All renderer components may consume generated-only native inputs.
     if (ROOT / "core/source-map.json").is_file():

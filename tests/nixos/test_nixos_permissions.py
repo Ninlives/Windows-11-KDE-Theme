@@ -25,7 +25,7 @@ class Permissions(unittest.TestCase):
         wm.APP_STATE.mkdir()
         wm.DATA.mkdir()
         wm.CONFIG.mkdir()
-        self.source = self.root / "store" / "Bibata-Modern-Ice"
+        self.source = self.root / "store" / "Windows-Modern-26H2"
         self.source.mkdir(parents=True)
         (self.source / "cursors").mkdir()
         (self.source / "cursors/left_ptr").write_text("cursor")
@@ -36,7 +36,7 @@ class Permissions(unittest.TestCase):
         (self.source / "cursors/left_ptr").chmod(0o444)
         (self.source / "cursors").chmod(0o555)
         self.source.chmod(0o555)
-        self.dst = wm.DATA / "icons/Bibata-Modern-Ice"
+        self.dst = wm.DATA / "icons/Windows-Modern-26H2"
         self.dst.parent.mkdir()
 
     def tearDown(self):

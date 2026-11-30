@@ -1,24 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Fail closed on incomplete, stale, corrupt or redundant private theme ZIPs."""
+"""Fail closed on incomplete, stale, corrupt or redundant unified theme ZIPs."""
 from collections import Counter
 from pathlib import Path, PurePosixPath
 import hashlib
 import json
 import re
-import runpy
 import stat
 import subprocess
 import sys
 from zipfile import ZipFile
 
-# runpy-based tests and direct invocation use the same runtime resource selector.
-sys.path.insert(0, str(Path(__file__).absolute().parent))
-from native_assets_index import mapped_resource_entries, verify_reference_index
-
-
-# Keep installation, upgrade, rollback, runtime checks, licence and artwork.
-# Exclude only known development material; upstream build sources stay intact.
 DEV_PATHS = (
     "26H2", "tests", ".github", "plans", "AGENTS.md", "CLAUDE.md",
     "core", "modules", "platform", "packaging", "scripts/materialize-modules.py",
@@ -35,7 +27,7 @@ DEV_PATHS = (
     "scripts/capture-screenshots.sh", "scripts/commit-icons.sh",
     "scripts/gen-switch-svg.py", "scripts/icon-coverage.py",
     "scripts/inspect-shell-resources.py", "scripts/package-plugins.sh",
-    "scripts/package.sh", "scripts/release.sh", "scripts/store",
+    "scripts/package.sh", "scripts/release.sh",
     "scripts/update-plm.sh", "scripts/update-previews.sh",
     "scripts/verify-integration-bundle.py", "scripts/verify-owner-bundle.py",
     "plasma/applets/org.kde.windowsmodern.icontasks/dev.sh",
@@ -48,8 +40,7 @@ DEV_PATHS = (
 
 
 def archive_excludes(revision=None):
-    # Source-only aliases must never enter a self-contained installation ZIP.
-    # Select their list from the very same commit that will be archived.
+    """Source-only aliases must never enter a self-contained installation ZIP."""
     root = Path(__file__).absolute().parents[1]
     if revision is not None:
         if not re.fullmatch(r"[0-9a-f]{40}", revision):
@@ -73,36 +64,134 @@ def is_development_file(name):
             or any(p in (".git", "__pycache__", "wm-build") for p in parts))
 
 
+def _is_zip_symlink(info):
+    return info.create_system == 3 and stat.S_ISLNK(info.external_attr >> 16)
+
+
 def verify_script_payload(bundle, prefix):
     """Source-only aliases must not survive in a standalone archive."""
     for item in bundle.infolist():
-        if (item.filename.startswith(prefix + "scripts/")
-                and item.create_system == 3
-                and stat.S_ISLNK(item.external_attr >> 16)):
+        if item.filename.startswith(prefix + "scripts/") and _is_zip_symlink(item):
             raise ValueError("Script source alias in installation ZIP: " + item.filename)
 
 
-def verify_resource_index(z, prefix, index, mapping):
-    """Require exactly the inputs the indexed importer consumes, with hashes."""
-    expected = mapped_resource_entries(index, mapping)
-    actual = {name[len(prefix):] for name in z.namelist()
-              if name.startswith(prefix) and not z.getinfo(name).is_dir()}
-    if actual - (set(expected) | {"resource-manifest.json", "RESOURCE-COMMIT"}):
-        raise ValueError("Unused native resource in owner ZIP")
-    for path, (digest, size) in expected.items():
+def _sha256_zip_member(z, info):
+    digest = hashlib.sha256()
+    with z.open(info) as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_native_assets_bundle(z, prefix, mapping):
+    """Verify bundled native-assets/{core,cursors,shell-assets} manifests and SHA-256 hashes."""
+    core_prefix = prefix + "native-assets/core/"
+    cursors_prefix = prefix + "native-assets/cursors/"
+    shell_prefix = prefix + "native-assets/shell-assets/"
+
+    try:
+        core_manifest = json.loads(z.read(core_prefix + "manifest.json"))
+    except KeyError as exc:
+        raise ValueError("Missing native-assets/core/manifest.json") from exc
+    core_outputs = core_manifest.get("outputs")
+    if not isinstance(core_outputs, dict) or not core_outputs:
+        raise ValueError("Empty native-assets/core outputs")
+
+    actual_core = {
+        name[len(core_prefix):]
+        for name in z.namelist()
+        if name.startswith(core_prefix) and not z.getinfo(name).is_dir()
+    }
+    if actual_core - (set(core_outputs) | {"manifest.json"}):
+        raise ValueError("Unused native resource in native-assets/core")
+
+    for rel, meta in core_outputs.items():
         try:
-            info = z.getinfo(prefix + path)
+            info = z.getinfo(core_prefix + rel)
         except KeyError as exc:
-            raise ValueError("Missing indexed resource: " + path) from exc
-        if info.is_dir() or (size is not None and info.file_size != size):
-            raise ValueError("Indexed resource size mismatch: " + path)
-        hash_value = hashlib.sha256()
-        with z.open(info) as stream:
-            while chunk := stream.read(1024 * 1024):
-                hash_value.update(chunk)
-        if hash_value.hexdigest() != digest:
-            raise ValueError("Indexed resource hash mismatch: " + path)
-    return len(expected)
+            raise ValueError("Missing native-assets/core file: " + rel) from exc
+        if info.is_dir() or _is_zip_symlink(info):
+            raise ValueError("Invalid native-assets/core member: " + rel)
+        expected_sha = meta.get("sha256") if isinstance(meta, dict) else None
+        if not expected_sha or _sha256_zip_member(z, info) != expected_sha:
+            raise ValueError("Native asset hash mismatch: " + rel)
+
+    for section, subdir in (("icons", "icons"), ("icons_light", "icons-light")):
+        for targets in mapping.get(section, {}).values():
+            for target in targets.split():
+                rel = f"{subdir}/{target}.svg"
+                if rel not in core_outputs:
+                    raise ValueError("Missing mapped icon output: " + rel)
+
+    for req_core in (
+        "fonts/segoeui.ttf",
+        "fonts/SegUIVar.ttf",
+        "fonts/consola.ttf",
+        "fonts/CascadiaMono.ttf",
+        "sounds/windows-modern/index.theme",
+        "sounds/windows-modern-light/index.theme",
+        "wallpapers/Windows-modern/metadata.json",
+        "wallpapers/Windows-modern-lock/metadata.json",
+    ):
+        if req_core not in core_outputs:
+            raise ValueError("Missing required core asset: " + req_core)
+
+    try:
+        cursor_manifest = json.loads(z.read(cursors_prefix + "manifest.json"))
+    except KeyError as exc:
+        raise ValueError("Missing native-assets/cursors/manifest.json") from exc
+    if cursor_manifest.get("format") != "windows-modern-cursor-assets-v1":
+        raise ValueError("Invalid cursor manifest format")
+    cursor_outputs = cursor_manifest.get("outputs")
+    if not isinstance(cursor_outputs, dict) or not cursor_outputs:
+        raise ValueError("Empty cursor outputs")
+    for rel, meta in cursor_outputs.items():
+        try:
+            info = z.getinfo(cursors_prefix + rel)
+        except KeyError as exc:
+            raise ValueError("Missing cursor output: " + rel) from exc
+        expected_sha = meta.get("sha256") if isinstance(meta, dict) else None
+        if expected_sha and not _is_zip_symlink(info):
+            if _sha256_zip_member(z, info) != expected_sha:
+                raise ValueError("Cursor hash mismatch: " + rel)
+    for req_cur in (
+        "Windows-Modern-26H2/index.theme",
+        "Windows-Modern-26H2/cursors/left_ptr",
+        "Windows-Modern-26H2/cursors/xterm",
+        "Windows-Modern-26H2/cursors/watch",
+        "Windows-Modern-26H2/cursors/context-menu",
+    ):
+        if cursors_prefix + req_cur not in z.namelist():
+            raise ValueError("Missing required XCursor entry: " + req_cur)
+
+    try:
+        shell_manifest = json.loads(z.read(shell_prefix + "manifest.json"))
+    except KeyError as exc:
+        raise ValueError("Missing native-assets/shell-assets/manifest.json") from exc
+    if shell_manifest.get("format") != "windows-modern-shell-assets-v1":
+        raise ValueError("Invalid shell-assets manifest format")
+    shell_outputs = shell_manifest.get("outputs")
+    if not isinstance(shell_outputs, dict) or "account/default.png" not in shell_outputs:
+        raise ValueError("Incomplete shell-assets outputs")
+    actual_shell = {
+        name[len(shell_prefix):]
+        for name in z.namelist()
+        if name.startswith(shell_prefix) and not z.getinfo(name).is_dir()
+    }
+    if actual_shell - (set(shell_outputs) | {"manifest.json"}):
+        raise ValueError("Unused file in native-assets/shell-assets")
+    for rel, meta in shell_outputs.items():
+        try:
+            info = z.getinfo(shell_prefix + rel)
+        except KeyError as exc:
+            raise ValueError("Missing shell-assets file: " + rel) from exc
+        if info.is_dir() or _is_zip_symlink(info):
+            raise ValueError("Invalid shell-assets member: " + rel)
+        expected_sha = meta.get("sha256") if isinstance(meta, dict) else None
+        if not expected_sha or _sha256_zip_member(z, info) != expected_sha:
+            raise ValueError("Shell asset hash mismatch: " + rel)
+
+    return len(core_outputs) + len(cursor_outputs) + len(shell_outputs)
 
 
 def verify(revision, filename):
@@ -119,13 +208,15 @@ def verify(revision, filename):
         prefix = next(iter(roots)) + "/"
         for name in members:
             if not name.startswith(prefix) or is_development_file(name[len(prefix):]):
-                raise ValueError("Development payload in owner ZIP: " + name)
+                raise ValueError("Development payload in release ZIP: " + name)
         verify_script_payload(z, prefix)
-        native = "native-resources/"
         required = (
             "INTEGRATION-BUILD", "install.sh", "install-nixos.sh",
             "uninstall.sh", "third_party/plasma-login-manager/CMakeLists.txt",
             "nix/test-runtime.nix", "scripts/prepare-native-assets.sh",
+            "scripts/cursor-assets.sh",
+            "icons/windows-modern/index.theme",
+            "icons/windows-modern-light/index.theme",
             "app-decorations/kvantum/live-reload-1.1.9.patch",
             "nix/konsole-chrome.nix", "app-decorations/konsole/CMakeLists.txt",
             "app-decorations/konsole/windowsmodernchrome.cpp",
@@ -142,8 +233,7 @@ def verify(revision, filename):
             "scripts/fix-dolphin-statusbar.sh",
             "plasma/kwinscripts/org.kde.windowsmodern.snaplayouts/contents/ui/CaptionSnapPicker.qml",
             "scripts/import-windows-assets.py", "scripts/native-assets-map.json",
-            "scripts/native_assets_index.py", "scripts/native_assets_input.py",
-            "scripts/stage-native-resources.sh",
+            "scripts/native_assets_input.py",
             "scripts/native_pe_resources.py",
             "scripts/native_pri_resources.py", "scripts/import-shell-assets.py",
             "scripts/import-cursor-assets.py",
@@ -157,7 +247,6 @@ def verify(revision, filename):
             "scripts/windows-shortcuts.py",
             "scripts/desktop-contextmenu.py",
             "scripts/app-appearance.py",
-            "scripts/store-artwork.py",
             "scripts/set-wallpaper.sh",
             "scripts/theme/window-frames.py", "scripts/theme/palette.json",
             "color-schemes/WindowsModern.colors.in",
@@ -188,52 +277,29 @@ def verify(revision, filename):
             "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/main.qml",
             "plasma/applets/org.kde.windowsmodern.digitalclock/contents/ui/main.qml",
             "scripts/install-icons.sh", "scripts/install-themes.sh",
-            "scripts/install-sounds.sh", "scripts/verify-nixos-runtime.py",
-            "icons/windows-modern-aliases.json", "scripts/verify-svg-aliases.py",
+            "scripts/install-sounds.sh", "scripts/install-fonts.sh",
+            "scripts/verify-nixos-runtime.py",
             "plasma/applets/org.kde.windowsmodern.systemtray/systemtray.cpp",
             "plasma/applets/org.kde.windowsmodern.systemtray/contents/ui/PanelStatusGlyph.qml",
             "plasma/applets/org.kde.windowsmodern.icontasks/CMakeLists.txt",
             "plasma/containmentactions/org.kde.windowsmodern.contextmenu/CMakeLists.txt",
             "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/CMakeLists.txt",
             "plasma/kwineffects/org.kde.windowsmodern.roundedcorners/cornerseffect.cpp",
-            "bundled-store-artwork/manifest.json",
-            "bundled-store-artwork/Microsoft_Store_logo_dark.svg",
-            "bundled-store-artwork/Microsoft_Store_logo_light.svg",
-            native + "RESOURCE-COMMIT", native + "resource-manifest.json",
-            native + "original/Windows/Web/Wallpaper/Windows/img0.jpg",
-            native + "original/Windows/Web/Wallpaper/Windows/img19.jpg",
-            native + "original/Windows/Web/Screen/img100.jpg",
-            native + "original/Windows/Fonts/SegoeIcons.ttf",
+            "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews/preview.png",
+            "plasma/look-and-feel/org.kde.windowsmodern.dark/contents/previews/fullscreenpreview.jpg",
         )
         for name in required:
             if prefix + name not in members or z.getinfo(prefix + name).file_size == 0:
-                raise ValueError("Missing/empty owner payload: " + name)
+                raise ValueError("Missing/empty bundle payload: " + name)
         if z.read(prefix + "INTEGRATION-BUILD").decode().strip() != revision:
             raise ValueError("ZIP revision differs from checkout")
-        stage = z.read(prefix + "scripts/stage-native-resources.sh").decode()
-        match = re.search(r"^pin=([0-9a-f]{40})$", stage, re.M)
-        if not match or z.read(prefix + native + "RESOURCE-COMMIT").decode().strip() != match[1]:
-            raise ValueError("Resource revision differs from reviewed pin")
-        raw_index = z.read(prefix + native + "resource-manifest.json")
-        verify_reference_index(raw_index)
         mapping = json.loads(z.read(prefix + "scripts/native-assets-map.json"))
-        checked_resources = verify_resource_index(z, prefix + native, json.loads(raw_index), mapping)
-        for directory in ("png/", "original/Windows/Media/"):
-            if not any(n.startswith(prefix + native + directory) for n in members):
-                raise ValueError("Missing resource directory: " + directory)
-        store = runpy.run_path(str(Path(__file__).with_name("store-artwork.py")))
-        artwork_prefix = prefix + "bundled-store-artwork/"
-        artwork = json.loads(z.read(artwork_prefix + "manifest.json"))
-        if set(artwork) != set(store["SOURCES"]):
-            raise ValueError("Missing reviewed Store variant")
-        for mode, info in artwork.items():
-            name = store["SOURCES"][mode][0]
-            store["verify_bytes"](mode, z.read(artwork_prefix + name), info)
+        checked_assets = verify_native_assets_bundle(z, prefix, mapping)
         corrupt = z.testzip()
         if corrupt is not None:
             raise ValueError("Corrupt ZIP member: " + corrupt)
-    print(f"Verified private owner ZIP: {filename.stat().st_size:,} bytes, {revision}, "
-          f"{checked_resources} indexed resources")
+    print(f"Verified unified release ZIP: {filename.stat().st_size:,} bytes, {revision}, "
+          f"{checked_assets} verified native assets")
 
 
 if __name__ == "__main__":

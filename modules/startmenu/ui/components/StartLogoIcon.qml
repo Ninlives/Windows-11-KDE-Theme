@@ -332,7 +332,7 @@ Item {
         }
     }
 
-    // Geometry matches start-logo.svg (64x64 viewBox: 4px inset, two 27px panes, 2px center gap, 4px outer radius).
+    // Geometry matches Taskbar.View.dll 64x64 4-pane grid (4px inset, two 27px panes, 2px center gap, 4px outer radius).
     readonly property real unit: Math.min(width, height) / 64.0
     readonly property real baseInset: Math.round(4.0 * unit * 2.0) / 2.0
     readonly property real baseGap: Math.max(1.0, Math.round(2.0 * unit * 2.0) / 2.0)

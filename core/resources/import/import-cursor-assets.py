@@ -84,6 +84,7 @@ OLE32_CURSOR_GROUPS = {
 CURSOR_ALIASES = {
     "default": (
         "arrow",
+        "context-menu",
         "left_ptr",
         "top_left_arrow",
         "wayland-cursor",
@@ -674,7 +675,7 @@ def collect(source: Path) -> tuple[dict[str, tuple[bytes, dict]], dict[str, str]
         "[Icon Theme]\n"
         "Name=Windows 11 (26H2)\n"
         "Comment=Windows 11 26H2 system cursors for KDE Plasma 6\n"
-        "Inherits=Bibata-Modern-Ice,breeze_cursors\n"
+        "Inherits=hicolor\n"
     ).encode("utf-8")
     index_rel = f"{THEME_NAME}/index.theme"
     outputs[index_rel] = (

@@ -125,48 +125,37 @@ done
 rm -rf "$appearance_stage"
 trap - EXIT
 
-# The global themes name this cursor theme.
-install_cursor_theme
-install_native_shell_assets
+# The global theme requires verified 26H2 cursors, shell artwork, and wallpapers.
+install_cursor_theme || exit 1
+install_native_shell_assets || exit 1
 
-step "Wallpapers"
+step "Wallpapers (Windows 11 26H2 Bloom & Lock)"
 ensure_dir "$WALLPAPER_DIR"
-if [ "$UID" -ne 0 ] && {
-    [ -n "${WM_NATIVE_RESOURCE_SOURCE:-}" ] ||
-    [ -f "${WM_26H2_SOURCE:-$SRC_DIR/26H2}/Windows/Fonts/SegoeIcons.ttf" ] ||
-    [ -f "$SRC_DIR/native-resources/resource-manifest.json" ] ||
-    [ -f "$NATIVE_ASSETS_DIR/manifest.json" ];
-}; then
-    bash "$SRC_DIR/scripts/prepare-native-assets.sh" || warn "Local 26H2 asset import skipped; using bundled public fallback."
-fi
-if [ "$UID" -ne 0 ] && [ -f "$NATIVE_ASSETS_DIR/manifest.json" ] && [ -d "$NATIVE_ASSETS_DIR/wallpapers/Windows-modern" ]; then
-    step "Installing original Windows wallpaper packages"
-    # Replace each owned package, not every similarly named wallpaper.
-    for package in "$NATIVE_ASSETS_DIR/wallpapers/"*; do
-        [[ -d "$package" && -f "$package/metadata.json" ]] || continue
-        name="$(basename "$package")"
-        case "$name" in Windows-modern*) ;; *) continue ;; esac
-        python3 "$SRC_DIR/scripts/check-native-wallpaper.py" "$NATIVE_ASSETS_DIR" "$package" "$name" || exit 1
-        stage="$(mktemp -d "$WALLPAPER_DIR/.windows-modern-wallpaper.XXXXXX")"
-        if ! cp -a "$package" "$stage/new" ||
-            ! python3 "$SRC_DIR/scripts/check-native-wallpaper.py" "$NATIVE_ASSETS_DIR" "$stage/new" "$name"; then
-            rm -rf "$stage"; exit 1
-        fi
-        if [ -e "$WALLPAPER_DIR/$name" ] || [ -L "$WALLPAPER_DIR/$name" ]; then
-            mv "$WALLPAPER_DIR/$name" "$stage/previous" || { rm -rf "$stage"; exit 1; }
-        fi
-        if ! mv "$stage/new" "$WALLPAPER_DIR/$name"; then
-            [ ! -e "$stage/previous" ] || mv "$stage/previous" "$WALLPAPER_DIR/$name"
-            rm -rf "$stage"
-            exit 1
-        fi
+[ -f "$NATIVE_ASSETS_DIR/manifest.json" ] && [ -d "$NATIVE_ASSETS_DIR/wallpapers/Windows-modern" ] || {
+    err "Missing verified Windows 11 26H2 wallpaper packages in $NATIVE_ASSETS_DIR."
+    exit 1
+}
+for package in "$NATIVE_ASSETS_DIR/wallpapers/"*; do
+    [[ -d "$package" && -f "$package/metadata.json" ]] || continue
+    name="$(basename "$package")"
+    case "$name" in Windows-modern*) ;; *) continue ;; esac
+    python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$NATIVE_ASSETS_DIR" "$package" "$name" || exit 1
+    stage="$(mktemp -d "$WALLPAPER_DIR/.windows-modern-wallpaper.XXXXXX")"
+    if ! cp -a "$package" "$stage/new" ||
+        ! python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$NATIVE_ASSETS_DIR" "$stage/new" "$name"; then
+        rm -rf "$stage"; exit 1
+    fi
+    if [ -e "$WALLPAPER_DIR/$name" ] || [ -L "$WALLPAPER_DIR/$name" ]; then
+        mv "$WALLPAPER_DIR/$name" "$stage/previous" || { rm -rf "$stage"; exit 1; }
+    fi
+    if ! mv "$stage/new" "$WALLPAPER_DIR/$name"; then
+        [ ! -e "$stage/previous" ] || mv "$stage/previous" "$WALLPAPER_DIR/$name"
         rm -rf "$stage"
-    done
-elif [ -d "$SRC_DIR/wallpaper/Windows-modern" ]; then
-    step "Installing bundled Windows-modern wallpaper package"
-    rm -rf "$WALLPAPER_DIR/Windows-modern"
-    cp -a "$SRC_DIR/wallpaper/Windows-modern" "$WALLPAPER_DIR/"
-fi
+        exit 1
+    fi
+    rm -rf "$stage"
+done
+purge_plasma_svg_and_icon_caches
 
 if [ "$UID" -ne 0 ]; then
     if [ -f "$TRANSPARENCY_OFF_FILE" ]; then
@@ -193,14 +182,10 @@ if ! is_batch && [ "$UID" -ne 0 ]; then
     if command -v plasma-apply-desktoptheme &>/dev/null; then plasma-apply-desktoptheme "Windows-modern-$mode" 2>/dev/null || true; fi
     if cursor_assets_valid "$ICONS_DIR/$NATIVE_CURSOR_THEME" && command -v kwriteconfig6 &>/dev/null; then
         current_cursor="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null || true)"
-        if [ -z "$current_cursor" ] || [ "$current_cursor" = "$CURSOR_THEME" ] || [ "$current_cursor" = "$NATIVE_CURSOR_THEME" ]; then
+        if [ -z "$current_cursor" ] || [ "$current_cursor" = "Bibata-Modern-Ice" ] || [ "$current_cursor" = "$NATIVE_CURSOR_THEME" ]; then
             kwriteconfig6 --notify --file kcminputrc --group Mouse --key cursorTheme "$NATIVE_CURSOR_THEME"
         fi
     fi
-    if [ -f "$NATIVE_ASSETS_DIR/manifest.json" ]; then
-        bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
-    else
-        bash "$SRC_DIR/scripts/set-wallpaper.sh" --allow-fallback || warn "Wallpaper not applied; set it manually in Desktop Settings."
-    fi
+    bash "$SRC_DIR/scripts/set-wallpaper.sh" || exit 1
     bash "$SRC_DIR/scripts/theme/switch-mode.sh" --sync-accent || warn "Kvantum accent synchronization incomplete."
 fi

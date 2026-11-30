@@ -757,9 +757,6 @@ PYTHON="$PROFILE/bin/python3"
 if [ -f "$ROOT/core/source-map.json" ]; then
     "$PYTHON" -I "$ROOT/scripts/materialize-modules.py" --check
 fi
-if [ -f "$ROOT/icons/windows-modern-aliases.json" ]; then
-    "$PYTHON" -I "$ROOT/scripts/verify-svg-aliases.py" --check
-fi
 export PATH="$PROFILE/bin:$PATH"
 GI_TYPELIB_PATH="$(cat "$PROFILE/wm-gi-typelib-path")${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
 export GI_TYPELIB_PATH
@@ -830,30 +827,14 @@ for plugin in plugins:
             if path not in maps:
                 raise SystemExit("Runtime ABI differs from live Plasma: " + path)
 PY
-# Original owner inputs are staged outside the live desktop. Their exact
-# paths and hash verification are shared with the normal importer.
+# Original Windows 11 26H2 assets (icons, icons-light, fonts, wallpapers,
+# sounds, cursors, and shell artwork) are prepared and cryptographically
+# verified outside the live desktop. Fails closed if any asset is missing.
 wm_progress 48 "$(wm_msg p_assets)"
-if [ -n "${WM_NATIVE_RESOURCE_SOURCE:-}" ]; then
-    input="$WM_NATIVE_RESOURCE_SOURCE"
-elif [ -n "${WM_26H2_SOURCE:-}" ]; then
-    input="$WM_26H2_SOURCE"
-elif [ -f "$ROOT/26H2/Windows/Fonts/SegoeIcons.ttf" ]; then
-    input="$ROOT/26H2"
-elif [ -f "$ROOT/native-resources/resource-manifest.json" ]; then
-    input="$ROOT/native-resources"
-    bash "$ROOT/scripts/stage-native-resources.sh" --verify "$input"
-else
-    # Share the same verified pinned cache with the packager. An earlier
-    # resource directory in STATE must not override a newer resource pin.
-    input="$(bash "$ROOT/scripts/stage-native-resources.sh" --resolve)"
-fi
-# Reuse the imported assets only if the pinned input manifest, mapping and
-# every generated file still match. No repeated import on an ordinary upgrade.
-if "$PYTHON" "$ROOT/scripts/check-nixos-assets.py" "$STATE/native" "$input" "$ROOT/scripts/native-assets-map.json"; then
-    echo "原版图标、壁纸、音效未变化，跳过导入。"
-else
-    WM_NATIVE_RESOURCE_SOURCE="$input" WM_NATIVE_ASSETS_DIR="$STATE/native" bash "$ROOT/scripts/prepare-native-assets.sh"
-fi
+WM_NATIVE_ASSETS_DIR="$STATE/native" \
+WM_CURSOR_ASSETS_DIR="$STATE/cursors" \
+WM_SHELL_ASSETS_DIR="$STATE/shell-assets" \
+    bash "$ROOT/scripts/prepare-native-assets.sh"
 # The titlebar uses these imported SVGs directly, not the stock theme.
 if [ "$with_konsole" -eq 1 ]; then
     for glyph in window-minimize-symbolic window-maximize-symbolic window-restore-symbolic \
@@ -873,38 +854,13 @@ if [ "$with_dolphin" -eq 1 ]; then
         }
     done
 fi
-# Verify both original wallpaper packages, even on the cached-assets path.
+# Verify both original wallpaper packages, cursor theme, and shell assets.
 for name in Windows-modern Windows-modern-lock; do
-    "$PYTHON" "$ROOT/scripts/check-native-wallpaper.py" "$STATE/native" "$STATE/native/wallpapers/$name" "$name"
+    "$PYTHON" -I "$ROOT/scripts/check-native-wallpaper.py" "$STATE/native" "$STATE/native/wallpapers/$name" "$name"
 done
-"$PYTHON" "$ROOT/scripts/store-artwork.py" prepare "$STATE/store-artwork" --bundled "$ROOT/bundled-store-artwork"
-# Stage optional private 26H2 cursors and shell artwork when an authorized
-# local extraction or prior user import is present; otherwise retain fallback.
-cursor_input="${WM_CURSOR_SOURCE:-}"
-if [ -z "$cursor_input" ] && [ -f "${WM_26H2_SOURCE:-$ROOT/26H2}/Windows/Cursors/aero_arrow.cur" ]; then
-    cursor_input="${WM_26H2_SOURCE:-$ROOT/26H2}"
-fi
-if [ -z "${WM_CURSOR_SOURCE:-}" ] && "$PYTHON" -I "$ROOT/scripts/import-cursor-assets.py" --verify "$STATE/cursors" >/dev/null 2>&1; then
-    echo "原版 26H2 光标未变化，跳过导入。"
-elif [ -n "$cursor_input" ]; then
-    "$PYTHON" -I "$ROOT/scripts/import-cursor-assets.py" "$cursor_input" \
-        --build "${WM_26H2_BUILD:-26300.9974}" --output "$STATE/cursors"
-elif "$PYTHON" -I "$ROOT/scripts/import-cursor-assets.py" --verify "$DATA/windows-modern/cursor-assets" >/dev/null 2>&1; then
-    rm -rf -- "$STATE/cursors"
-    cp -a "$DATA/windows-modern/cursor-assets" "$STATE/cursors"
-    "$PYTHON" -I "$ROOT/scripts/import-cursor-assets.py" --verify "$STATE/cursors" >/dev/null
-fi
-shell_input="${WM_26H2_SOURCE:-$ROOT/26H2}"
-if [ -z "${WM_26H2_SOURCE:-}" ] && "$PYTHON" -I "$ROOT/scripts/import-shell-assets.py" --verify "$STATE/shell-assets" >/dev/null 2>&1; then
-    echo "原版 26H2 Shell 素材未变化，跳过导入。"
-elif [ -f "$shell_input/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
-    "$PYTHON" -I "$ROOT/scripts/import-shell-assets.py" "$shell_input" \
-        --build "${WM_26H2_BUILD:-26300.9974}" --output "$STATE/shell-assets"
-elif "$PYTHON" -I "$ROOT/scripts/import-shell-assets.py" --verify "$DATA/windows-modern/shell-assets" >/dev/null 2>&1; then
-    rm -rf -- "$STATE/shell-assets"
-    cp -a "$DATA/windows-modern/shell-assets" "$STATE/shell-assets"
-    "$PYTHON" -I "$ROOT/scripts/import-shell-assets.py" --verify "$STATE/shell-assets" >/dev/null
-fi
+"$PYTHON" -I "$ROOT/scripts/check-native-icon-import.py" --check-light "$STATE/native" "$ROOT/scripts/native-assets-map.json"
+"$PYTHON" -I "$ROOT/scripts/import-cursor-assets.py" --verify "$STATE/cursors" >/dev/null
+"$PYTHON" -I "$ROOT/scripts/import-shell-assets.py" --verify "$STATE/shell-assets" >/dev/null
 # A successful build/import is not a configuration change. Back up the
 # running desktop after stopping the shell so its final settings are flushed.
 remember_env
@@ -983,6 +939,9 @@ if [ "$upgrading" -eq 1 ]; then
     "$PYTHON" "$ROOT/scripts/windows-shortcuts.py" tray-apply || true
 fi
 set_profile_env "$plugin"
+rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/icon-cache.kcache" \
+      "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma_theme_Windows-modern*.kcache \
+      "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements-Windows-modern* 2>/dev/null || true
 start_shell
 wm_progress 82 "$(wm_msg p_apply)"
 

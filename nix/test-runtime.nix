@@ -183,7 +183,7 @@ assert lib.assertMsg (k.plasma-workspace.version == plasmaVersion)
 pkgs.symlinkJoin {
   name = "windows-modern-nixos-test-runtime-" + plasmaVersion + "-" + buildToken;
   paths = [
-    tasks tray contextmenu roundedcorners kvantum pkgs.bibata-cursors
+    tasks tray contextmenu roundedcorners kvantum
     python pkgs.git pkgs.curl pkgs.gnutar pkgs.zip pkgs.unzip pkgs.dbus
     pkgs.xdg-utils pkgs.haruna k.kate
   ] ++ lib.optional (konsoleVersion != "") konsoleLauncher

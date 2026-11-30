@@ -246,13 +246,6 @@ ecm_target_qml_sources(org.kde.windowsmodern.systemtray
         ${CMAKE_CURRENT_SOURCE_DIR}/contents/ui/components/volume/VolumeMixerSection.qml
 )
 
-# Include non-QML artwork as resources, retaining its directory in the QRC.
-ecm_target_qml_sources(org.kde.windowsmodern.systemtray
-    PATH icons
-    SOURCES
-        ${CMAKE_CURRENT_SOURCE_DIR}/contents/ui/icons/battery-saver-symbolic.svg
-)
-
 # Reject an incomplete manifest at configure time (also in the NixOS
 # source build, where optional CI tests are disabled). Qt reports the
 # actual files registered with the module, and ECM sets their aliases.
@@ -288,7 +281,7 @@ if(WINDOWSMODERN_TEST_TRAY)
     add_executable(test_traystatus "${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/systemtray/test_traystatus.cpp")
     target_link_libraries(test_traystatus PRIVATE Plasma::Plasma Qt6::Gui)
     add_test(NAME tray-status COMMAND test_traystatus
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../../icons/windows-modern/status")
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../../native-assets/core/icons/status")
 
     add_executable(test_tray_resources "${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/systemtray/test_tray_resources.cpp")
     target_link_libraries(test_tray_resources PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)

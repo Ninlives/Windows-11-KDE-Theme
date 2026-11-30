@@ -1863,19 +1863,21 @@ class WindowMaterialTests(unittest.TestCase):
                              ET.tostring(elements(source)['menu-normal']))
 
     def test_real_kvantum_menu_slices(self):
-        for mode, color, border in (('light', '#F9F9F9', '#DADADA'),
-                                    ('dark', '#2C2C2C', '#454545')):
+        for mode, color, border, border_alpha in (('light', '#F9F9F9', '#000000', '.094'),
+                                                  ('dark', '#2C2C2C', '#FFFFFF', '.09')):
             with self.subTest(mode=mode):
                 svg = elements(render_kvantum_svg(ROOT, mode))
                 self.assertEqual(svg['menu-normal'].get('fill'), color)
-                self.assertEqual(svg['menu-normal'].get('opacity'), '.78')
+                self.assertEqual(svg['menu-normal'].get('opacity'), '.6')
                 for part in ('top', 'bottom', 'left', 'right', 'topleft', 'topright',
                              'bottomleft', 'bottomright'):
                     item = svg['menu-normal-' + part]
                     self.assertEqual(len(item), 2)
-                    self.assertEqual([x.get('fill') for x in item], [border, color])
-                    self.assertEqual([x.get('opacity') for x in item], ['.9', '.78'])
+                    self.assertEqual([x.get('fill') for x in item], [color, border])
+                    self.assertEqual([x.get('opacity') for x in item], ['.6', border_alpha])
                 config = render_kvantum_config(ROOT, mode)
+                self.assertIn('menu_blur_radius=8', config)
+                self.assertIn('tooltip_blur_radius=6', config)
                 menu = config.split('[Menu]\n', 1)[1].split('[MenuItem]', 1)[0]
                 for side in ('top', 'bottom', 'left', 'right'):
                     self.assertIn('frame.' + side + '=8', menu)

@@ -24,9 +24,12 @@ let
         || n == "__pycache__"
         || n == "wm-build"
         || n == "build"
+        || n == "dist"
         || lib.hasPrefix "build-" n
         || rel == "26H2"
-        || lib.hasPrefix "26H2/" rel);
+        || lib.hasPrefix "26H2/" rel
+        || rel == "native-assets"
+        || lib.hasPrefix "native-assets/" rel);
   };
 
   # Materialize untracked native packages from canonical core/modules/platform/packaging
@@ -201,17 +204,10 @@ let
       fi
 
       cp -r icons/windows-modern "$out/share/icons/windows-modern"
-      chmod -R u+w "$out/share/icons/windows-modern"
-      python3 scripts/store-artwork.py apply bundled-store-artwork \
-        "$out/share/icons/windows-modern" "$out/share/icons/windows-modern-light"
-
-      if [ -d wallpapers/Windows-modern ]; then
-        cp -r wallpapers/Windows-modern "$out/share/wallpapers/Windows-modern"
-      fi
+      cp -r icons/windows-modern-light "$out/share/icons/windows-modern-light"
 
       cp -r scripts "$out/share/windows-modern/scripts"
       cp -r color-schemes "$out/share/windows-modern/color-schemes"
-      cp -r bundled-store-artwork "$out/share/windows-modern/bundled-store-artwork"
       runHook postInstall
     '';
   };
@@ -231,7 +227,7 @@ let
 
   buildPrivateAssets = { source, installFonts ? true, installCursors ? true, installSounds ? true }:
     assert lib.assertMsg (source != null)
-      "windowsModern.privateAssets.source must point to a local Windows 11 26H2 directory when privateAssets.enable = true.";
+      "windowsModern.privateAssets.source must point to ./native-assets or a local Windows 11 26H2 directory when privateAssets.enable = true.";
     pkgs.stdenvNoCC.mkDerivation {
       pname = "windows-modern-26h2-private-assets";
       version = "26300.9974";
@@ -242,30 +238,53 @@ let
         runHook preInstall
         mkdir -p "$out/share/windows-modern" \
                  "$out/share/icons" \
+                 "$out/share/wallpapers" \
                  "$out/share/fonts/truetype/windows-modern-26h2" \
                  "$out/share/sounds"
 
-        python3 scripts/import-windows-assets.py "${source}" \
-          --output "$out/share/windows-modern/native-assets"
-
-        if [ -f "${source}/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
-          python3 scripts/import-shell-assets.py "${source}" \
+        if [ -f "${source}/core/manifest.json" ]; then
+          cp -r "${source}/core" "$out/share/windows-modern/native-assets"
+          chmod -R u+w "$out/share/windows-modern/native-assets"
+          cp -r "${source}/shell-assets" "$out/share/windows-modern/shell-assets"
+          chmod -R u+w "$out/share/windows-modern/shell-assets"
+          python3 -I scripts/check-native-icon-import.py --check-light \
+            "$out/share/windows-modern/native-assets" scripts/native-assets-map.json
+          python3 -I scripts/check-native-wallpaper.py \
+            "$out/share/windows-modern/native-assets" "$out/share/windows-modern/native-assets/wallpapers/Windows-modern" Windows-modern
+          python3 -I scripts/check-native-wallpaper.py \
+            "$out/share/windows-modern/native-assets" "$out/share/windows-modern/native-assets/wallpapers/Windows-modern-lock" Windows-modern-lock
+          python3 -I scripts/import-shell-assets.py --verify "$out/share/windows-modern/shell-assets"
+          ${lib.optionalString installCursors ''
+            python3 -I scripts/import-cursor-assets.py --verify "${source}/cursors"
+            cp -r "${source}/cursors/Windows-Modern-26H2" "$out/share/icons/Windows-Modern-26H2"
+          ''}
+        else
+          python3 -I scripts/import-windows-assets.py "${source}" \
+            --output "$out/share/windows-modern/native-assets"
+          python3 -I scripts/check-native-icon-import.py --check-light \
+            "$out/share/windows-modern/native-assets" scripts/native-assets-map.json
+          python3 -I scripts/import-shell-assets.py "${source}" \
             --output "$out/share/windows-modern/shell-assets"
+          ${lib.optionalString installCursors ''
+            python3 -I scripts/import-cursor-assets.py "${source}" \
+              --output "$TMPDIR/wm-cursors"
+            cp -r "$TMPDIR/wm-cursors/Windows-Modern-26H2" "$out/share/icons/Windows-Modern-26H2"
+          ''}
         fi
 
-        ${lib.optionalString installCursors ''
-          if [ -f "${source}/Windows/Cursors/aero_arrow.cur" ]; then
-            python3 scripts/import-cursor-assets.py "${source}" \
-              --output "$out/share/icons"
-          fi
-        ''}
+        cp -r icons/windows-modern "$out/share/icons/windows-modern"
+        chmod -R u+w "$out/share/icons/windows-modern"
+        cp -r "$out/share/windows-modern/native-assets/icons/." "$out/share/icons/windows-modern/"
+
+        cp -r icons/windows-modern-light "$out/share/icons/windows-modern-light"
+        chmod -R u+w "$out/share/icons/windows-modern-light"
+        cp -r "$out/share/windows-modern/native-assets/icons-light/." "$out/share/icons/windows-modern-light/"
+
+        cp -r "$out/share/windows-modern/native-assets/wallpapers/Windows-modern" "$out/share/wallpapers/Windows-modern"
+        cp -r "$out/share/windows-modern/native-assets/wallpapers/Windows-modern-lock" "$out/share/wallpapers/Windows-modern-lock"
 
         ${lib.optionalString installFonts ''
-          for f in "${source}"/Windows/Fonts/segoeui*.ttf \
-                   "${source}"/Windows/Fonts/Seguivf.ttf \
-                   "${source}"/Windows/Fonts/Cascadia*.ttf \
-                   "${source}"/Windows/Fonts/consola*.ttf \
-                   "${source}"/Program\ Files/WindowsApps/Microsoft.WindowsTerminal_*/Cascadia*.ttf; do
+          for f in "$out/share/windows-modern/native-assets/fonts/"*.ttf; do
             [ -f "$f" ] && cp -f "$f" "$out/share/fonts/truetype/windows-modern-26h2/"
           done
         ''}
@@ -297,7 +316,6 @@ let
       roundedcorners
       kvantum
       translations
-      pkgs.bibata-cursors
     ];
   };
 in
