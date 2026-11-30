@@ -833,8 +833,12 @@ PY
 # Original owner inputs are staged outside the live desktop. Their exact
 # paths and hash verification are shared with the normal importer.
 wm_progress 48 "$(wm_msg p_assets)"
-if [ -f "${WM_26H2_SOURCE:-$ROOT/26H2}/Windows/Fonts/SegoeIcons.ttf" ]; then
-    input="${WM_26H2_SOURCE:-$ROOT/26H2}"
+if [ -n "${WM_NATIVE_RESOURCE_SOURCE:-}" ]; then
+    input="$WM_NATIVE_RESOURCE_SOURCE"
+elif [ -n "${WM_26H2_SOURCE:-}" ]; then
+    input="$WM_26H2_SOURCE"
+elif [ -f "$ROOT/26H2/Windows/Fonts/SegoeIcons.ttf" ]; then
+    input="$ROOT/26H2"
 elif [ -f "$ROOT/native-resources/resource-manifest.json" ]; then
     input="$ROOT/native-resources"
     bash "$ROOT/scripts/stage-native-resources.sh" --verify "$input"

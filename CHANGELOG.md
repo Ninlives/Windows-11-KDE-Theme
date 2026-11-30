@@ -6,6 +6,8 @@ the `Version` field shared by every component's metadata.
 
 ## [Unreleased]
 
+- Cover 16 existing same-name icon paths with their already mapped Windows resource IDs; prefer the selected native source to an older generated cache and honor explicit source paths consistently in the conventional and NixOS installers. This does not establish complete native icon coverage.
+
 - Prepare the independent stable repository: remove inherited KDE Store IDs and account paths, package one unified global theme, use the Windows 11 project name in release artifacts and installer messages, and correct local resource import instructions.
 - Replace three historical category icons with no confirmed license with existing theme aliases, document the Commons Store logo provenance and trademark limitations, and record the maintainer's 94-item desktop acceptance separately from unverified distro and packaging checks.
 
