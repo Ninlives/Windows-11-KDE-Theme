@@ -672,8 +672,8 @@ def collect(source: Path) -> tuple[dict[str, tuple[bytes, dict]], dict[str, str]
 
     index_theme = (
         "[Icon Theme]\n"
-        "Name=Windows Modern 26H2\n"
-        "Comment=Imported Windows 11 26H2 system cursors\n"
+        "Name=Windows 11 (26H2)\n"
+        "Comment=Windows 11 26H2 system cursors for KDE Plasma 6\n"
         "Inherits=Bibata-Modern-Ice,breeze_cursors\n"
     ).encode("utf-8")
     index_rel = f"{THEME_NAME}/index.theme"

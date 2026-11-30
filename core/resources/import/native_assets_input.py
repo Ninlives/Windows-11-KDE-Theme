@@ -31,8 +31,9 @@ def read_resource(stream, size, name):
     return content
 
 
-def read_assets(source, wanted):
+def read_assets(source, wanted, optional=frozenset()):
     data = {}
+    selected = set(wanted) | set(optional)
 
     def add(name, size, stream):
         if name in data:
@@ -41,7 +42,7 @@ def read_assets(source, wanted):
 
     if source.is_dir():
         root = (source / 'Windows' if (source / 'Windows').is_dir() else source).resolve()
-        for name in sorted(wanted):
+        for name in sorted(selected):
             path = root / name
             if not path.resolve().is_relative_to(root):
                 raise ValueError('Resource outside input directory: ' + name)
@@ -51,7 +52,7 @@ def read_assets(source, wanted):
     elif zipfile.is_zipfile(source):
         with zipfile.ZipFile(source) as archive:
             for member in archive.infolist():
-                name = resource_name(member.filename, wanted)
+                name = resource_name(member.filename, selected)
                 if name is None:
                     continue
                 mode = member.external_attr >> 16
@@ -62,14 +63,14 @@ def read_assets(source, wanted):
     else:
         with tarfile.open(source, 'r|*') as archive:
             for member in archive:
-                name = resource_name(member.name, wanted)
+                name = resource_name(member.name, selected)
                 if name is None:
                     continue
                 if not member.isfile():
                     raise ValueError('Non-regular resource: ' + name)
                 with archive.extractfile(member) as stream:
                     add(name, member.size, stream)
-    missing = wanted - data.keys()
+    missing = set(wanted) - data.keys()
     if missing:
         raise ValueError('Missing resources: ' + ', '.join(sorted(missing)))
     return data

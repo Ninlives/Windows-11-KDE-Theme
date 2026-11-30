@@ -4,10 +4,14 @@
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QList>
+#include <QMetaObject>
 #include <QObject>
 #include <QPointer>
+#include <QRegion>
+#include <QSet>
 #include <QVariantList>
 #include <KConfigWatcher>
+#include <KWindowEffects>
 
 class QQuickItem;
 class QQuickWindow;
@@ -19,8 +23,10 @@ class Q_DECL_HIDDEN PopupEffects final : public QObject
     Q_OBJECT
 
 public:
+    ~PopupEffects() override;
     void startMonitoring();
-    void setNotificationPopupSlide(QQuickItem *content);
+    void setPanelPopupSlide(QQuickItem *content, int plasmaLocation, int offset);
+    void setNotificationPopupSlide(QQuickItem *content, int offset = 0, bool leftEdge = false);
     bool setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
                            qreal radius, bool enabled);
     bool setPopupCardsBlur(QQuickItem *content, const QVariantList &cards,
@@ -34,19 +40,34 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    struct TrackedBlur {
+    struct TrackedWindow {
         QPointer<QQuickItem> content;
         QList<QPointer<QQuickItem>> cards;
+        QList<QMetaObject::Connection> cardConnections;
+        QMetaObject::Connection frameSyncConnection;
+        QRegion lastAppliedMask;
         qreal radius = 0;
-        bool enabled = false;
+        bool blurEnabled = false;
+        bool hasAppliedBlurState = false;
+        bool lastAppliedBlurEnabled = false;
+        bool hasSlide = false;
+        KWindowEffects::SlideFromLocation slideLocation = KWindowEffects::BottomEdge;
+        int slideOffset = 0;
         bool reassertQueued = false;
+        bool forceNextFrameBlur = false;
     };
 
+    TrackedWindow &ensureTrackedWindow(QQuickWindow *window);
+    void clearCardConnections(TrackedWindow &entry);
+    void rebuildCardConnections(QQuickWindow *window, TrackedWindow &entry);
+    void releaseIfUntracked(QQuickWindow *window);
     void refreshTransparencyWatch();
-    bool applyTrackedBlur(QQuickWindow *window);
+    void applyTrackedSlide(QQuickWindow *window);
+    bool applyTrackedBlur(QQuickWindow *window, bool force = true);
     void scheduleReassert(QQuickWindow *window);
 
     KConfigWatcher::Ptr m_blurConfigWatcher;
     QFileSystemWatcher m_transparencyWatcher;
-    QHash<QQuickWindow *, TrackedBlur> m_trackedWindows;
+    QHash<QQuickWindow *, TrackedWindow> m_trackedWindows;
+    QSet<QQuickWindow *> m_forwardingSlideEvent;
 };

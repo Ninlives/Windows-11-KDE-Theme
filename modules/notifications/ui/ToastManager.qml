@@ -48,6 +48,49 @@ Item {
             || rawIcon === "show_table_column";
     }
 
+    function normalizeIconIdentifier(raw) {
+        let s = String(raw || "").trim().toLowerCase();
+        if (s.length === 0) return "";
+        const slash = s.lastIndexOf("/");
+        if (slash >= 0) s = s.slice(slash + 1);
+        for (const ext of [".desktop", ".svgz", ".svg", ".png", ".xpm"]) {
+            if (s.endsWith(ext)) {
+                s = s.slice(0, -ext.length);
+                break;
+            }
+        }
+        if (s.endsWith("-symbolic")) s = s.slice(0, -9);
+        return s;
+    }
+
+    function iconIdentifierAliases(raw) {
+        const norm = normalizeIconIdentifier(raw);
+        if (norm.length === 0) return [];
+        const out = [norm];
+        if (norm.endsWith("rc") && norm.length > 2) out.push(norm.slice(0, -2));
+        const dot = norm.lastIndexOf(".");
+        if (dot >= 0 && dot + 1 < norm.length) {
+            const tail = norm.slice(dot + 1);
+            if (out.indexOf(tail) === -1) out.push(tail);
+        }
+        return out;
+    }
+
+    function distinctNotificationIcon(iconName, appIconName, desktopEntry, notifyRcName, appName) {
+        const ic = String(iconName || "").trim();
+        if (ic.length === 0 || isSystemDaemon(appName, ic)) return "";
+        const icAliases = iconIdentifierAliases(ic);
+        if (icAliases.length === 0) return "";
+        if (icAliases[0] === "process-working" || icAliases[0] === "process-working-kde") return "";
+        const senderCandidates = [appIconName, desktopEntry, notifyRcName, appName];
+        for (const cand of senderCandidates) {
+            for (const senderAlias of iconIdentifierAliases(cand)) {
+                if (icAliases.indexOf(senderAlias) !== -1) return "";
+            }
+        }
+        return ic;
+    }
+
     function displaySenderName(appName, iconName) {
         if (isSystemDaemon(appName, iconName))
             return i18n("System");
@@ -140,8 +183,30 @@ Item {
     property bool toastAcrylic: false
     property bool wantsKeyboardFocus: false
 
+    function applyToastSlide() {
+        if (!toastHost.splitBlurProvider
+            || typeof toastHost.splitBlurProvider.setNotificationPopupSlide !== "function") {
+            return;
+        }
+        const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+            : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+            : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+            : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+        const mirrored = Qt.application.layoutDirection === Qt.RightToLeft;
+        const screen = PopupGeometry.resolveScreenGeometry(
+            toastHost.anchorItem ? toastHost.anchorItem.Window.window : null,
+            toastHost.clockApplet ? toastHost.clockApplet.panelContainment : null,
+            Plasmoid.screenGeometry);
+        const offset = PopupGeometry.notificationSlideOffset(
+            edge, screen, toastHost.panelGeometry, mirrored);
+        toastHost.splitBlurProvider.setNotificationPopupSlide(toastRoot, offset, mirrored);
+    }
+
     function applyToastEffects() {
-        if (!toastDialog.visible || !toastHost.splitBlurProvider) {
+        if (!toastHost.shouldShowDialog || !toastHost.splitBlurProvider) {
+            if (toastHost.splitBlurProvider && typeof toastHost.splitBlurProvider.setPopupCardsBlur === "function") {
+                toastHost.splitBlurProvider.setPopupCardsBlur(toastRoot, [], 8, false);
+            }
             toastHost.toastAcrylic = false;
             return;
         }
@@ -165,25 +230,20 @@ Item {
         } else {
             toastHost.toastAcrylic = false;
         }
-        if (typeof toastHost.splitBlurProvider.setNotificationPopupSlide === "function")
-            toastHost.splitBlurProvider.setNotificationPopupSlide(toastRoot);
-    }
-
-    Timer {
-        id: toastEffectTimer
-        interval: 16
-        onTriggered: toastHost.applyToastEffects()
+        toastHost.applyToastSlide();
     }
 
     onShouldShowDialogChanged: {
         if (shouldShowDialog) {
             toastAnchor.sync();
+            toastHost.applyToastSlide();
+            toastHost.applyToastEffects();
             toastDialog.visible = true;
             toastHost.applyToastEffects();
-            toastEffectTimer.restart();
         } else {
+            toastHost.applyToastSlide();
             toastDialog.visible = false;
-            toastHost.toastAcrylic = false;
+            toastHost.applyToastEffects();
             toastActionMenu.close();
         }
     }
@@ -222,7 +282,7 @@ Item {
             Layout.minimumHeight: implicitHeight
             Layout.preferredHeight: implicitHeight
             Layout.maximumHeight: implicitHeight
-            onHeightChanged: toastEffectTimer.restart()
+            onHeightChanged: if (toastDialog.visible) toastHost.applyToastEffects()
 
             property int menuTargetIndex: -1
             property var menuTargetCard: null
@@ -267,7 +327,8 @@ Item {
                 Repeater {
                     id: toastRepeater
                     model: popupModel
-                    onCountChanged: toastEffectTimer.restart()
+                    onItemAdded: Qt.callLater(toastHost.applyToastEffects)
+                    onItemRemoved: Qt.callLater(toastHost.applyToastEffects)
 
                     delegate: Item {
                         id: toastCard
@@ -279,6 +340,8 @@ Item {
                         readonly property var notificationId: model.id
                         readonly property string senderDisplayName: toastHost.displaySenderName(
                             model.applicationName, model.applicationIconName)
+                        readonly property string distinctIconName: toastHost.distinctNotificationIcon(
+                            model.iconName, model.applicationIconName, model.desktopEntry, model.notifyRcName, model.applicationName)
                         readonly property bool menuOpenForThis: toastActionMenu.menuOpen
                             && toastRoot.menuTargetIndex === index
                         property bool bodyExpanded: false
@@ -286,19 +349,61 @@ Item {
                         property bool swipingOut: false
                         property var playedNotificationId: null
 
-                        readonly property bool hasLeadingVisual: {
-                            if (model.image) return toastLeadingIcon.valid;
-                            const ic = String(model.iconName || "").trim();
-                            const appIc = String(model.applicationIconName || "").trim();
-                            return ic.length > 0 && ic !== appIc
-                                && !toastHost.isSystemDaemon(model.applicationName, ic)
-                                && toastLeadingIcon.valid;
-                        }
+                        readonly property bool hasValidImage: toastImageProbe.valid
+                            && toastImageProbe.paintedWidth > 0
+                            && toastImageProbe.paintedHeight > 0
+                        readonly property bool hasValidDistinctIcon: !hasValidImage
+                            && distinctIconName.length > 0
+                            && toastIconProbe.valid
+                            && toastIconProbe.paintedWidth > 0
+                            && toastIconProbe.paintedHeight > 0
+                        readonly property bool hasLeadingVisual: hasValidImage || hasValidDistinctIcon
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: surface.implicitHeight
                         implicitWidth: toastRoot.toastWidth
                         implicitHeight: surface.implicitHeight
+
+                        Item {
+                            width: 0
+                            height: 0
+                            opacity: 0
+                            enabled: false
+
+                            Kirigami.Icon {
+                                id: reqAppIcon
+                                width: 16
+                                height: 16
+                                source: !toastHost.isSystemDaemon(
+                                    toastCard.model.applicationName, toastCard.model.applicationIconName)
+                                    ? String(toastCard.model.applicationIconName || "") : ""
+                                fallback: ""
+                            }
+                            Kirigami.Icon {
+                                id: sysAppIcon
+                                width: 16
+                                height: 16
+                                source: "preferences-system"
+                                fallback: ""
+                            }
+                            Kirigami.Icon {
+                                id: toastImageProbe
+                                width: 48
+                                height: 48
+                                source: (toastCard.model.image !== undefined && toastCard.model.image !== null)
+                                    ? toastCard.model.image : ""
+                                fallback: ""
+                                roundToIconSize: false
+                            }
+                            Kirigami.Icon {
+                                id: toastIconProbe
+                                width: 48
+                                height: 48
+                                source: !toastCard.hasValidImage ? toastCard.distinctIconName : ""
+                                fallback: ""
+                                roundToIconSize: false
+                            }
+                        }
 
                         function syncLifecycle() {
                             const idx = popupModel.index(index, 0);
@@ -473,7 +578,7 @@ Item {
                             border.width: 1
                             border.color: palette.surfaceBorder
                             opacity: Math.max(0.08, 1.0 - Math.abs(toastCard.swipeOffset) / Math.max(140, width * 0.85))
-                            onHeightChanged: toastEffectTimer.restart()
+                            onHeightChanged: if (toastDialog.visible) toastHost.applyToastEffects()
 
                             HoverHandler {
                                 id: cardHover
@@ -506,28 +611,16 @@ Item {
                                     spacing: 8
 
                                     Kirigami.Icon {
-                                        id: reqAppIcon
-                                        visible: false
-                                        width: 16
-                                        height: 16
-                                        source: !toastHost.isSystemDaemon(
-                                            toastCard.model.applicationName, toastCard.model.applicationIconName)
-                                            ? String(toastCard.model.applicationIconName || "") : ""
-                                        fallback: ""
-                                    }
-                                    Kirigami.Icon {
-                                        id: sysAppIcon
-                                        visible: false
-                                        width: 16
-                                        height: 16
-                                        source: "preferences-system"
-                                        fallback: ""
-                                    }
-                                    Kirigami.Icon {
                                         Layout.preferredWidth: 16
                                         Layout.preferredHeight: 16
-                                        readonly property bool useReq: String(reqAppIcon.source).length > 0 && reqAppIcon.valid
-                                        readonly property bool useSys: !useReq && sysAppIcon.valid
+                                        readonly property bool useReq: String(reqAppIcon.source).length > 0
+                                            && reqAppIcon.valid
+                                            && reqAppIcon.paintedWidth > 0
+                                            && reqAppIcon.paintedHeight > 0
+                                        readonly property bool useSys: !useReq
+                                            && sysAppIcon.valid
+                                            && sysAppIcon.paintedWidth > 0
+                                            && sysAppIcon.paintedHeight > 0
                                         readonly property string fallbackSvg: toastHost.resolveNativeIcon("settings-symbolic")
                                             || toastHost.resolveNativeIcon("notifications-symbolic")
                                         source: useReq ? reqAppIcon.source : (useSys ? "preferences-system" : fallbackSvg)
@@ -615,8 +708,8 @@ Item {
                                         Layout.preferredWidth: 48
                                         Layout.preferredHeight: 48
                                         Layout.alignment: Qt.AlignTop
-                                        source: toastCard.model.image
-                                            ? toastCard.model.image : String(toastCard.model.iconName || "")
+                                        source: toastCard.hasValidImage ? toastCard.model.image
+                                            : (toastCard.hasValidDistinctIcon ? toastCard.distinctIconName : "")
                                         fallback: ""
                                         roundToIconSize: false
                                     }

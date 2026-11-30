@@ -57,8 +57,11 @@ function tileFill(dark, hovered, pressed) {
 }
 function tileBorder(dark) { return dark ? "#3B3B3B" : "#E5E5E5"; }
 function cardFill(dark, acrylic) {
-    if (dark) return acrylic ? "#C81C1C1C" : "#242424";
-    return acrylic ? "#D6F3F3F3" : "#F2F2F2";
+    // Match panel-frames.py & popup-frames.py base veil (#141414 @ 0.55 dark,
+    // #F3F3F3 @ 0.50 light) so kwin_effect_windowsmodern_corners algebraically
+    // un-blends the QML veil into 100% pure 26H2 Direct2D AcrylicLuminosity + grain.
+    if (dark) return acrylic ? "#8C141414" : "#242424";
+    return acrylic ? "#80F3F3F3" : "#F2F2F2";
 }
 // WinUI elevated in-window flyout/folder surface (SolidBackgroundFillColorQuarternary /
 // AcrylicBackgroundFillColorDefault opaque base) for overlays without an independent KWin blur pass.

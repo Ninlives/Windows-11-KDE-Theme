@@ -94,6 +94,8 @@ Item {
     readonly property var panelWindow: startButton ? startButton.Window.window : null
     readonly property rect panelGeometry: panelWindow
         ? Qt.rect(panelWindow.x, panelWindow.y, panelWindow.width, panelWindow.height) : Qt.rect(0, 0, 0, 0)
+    readonly property rect effectiveScreenGeometry: PopupGeometry.resolveScreenGeometry(
+        panelWindow, panelContainment, Plasmoid.screenGeometry)
     readonly property bool verticalPanel: Plasmoid.location === PlasmaCore.Types.LeftEdge
         || Plasmoid.location === PlasmaCore.Types.RightEdge
     readonly property real panelExtent: Math.max(0, verticalPanel
@@ -105,10 +107,17 @@ Item {
 
     // Native Plasma positions the popup relative to an Item in the panel's
     // window, including its real output and work area on Wayland and X11.
-    // Shift only the horizontal anchor when selecting a screen alignment;
-    // never assign global window coordinates to the dialog itself.
+    // Two alternating invisible anchor items allow PlasmaQuick::Dialog::setVisualParent
+    // to synchronously trigger syncToMainItemSize() -> popupPosition() even when
+    // switching between Start-origin Search and Taskbar-origin Search at equal width.
+    property bool useAltPopupAnchor: false
     Item {
         id: popupAnchor
+        width: main.startButton ? main.startButton.width : 0
+        height: main.startButton ? main.startButton.height : 0
+    }
+    Item {
+        id: popupAnchorAlt
         width: main.startButton ? main.startButton.width : 0
         height: main.startButton ? main.startButton.height : 0
     }
@@ -133,6 +142,7 @@ Item {
         updatePopupAnchor();
         if (popupCoordinator)
             popupCoordinator.prepareShellPopup("start", root);
+        root.applyDialogBlur();
         root.visible = true;
         root.requestActivate();
     }
@@ -148,15 +158,29 @@ Item {
         const pos = startButton.mapToGlobal(0, 0);
         const offset = PopupGeometry.normalOffset(edge, panelGeometry,
             {x: pos.x, y: pos.y, width: startButton.width, height: startButton.height});
-        popupAnchor.x = offset.x;
-        popupAnchor.y = offset.y;
+        let anchorX = offset.x;
+        let anchorWidth = startButton.width;
         if (horizontal) {
-            popupAnchor.x = PopupPosition.horizontalAnchorOffset(
-                Plasmoid.configuration.displayPosition, Plasmoid.screenGeometry,
+            const frameMargins = (root.margins.left + root.margins.right) || 16;
+            const span = PopupPosition.horizontalAnchorSpan(
+                Plasmoid.configuration.displayPosition, main.effectiveScreenGeometry,
                 { x: pos.x, width: startButton.width }, panelGeometry,
-                rootItem.width + root.margins.left + root.margins.right,
+                rootItem.width + frameMargins,
                 root.searching ? root.taskbarSearchAnchor : null,
                 Qt.application.layoutDirection === Qt.RightToLeft || rootItem.LayoutMirroring.enabled);
+            anchorX = span.x;
+            anchorWidth = span.width;
+        }
+        if (root.visible) {
+            main.useAltPopupAnchor = !main.useAltPopupAnchor;
+        }
+        const targetAnchor = main.useAltPopupAnchor ? popupAnchorAlt : popupAnchor;
+        targetAnchor.x = anchorX;
+        targetAnchor.y = offset.y;
+        targetAnchor.width = anchorWidth;
+        targetAnchor.height = startButton.height;
+        if (root.visualParent !== targetAnchor) {
+            root.visualParent = targetAnchor;
         }
     }
 
@@ -181,6 +205,7 @@ Item {
         root.taskbarSearchBox = !!taskbarBox;
         root.searching = true;
         main.updatePopupAnchor();
+        root.applyDialogBlur();
         root.requestActivate();
         Qt.callLater(startSearch.focusSearch);
     }
@@ -218,22 +243,30 @@ Item {
         onWidthChanged: scheduleDialogBlur()
         onHeightChanged: scheduleDialogBlur()
 
-        function applyDialogBlur() {
-            if (!visible || !main.splitBlurProvider)
+        function applyDialogSlide() {
+            if (!main.splitBlurProvider || typeof main.splitBlurProvider.setPanelPopupSlide !== "function")
                 return;
+            const edge = Plasmoid.location === PlasmaCore.Types.BottomEdge ? "bottom"
+                : Plasmoid.location === PlasmaCore.Types.TopEdge ? "top"
+                : Plasmoid.location === PlasmaCore.Types.LeftEdge ? "left"
+                : Plasmoid.location === PlasmaCore.Types.RightEdge ? "right" : "";
+            const offset = PopupGeometry.panelSlideOffset(
+                edge, main.effectiveScreenGeometry, main.panelGeometry, main.panelExtent);
+            main.splitBlurProvider.setPanelPopupSlide(rootItem, Plasmoid.location, offset);
+        }
+
+        function applyDialogBlur() {
+            if (!main.splitBlurProvider)
+                return;
+            applyDialogSlide();
             main.splitBlurProvider.setSplitPopupBlur(
                 rootItem, dialogBlurSurface, dialogBlurSurface, 8,
                 root.backgroundHints !== PlasmaCore.Dialog.SolidBackground);
         }
 
         function scheduleDialogBlur() {
-            if (visible && main.splitBlurProvider) {
+            if (main.splitBlurProvider) {
                 applyDialogBlur();
-                dialogBlurTimer.restart();
-                dialogBlurSettle.restart();
-            } else {
-                dialogBlurTimer.stop();
-                dialogBlurSettle.stop();
             }
         }
 
@@ -292,11 +325,9 @@ Item {
 
         onVisibleChanged: {
             if (!visible) {
-                dialogBlurTimer.stop();
-                searching = false;
-                taskbarSearchAnchor = null;
-                taskbarSearchBox = false;
-                leftColumnState = 0;
+                // Preserve searching & surface width throughout KWin's slide-out animation so
+                // closing Search (758 DIP) never shrinks the popup to Start width (626 DIP)
+                // mid-transition or leaves a stale narrow window before the next Search open.
                 modeMenu.close();
                 sharedContextMenu.close();
                 powerMenu.close();
@@ -306,9 +337,11 @@ Item {
         }
 
         function reset(searchMode, searchAnchor, taskbarBox) {
+            const wantSearch = !!searchMode;
             startSearch.searchText = "";
-            searching = false;
-            leftColumnState = 0;
+            if (!wantSearch) {
+                leftColumnState = 0;
+            }
             recommendationReturnState = 0;
             recommendationReturnY = 0;
             // Nothing highlighted until hovered or picked with the arrow keys,
@@ -326,12 +359,23 @@ Item {
             searchPage.resultsView.singleRunner = "";
             taskbarSearchAnchor = searchAnchor || null;
             taskbarSearchBox = !!taskbarBox;
-            searching = !!searchMode;
+            if (searching === wantSearch) {
+                if (wantSearch) {
+                    searchPage.resultsView.contentY = 0;
+                    searchPage.resultsView.currentIndex = 0;
+                    leftColumnState = 2;
+                } else {
+                    leftColumnState = 0;
+                }
+            } else {
+                searching = wantSearch;
+            }
             // Defer focus until the dialog has finished laying out.
             Qt.callLater(startSearch.focusSearch);
         }
 
         function closeMenu() {
+            applyDialogSlide();
             root.visible = false;
         }
 
@@ -348,8 +392,7 @@ Item {
             LayoutMirroring.childrenInherit: true
 
             readonly property int margin: StartMetrics.contentSideMargin
-            readonly property rect screen: (Plasmoid.screenGeometry && Plasmoid.screenGeometry.width !== undefined)
-                ? Plasmoid.screenGeometry : Qt.rect(0, 0, 0, 0)
+            readonly property rect screen: main.effectiveScreenGeometry
             readonly property var surfaceSize: PopupPosition.surfaceSize(
                 Plasmoid.configuration.startMenuSize, screen, main.panelExtent, main.verticalPanel, margin, root.searching)
             readonly property bool showRecentSection: Plasmoid.configuration.showRecentSection
@@ -364,16 +407,6 @@ Item {
                 enabled: false
                 onWidthChanged: root.scheduleDialogBlur()
                 onHeightChanged: root.scheduleDialogBlur()
-            }
-            Timer {
-                id: dialogBlurTimer
-                interval: 16
-                onTriggered: root.applyDialogBlur()
-            }
-            Timer {
-                id: dialogBlurSettle
-                interval: 64
-                onTriggered: root.applyDialogBlur()
             }
             // Keep a fixed height and a mode-specific width. Explicit layout
             // limits prevent result contents or the hidden footer from resizing

@@ -43,6 +43,7 @@
 #include <QHash>
 #include <QPainter>
 #include <QPalette>
+#include <QPixmapCache>
 #include <QRegularExpression>
 #include <QPixmap>
 #include "panelicon.h"
@@ -87,24 +88,93 @@ Backend::Backend(QObject *parent)
                 }
             });
 
+    auto globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::CascadeConfig);
+    if (const QString initialTheme = KConfigGroup(globals, QStringLiteral("Icons")).readEntry(QStringLiteral("Theme"), QString());
+        !initialTheme.isEmpty() && QIcon::themeName() != initialTheme) {
+        QIcon::setThemeName(initialTheme);
+    }
+    m_iconThemeWatcher = KConfigWatcher::create(globals);
+    connect(m_iconThemeWatcher.data(),
+            &KConfigWatcher::configChanged,
+            this,
+            [this](const KConfigGroup &group, const QByteArrayList &) {
+                if (group.name() == QLatin1String("Icons") || group.name() == QLatin1String("General")) {
+                    auto cfg = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::CascadeConfig);
+                    cfg->reparseConfiguration();
+                    const QString theme = KConfigGroup(cfg, QStringLiteral("Icons")).readEntry(QStringLiteral("Theme"), QString());
+                    if (!theme.isEmpty() && QIcon::themeName() != theme) {
+                        QIcon::setThemeName(theme);
+                    }
+                    QPixmapCache::clear();
+                    ++m_iconThemeRevision;
+                    Q_EMIT iconThemeRevisionChanged();
+                }
+            });
+
     s_instances.append(this);
     setupShortcuts();
 }
 
-QVariant Backend::normalizedPanelIcon(const QVariant &decoration) const
+int Backend::iconThemeRevision() const
 {
+    return m_iconThemeRevision;
+}
+
+QVariant Backend::normalizedPanelIcon(const QVariant &decoration,
+                                      const QUrl &launcherUrl,
+                                      int revision) const
+{
+    Q_UNUSED(revision);
     QIcon original;
-    if (decoration.canConvert<QIcon>()) {
-        original = decoration.value<QIcon>();
-    } else if (decoration.metaType().id() == QMetaType::QString) {
-        original = QIcon::fromTheme(decoration.toString());
+    const auto hasWindowsModernAppIcon = [](const QString &iconName) -> bool {
+        if (iconName.isEmpty() || iconName.contains(QLatin1Char('/'))) {
+            return false;
+        }
+        const QString activeTheme = QIcon::themeName();
+        QStringList themes;
+        if (activeTheme.startsWith(QLatin1String("windows-modern"))) {
+            themes.append(activeTheme);
+        }
+        themes.append(QStringLiteral("windows-modern-light"));
+        themes.append(QStringLiteral("windows-modern"));
+        themes.removeDuplicates();
+        for (const QString &theme : std::as_const(themes)) {
+            for (const QString &ext : {QStringLiteral(".svg"), QStringLiteral(".png")}) {
+                const QString rel = QStringLiteral("icons/") + theme + QStringLiteral("/apps/") + iconName + ext;
+                if (!QStandardPaths::locate(QStandardPaths::GenericDataLocation, rel).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+
+    if (!launcherUrl.isEmpty()) {
+        const QUrl desktopUrl = tryDecodeApplicationsUrl(launcherUrl);
+        if (desktopUrl.isLocalFile() && KDesktopFile::isDesktopFile(desktopUrl.toLocalFile())) {
+            const QString desktopIcon = KDesktopFile(desktopUrl.toLocalFile()).readIcon().trimmed();
+            if (hasWindowsModernAppIcon(desktopIcon)) {
+                original = QIcon::fromTheme(desktopIcon);
+            }
+        }
+    }
+
+    if (original.isNull()) {
+        if (decoration.canConvert<QIcon>()) {
+            original = decoration.value<QIcon>();
+            if (!original.name().isEmpty()) {
+                original = QIcon::fromTheme(original.name());
+            }
+        } else if (decoration.metaType().id() == QMetaType::QString) {
+            original = QIcon::fromTheme(decoration.toString());
+        }
     }
     if (original.isNull()) {
         return decoration;
     }
     const QImage canvas = WindowsModern::normalizedPanelImage(original.pixmap(QSize(96, 96), 1.0).toImage());
     if (canvas.isNull()) {
-        return decoration;
+        return QVariant::fromValue(original);
     }
     return QVariant::fromValue(QIcon(QPixmap::fromImage(canvas)));
 }

@@ -1,11 +1,19 @@
 {
   "schema_version": 1,
   "theme": "windows-modern",
-  "svg_count": 4995,
-  "canonical_count": 2207,
-  "alias_group_count": 741,
-  "alias_path_count": 2788,
+  "svg_count": 5020,
+  "canonical_count": 2206,
+  "alias_group_count": 743,
+  "alias_path_count": 2814,
   "groups": [
+    {
+      "canonical": "actions/SuggestionTM.svg",
+      "aliases": [
+        "actions/database-index.svg"
+      ],
+      "blob_sha1": "7a5470842be96a42f19c34059a3aeb32328b4ba8",
+      "reason": "canonical-name"
+    },
     {
       "canonical": "actions/align-horizontal-center.svg",
       "aliases": [
@@ -836,14 +844,6 @@
       "reason": "canonical-name"
     },
     {
-      "canonical": "actions/edit_animation.svg",
-      "aliases": [
-        "actions/kdenlive-custom-effect.svg"
-      ],
-      "blob_sha1": "eb6ddc83d0c9e8667362c4143a35fdd29a4d2af9",
-      "reason": "canonical-name"
-    },
-    {
       "canonical": "actions/edit-clear-all.svg",
       "aliases": [
         "actions/edit-clear-history.svg"
@@ -1052,7 +1052,10 @@
         "actions/editpaste.svg",
         "actions/gtk-paste.svg",
         "actions/rabbitvcs-editconflicts.svg",
-        "actions/stock_paste.svg"
+        "actions/stock_paste.svg",
+        "apps/klipper.svg",
+        "apps/org.kde.klipper.svg",
+        "status/klipper.svg"
       ],
       "blob_sha1": "3d3dcd2edb4c74e4878fb166bb6c60991f0fe15d",
       "reason": "windows-resource-map"
@@ -1174,6 +1177,14 @@
       ],
       "blob_sha1": "911a78ee46e3b31e379bef78d77dcd490a493766",
       "reason": "windows-resource-map"
+    },
+    {
+      "canonical": "actions/edit_animation.svg",
+      "aliases": [
+        "actions/kdenlive-custom-effect.svg"
+      ],
+      "blob_sha1": "eb6ddc83d0c9e8667362c4143a35fdd29a4d2af9",
+      "reason": "canonical-name"
     },
     {
       "canonical": "actions/enum.svg",
@@ -2161,25 +2172,6 @@
       "reason": "canonical-name"
     },
     {
-      "canonical": "actions/mail_forward.svg",
-      "aliases": [
-        "actions/gnome-stock-mail-fwd.svg",
-        "actions/mail-forward.svg",
-        "actions/stock_mail-forward.svg"
-      ],
-      "blob_sha1": "f481e963b5c66225b30538f4ece802eb447c56c2",
-      "reason": "canonical-name"
-    },
-    {
-      "canonical": "actions/mail_replyall.svg",
-      "aliases": [
-        "actions/mail-reply-all.svg",
-        "actions/stock_mail-reply-to-all.svg"
-      ],
-      "blob_sha1": "3723253633c1483a94fa6b57fdb42598dc15bc2a",
-      "reason": "canonical-name"
-    },
-    {
       "canonical": "actions/mail-encrypted.svg",
       "aliases": [
         "actions/mail-encrypted-full.svg"
@@ -2293,6 +2285,25 @@
         "actions/mail-mark-unread-new.svg"
       ],
       "blob_sha1": "d0320ba50db099149e0e555ab8b8a5531223c8fa",
+      "reason": "canonical-name"
+    },
+    {
+      "canonical": "actions/mail_forward.svg",
+      "aliases": [
+        "actions/gnome-stock-mail-fwd.svg",
+        "actions/mail-forward.svg",
+        "actions/stock_mail-forward.svg"
+      ],
+      "blob_sha1": "f481e963b5c66225b30538f4ece802eb447c56c2",
+      "reason": "canonical-name"
+    },
+    {
+      "canonical": "actions/mail_replyall.svg",
+      "aliases": [
+        "actions/mail-reply-all.svg",
+        "actions/stock_mail-reply-to-all.svg"
+      ],
+      "blob_sha1": "3723253633c1483a94fa6b57fdb42598dc15bc2a",
       "reason": "canonical-name"
     },
     {
@@ -3048,14 +3059,6 @@
       "reason": "canonical-name"
     },
     {
-      "canonical": "actions/SuggestionTM.svg",
-      "aliases": [
-        "actions/database-index.svg"
-      ],
-      "blob_sha1": "7a5470842be96a42f19c34059a3aeb32328b4ba8",
-      "reason": "canonical-name"
-    },
-    {
       "canonical": "actions/svn-commit.svg",
       "aliases": [
         "actions/rabbitvcs-commit.svg"
@@ -3104,15 +3107,6 @@
       "reason": "canonical-name"
     },
     {
-      "canonical": "actions/tab_duplicate.svg",
-      "aliases": [
-        "actions/gtk-tab-duplicate.svg",
-        "actions/tab-duplicate.svg"
-      ],
-      "blob_sha1": "fff2a51f63f7da6332650b946705a5ee1108d76f",
-      "reason": "canonical-name"
-    },
-    {
       "canonical": "actions/tab-new.svg",
       "aliases": [
         "actions/gtk-tab-new.svg",
@@ -3122,6 +3116,15 @@
       ],
       "blob_sha1": "5c7488f171321cfeb9cb6724da4f8ca3d9108f00",
       "reason": "windows-resource-map"
+    },
+    {
+      "canonical": "actions/tab_duplicate.svg",
+      "aliases": [
+        "actions/gtk-tab-duplicate.svg",
+        "actions/tab-duplicate.svg"
+      ],
+      "blob_sha1": "fff2a51f63f7da6332650b946705a5ee1108d76f",
+      "reason": "canonical-name"
     },
     {
       "canonical": "actions/table.svg",
@@ -3208,6 +3211,15 @@
       "reason": "canonical-name"
     },
     {
+      "canonical": "actions/tool-animator.svg",
+      "aliases": [
+        "actions/animation-stage.svg",
+        "actions/kdenlive-add-slide-clip.svg"
+      ],
+      "blob_sha1": "4902c1f2b2e77dd8e2babff14a6607f3098d0eac",
+      "reason": "canonical-name"
+    },
+    {
       "canonical": "actions/tool_imageeffects.svg",
       "aliases": [
         "actions/kdenlive-select-images.svg"
@@ -3221,15 +3233,6 @@
         "actions/draw-freehand.svg"
       ],
       "blob_sha1": "8c80b1688eac1e25957493cdc246d44ff3c1411f",
-      "reason": "canonical-name"
-    },
-    {
-      "canonical": "actions/tool-animator.svg",
-      "aliases": [
-        "actions/animation-stage.svg",
-        "actions/kdenlive-add-slide-clip.svg"
-      ],
-      "blob_sha1": "4902c1f2b2e77dd8e2babff14a6607f3098d0eac",
       "reason": "canonical-name"
     },
     {
@@ -4088,7 +4091,8 @@
         "apps/io.elementary.camera.svg",
         "apps/kamoso.svg",
         "apps/org.gnome.Cheese.svg",
-        "apps/org.gnome.cheese.svg"
+        "apps/org.gnome.cheese.svg",
+        "apps/org.kde.kamoso.svg"
       ],
       "blob_sha1": "e70c2e716d10d826f6f7f31e218be577b25e2bf1",
       "reason": "canonical-name"
@@ -4178,6 +4182,14 @@
         "apps/kcmpartitions.svg"
       ],
       "blob_sha1": "fd7b26c7a0931967b4640432842e53c6a0df828a",
+      "reason": "canonical-name"
+    },
+    {
+      "canonical": "apps/dragonplayer.svg",
+      "aliases": [
+        "apps/org.kde.dragonplayer.svg"
+      ],
+      "blob_sha1": "8b732d9000422576a1bedde25f2af0b684f57311",
       "reason": "canonical-name"
     },
     {
@@ -4280,7 +4292,9 @@
     {
       "canonical": "apps/hwinfo.svg",
       "aliases": [
-        "apps/liteinfo.svg"
+        "apps/kinfocenter.svg",
+        "apps/liteinfo.svg",
+        "apps/org.kde.kinfocenter.svg"
       ],
       "blob_sha1": "24e3b77da1b35cf6aaf04bb8c29131a57fe15d72",
       "reason": "canonical-name"
@@ -4352,6 +4366,7 @@
         "apps/io.elementary.screenshot.svg",
         "apps/kscreengenie.svg",
         "apps/org.gnome.Screenshot.svg",
+        "apps/org.kde.spectacle.svg",
         "apps/org.xfce.screenshooter.svg",
         "apps/screengrab.svg",
         "apps/spectacle.svg"
@@ -4375,6 +4390,8 @@
       "canonical": "apps/kwallet.svg",
       "aliases": [
         "apps/kwalletmanager.svg",
+        "apps/org.kde.kwalletmanager.svg",
+        "apps/org.kde.kwalletmanager5.svg",
         "apps/tdewalletmanager.svg"
       ],
       "blob_sha1": "de74c589649a15fa86b49b99206c6e9826e8c626",
@@ -4765,6 +4782,7 @@
         "apps/org.gnome.Calendar.svg",
         "apps/org.kde.contrib.dayofmonth.svg",
         "apps/org.kde.contrib.dayofweek.svg",
+        "apps/org.kde.merkuro.calendar.svg",
         "apps/org.kde.plasma.calendar.svg",
         "apps/org.kde.plasma.date.svg",
         "apps/org.kde.plasma.eventcalendar.svg"
@@ -4840,7 +4858,8 @@
         "apps/kaddressbook.svg",
         "apps/office-address-book.svg",
         "apps/office-addressbook.svg",
-        "apps/org.gnome.Contacts.svg"
+        "apps/org.gnome.Contacts.svg",
+        "apps/org.kde.merkuro.contact.svg"
       ],
       "blob_sha1": "1492258cdceb5077cf52b3e45db77e85e4781c36",
       "reason": "canonical-name"
@@ -5030,8 +5049,10 @@
       "aliases": [
         "apps/gnethogs.svg",
         "apps/io.missioncenter.MissionCenter.svg",
+        "apps/org.kde.plasma-systemmonitor.svg",
         "apps/org.kde.plasma.systemloadviewer.svg",
         "apps/org.xfce.taskmanager.svg",
+        "apps/plasma-systemmonitor.svg",
         "apps/utilities-system-monitor.svg",
         "categories/package_utilities.svg"
       ],
@@ -5235,6 +5256,7 @@
       "canonical": "apps/preferences-desktop-emoticons.svg",
       "aliases": [
         "apps/org.kde.plasma.comic.svg",
+        "apps/org.kde.plasma.emojier.svg",
         "categories/preferences-desktop-emoticons.svg"
       ],
       "blob_sha1": "cf89fa78b0f20778b3b29a8f358067653176b4c2",
@@ -5265,6 +5287,8 @@
         "apps/cs-fonts.svg",
         "apps/fonts.svg",
         "apps/gnome-settings-font.svg",
+        "apps/kfontview.svg",
+        "apps/org.kde.kfontview.svg",
         "categories/preferences-desktop-font.svg"
       ],
       "blob_sha1": "c5953ad10861c1f1562b852b19871b04bb7e1401",
@@ -5343,6 +5367,7 @@
         "apps/mate-panel-window-menu.svg",
         "apps/menulibre.svg",
         "apps/org.bluesabre.MenuLibre.svg",
+        "apps/org.kde.kmenuedit.svg",
         "apps/org.kde.plasma.activitybar.svg",
         "apps/org.kde.plasma.activitypager.svg",
         "apps/org.kde.plasma.showActivityManager.svg",
@@ -5611,6 +5636,7 @@
         "apps/mail-client.svg",
         "apps/mailnag.svg",
         "apps/org.claws_mail.Claws-Mail.svg",
+        "apps/org.kde.merkuro.mail.svg",
         "apps/org.xfce.mailreader.svg",
         "apps/unity-mail.svg",
         "apps/xfce-mail.svg",
@@ -5802,6 +5828,7 @@
       "aliases": [
         "apps/cs-general.svg",
         "apps/gnome-control-center.svg",
+        "apps/kde-frameworks.svg",
         "apps/kded5.svg",
         "apps/kded6.svg",
         "apps/org.buddiesofbudgie.Settings.svg",
@@ -5962,6 +5989,7 @@
         "apps/khelpcenter.svg",
         "apps/litemanual.svg",
         "apps/org.gnome.Yelp.svg",
+        "apps/org.kde.khelpcenter.svg",
         "apps/stock_help-agent.svg",
         "apps/stock_help.svg",
         "apps/susehelpcenter.svg",
@@ -7387,6 +7415,8 @@
     {
       "canonical": "places/folder-remote.svg",
       "aliases": [
+        "apps/knetattach.svg",
+        "apps/org.kde.knetattach.svg",
         "places/folder-network.svg"
       ],
       "blob_sha1": "7b0599ade89a069d43f096341457bbb2a680fe42",
@@ -7777,7 +7807,7 @@
       "aliases": [
         "status/network-transmit-receive.svg"
       ],
-      "blob_sha1": "18b3e229795f5c6c43d36204b2dcb44a704372a6",
+      "blob_sha1": "3b701bbd6e1a360a31febb4e0364f98306780d61",
       "reason": "canonical-name"
     },
     {
@@ -7801,7 +7831,7 @@
     {
       "canonical": "status/network-wireless-0-locked.svg",
       "aliases": [
-        "status/network-wireless-20-locked.svg",
+        "status/network-wireless-00-locked.svg",
         "status/network-wireless-secure-signal-none.svg",
         "status/nm-signal-0-secure.svg",
         "status/nm-signal-00-secure.svg"
@@ -7812,7 +7842,7 @@
     {
       "canonical": "status/network-wireless-0.svg",
       "aliases": [
-        "status/network-wireless-20.svg",
+        "status/network-wireless-00.svg",
         "status/network-wireless-signal-none.svg",
         "status/nm-signal-0.svg",
         "status/nm-signal-00.svg"
@@ -7824,6 +7854,7 @@
       "canonical": "status/network-wireless-100-locked.svg",
       "aliases": [
         "status/both-high-signal-lock.svg",
+        "status/network-wireless-80-locked.svg",
         "status/network-wireless-secure-signal-excellent.svg",
         "status/nm-signal-100-secure.svg"
       ],
@@ -7834,6 +7865,7 @@
       "canonical": "status/network-wireless-100.svg",
       "aliases": [
         "status/both-high-signal.svg",
+        "status/network-wireless-80.svg",
         "status/network-wireless-signal-excellent.svg",
         "status/nm-device-wireless.svg",
         "status/nm-signal-100.svg"
@@ -7842,7 +7874,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-40-locked.svg",
+      "canonical": "status/network-wireless-20-locked.svg",
       "aliases": [
         "status/bad-signal-lock.svg",
         "status/both-bad-signal-lock.svg",
@@ -7854,7 +7886,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-40.svg",
+      "canonical": "status/network-wireless-20.svg",
       "aliases": [
         "status/bad-signal.svg",
         "status/both-bad-signal.svg",
@@ -7866,7 +7898,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-60-locked.svg",
+      "canonical": "status/network-wireless-40-locked.svg",
       "aliases": [
         "status/both-low-signal-lock.svg",
         "status/network-wireless-secure-signal-ok.svg",
@@ -7876,7 +7908,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-60.svg",
+      "canonical": "status/network-wireless-40.svg",
       "aliases": [
         "status/both-low-signal.svg",
         "status/network-wireless-signal-ok.svg",
@@ -7886,7 +7918,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-80-locked.svg",
+      "canonical": "status/network-wireless-60-locked.svg",
       "aliases": [
         "status/both-good-signal-lock.svg",
         "status/network-wireless-secure-signal-good.svg",
@@ -7896,7 +7928,7 @@
       "reason": "windows-resource-map"
     },
     {
-      "canonical": "status/network-wireless-80.svg",
+      "canonical": "status/network-wireless-60.svg",
       "aliases": [
         "status/both-good-signal.svg",
         "status/network-wireless-signal-good.svg",
@@ -7904,6 +7936,14 @@
       ],
       "blob_sha1": "177bdc92ebcf8e46653a29574a794c723c064347",
       "reason": "windows-resource-map"
+    },
+    {
+      "canonical": "status/network-wireless-symbolic.svg",
+      "aliases": [
+        "status/network-wireless-connected.svg"
+      ],
+      "blob_sha1": "d8e19d57b542230a8b8e5c4e5fbba2e4f5fbc74a",
+      "reason": "canonical-name"
     },
     {
       "canonical": "status/network-wireless.svg",

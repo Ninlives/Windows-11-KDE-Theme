@@ -6,14 +6,18 @@
 function surfaceSize(mode, screen, panelExtent, vertical, margin, searching) {
     const screenWidth = screen && Number.isFinite(screen.width) ? screen.width : 0;
     const screenHeight = screen && Number.isFinite(screen.height) ? screen.height : 0;
-    // StartResources.xbf: Metrics_LargeStartScreenWidthThreshold = 1600,
-    // Metrics_SmallStartWidth/MaxHeight = 642x750, Metrics_LargeStartWidth/MaxHeight = 834x890.
-    // Subtract 16px (2 * 8px KSVG dialog frame margin) for the inner rootItem surface.
-    const large = mode === 2 || (mode === 0 && screenWidth >= 1600);
+    // Windows 11 26H2 Build 26300.9974 retail StartMenuExperienceHost activates
+    // StartDocked.dll at 642x750 outer (626x734 inner inside 2*8px KSVG dialog
+    // frame margins, 6x96 pinned columns), while Client.Core/StartMenu.dll's
+    // 834x890 (818x874 inner, 8x96 columns) remains behind an off-by-default
+    // Velocity feature gate. Keep Automatic (mode 0) and Small (mode 1) at the
+    // standard 626x734 / 758x734 26H2 extents, reserving 818x874 for explicit
+    // Large selection (mode 2).
+    const large = mode === 2;
     const startWidth = large ? 818 : 626;
     // SearchUx.UI.dll (@0x180b65070) / SearchUx.Core.dll (@0x1800ab450):
-    // WideAtStartupDelta = 440 over the 334px base split pane = 774px outer small flyout
-    // (1008px outer large flyout at >= 1600px), yielding 758 / 992px inner rootItem widths.
+    // WideAtStartupDelta = 440 over the 334px base split pane = 774px outer flyout
+    // (758px inner rootItem width; 992px inner only when explicit Large mode 2 is chosen).
     const searchWidth = large ? 992 : 758;
     const wantedWidth = searching ? searchWidth : startWidth;
     const wantedHeight = large ? 874 : 734;
@@ -75,4 +79,35 @@ function horizontalAnchorOffset(mode, screen, button, panel, popupWidth, searchA
             : screen.x + screen.width / 2;
     }
     return Math.round(center - buttonCenter);
+}
+
+// Compute both local x and width for the panel anchor item so its center equals
+// the target popup center AND its width matches the popup's outer width whenever
+// the panel permits. In libPlasmaQuick's Dialog::popupPosition (AppletPopup),
+// KDE snaps popups to screen center if abs(popupCenter - screenCenter) <
+// (popupWidth/2 - visualParent.width/2); matching visualParent.width to popupWidth
+// reduces that snap radius to 0 so leading-edge Start and Search never jump to
+// the middle of the screen.
+function horizontalAnchorSpan(mode, screen, button, panel, popupWidth, searchAnchor, mirrored) {
+    const buttonX = button && Number.isFinite(button.x) ? button.x : 0;
+    const buttonWidth = button && Number.isFinite(button.width) && button.width > 0 ? button.width : 0;
+    if (buttonWidth <= 0)
+        return { x: 0, width: 0 };
+    const offset = horizontalAnchorOffset(mode, screen, button, panel, popupWidth, searchAnchor, mirrored);
+    const desiredCenter = buttonX + buttonWidth / 2 + offset;
+    const validScreen = screen && Number.isFinite(screen.x) && Number.isFinite(screen.width) && screen.width > 0;
+    const validPanel = validScreen && panel && Number.isFinite(panel.x) && Number.isFinite(panel.width)
+        && panel.width > 0 && buttonX >= panel.x - 1
+        && buttonX + buttonWidth <= panel.x + panel.width + 1;
+    const targetWidth = Number.isFinite(popupWidth) && popupWidth > buttonWidth ? popupWidth : buttonWidth;
+    let halfSpan = targetWidth / 2;
+    if (validPanel) {
+        const maxSymmetricHalf = Math.min(desiredCenter - panel.x, panel.x + panel.width - desiredCenter);
+        halfSpan = Math.max(buttonWidth / 2, Math.min(halfSpan, maxSymmetricHalf));
+    }
+    const spanWidth = Math.max(1, Math.round(halfSpan * 2));
+    return {
+        x: Math.round(desiredCenter - spanWidth / 2 - buttonX),
+        width: spanWidth
+    };
 }

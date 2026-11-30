@@ -57,7 +57,7 @@
   <rect id="focus-bottom" width="26" height="4" x="-57" y="154" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="focus-bottomright" width="2" height="4" x="-30" y="154" rx="0" ry="0" style="fill:none" />
   <g id="focus-center" transform="translate(-157,28)">
-    <rect id="rect1929" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1" />
+    <rect id="rect1929" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.059" stroke="#FFFFFF" stroke-opacity="0.125" stroke-width="1" />
     <rect id="rect2616" width="11" height="2" x="107.5" y="122.4" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
   </g>
   <rect id="minimized-topleft" width="2" height="4" x="-58" y="-14" rx="0" ry="0" style="fill:none" />
@@ -81,7 +81,7 @@
   <rect id="hover-bottom" width="26" height="4" x="-57" y="110" rx="0" ry="0" style="fill:none;stroke-width:3.60555" />
   <rect id="hover-bottomright" width="2" height="4" x="-30" y="110" rx="0" ry="0" style="fill:none" />
   <g id="hover-center" transform="translate(-157,-16)">
-    <rect id="rect1929-2" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1" />
+    <rect id="rect1929-2" width="26" height="26" x="100" y="99" rx="4" ry="4" fill="#FFFFFF" fill-opacity="0.059" stroke="#FFFFFF" stroke-opacity="0.125" stroke-width="1" />
     <rect id="rect2616-3" width="11" height="2" x="107.5" y="122.4" rx="1" ry="1" class="ColorScheme-ViewHover" style="fill:#4CC2FF;fill-opacity:1" />
   </g>
   <rect id="normal-topleft" width="2" height="4" x="-58.999996" y="30" rx="0" ry="0" style="fill:none" />
@@ -152,7 +152,7 @@
   <g id="attention-hover-bottomleft"><use xlink:href="#hover-bottomleft"/></g>
   <g id="attention-hover-bottom"><use xlink:href="#hover-bottom"/></g>
   <g id="attention-hover-bottomright"><use xlink:href="#hover-bottomright"/></g>
-  <g id="focus-hover-center"><use xlink:href="#rect1929"/><use xlink:href="#rect1929" opacity="0.35"/><use xlink:href="#rect2616"/></g>
+  <g id="focus-hover-center"><use xlink:href="#rect1929"/><use xlink:href="#rect1929" opacity="0.40"/><use xlink:href="#rect2616"/></g>
   <g id="focus-hover-topleft"><use xlink:href="#hover-topleft"/></g>
   <g id="focus-hover-top"><use xlink:href="#hover-top"/></g>
   <g id="focus-hover-topright"><use xlink:href="#hover-topright"/></g>

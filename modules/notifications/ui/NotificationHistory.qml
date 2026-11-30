@@ -105,6 +105,49 @@ ColumnLayout {
             || rawIcon === "show_table_column";
     }
 
+    function normalizeIconIdentifier(raw) {
+        let s = String(raw || "").trim().toLowerCase();
+        if (s.length === 0) return "";
+        const slash = s.lastIndexOf("/");
+        if (slash >= 0) s = s.slice(slash + 1);
+        for (const ext of [".desktop", ".svgz", ".svg", ".png", ".xpm"]) {
+            if (s.endsWith(ext)) {
+                s = s.slice(0, -ext.length);
+                break;
+            }
+        }
+        if (s.endsWith("-symbolic")) s = s.slice(0, -9);
+        return s;
+    }
+
+    function iconIdentifierAliases(raw) {
+        const norm = normalizeIconIdentifier(raw);
+        if (norm.length === 0) return [];
+        const out = [norm];
+        if (norm.endsWith("rc") && norm.length > 2) out.push(norm.slice(0, -2));
+        const dot = norm.lastIndexOf(".");
+        if (dot >= 0 && dot + 1 < norm.length) {
+            const tail = norm.slice(dot + 1);
+            if (out.indexOf(tail) === -1) out.push(tail);
+        }
+        return out;
+    }
+
+    function distinctNotificationIcon(iconName, appIconName, desktopEntry, notifyRcName, appName) {
+        const ic = String(iconName || "").trim();
+        if (ic.length === 0 || isSystemDaemon(appName, ic)) return "";
+        const icAliases = iconIdentifierAliases(ic);
+        if (icAliases.length === 0) return "";
+        if (icAliases[0] === "process-working" || icAliases[0] === "process-working-kde") return "";
+        const senderCandidates = [appIconName, desktopEntry, notifyRcName, appName];
+        for (const cand of senderCandidates) {
+            for (const senderAlias of iconIdentifierAliases(cand)) {
+                if (icAliases.indexOf(senderAlias) !== -1) return "";
+            }
+        }
+        return ic;
+    }
+
     function displaySenderName(appName, iconName) {
         if (isSystemDaemon(appName, iconName))
             return i18n("System");
@@ -586,13 +629,22 @@ ColumnLayout {
                 && history.senderPriorityKey(model.desktopEntry, model.notifyRcName, model.applicationName).length > 0
 
             readonly property string senderDisplayName: history.displaySenderName(model.applicationName, model.applicationIconName)
-            readonly property bool hasLeadingVisual: {
-                if (isGroup) return false;
-                if (model.image) return leadingNotificationIcon.valid;
-                const ic = String(model.iconName || "").trim();
-                const appIc = String(model.applicationIconName || "").trim();
-                return ic.length > 0 && ic !== appIc && !history.isSystemDaemon(model.applicationName, ic) && leadingNotificationIcon.valid;
-            }
+            readonly property string distinctIconName: history.distinctNotificationIcon(
+                model.iconName, model.applicationIconName, model.desktopEntry, model.notifyRcName, model.applicationName)
+            // In Qt 6 + Kirigami 6, QVariant(QImage()) is non-null to JS and Kirigami.Icon.valid
+            // returns !QVariant::isNull() without checking QImage::isNull() or QIcon::hasThemeIcon().
+            // Verify real non-zero decoded dimensions via off-layout probes before reserving 48+12 DIP.
+            readonly property bool hasValidImage: !isGroup
+                && imageVisualProbe.valid
+                && imageVisualProbe.paintedWidth > 0
+                && imageVisualProbe.paintedHeight > 0
+            readonly property bool hasValidDistinctIcon: !isGroup
+                && !hasValidImage
+                && distinctIconName.length > 0
+                && iconVisualProbe.valid
+                && iconVisualProbe.paintedWidth > 0
+                && iconVisualProbe.paintedHeight > 0
+            readonly property bool hasLeadingVisual: hasValidImage || hasValidDistinctIcon
 
             onNotificationIdChanged: {
                 if (replyInput) replyInput.clear();
@@ -604,6 +656,46 @@ ColumnLayout {
             width: Math.max(1, list.width - (list.contentHeight > list.height + 2 ? 12 : 2))
             implicitHeight: content.implicitHeight
             height: implicitHeight
+
+            Item {
+                width: 0
+                height: 0
+                opacity: 0
+                enabled: false
+
+                Kirigami.Icon {
+                    id: requestedAppIcon
+                    width: ClockMetrics.appLogoIconSize
+                    height: ClockMetrics.appLogoIconSize
+                    source: !card.inGroup && !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
+                        ? String(card.model.applicationIconName || "") : ""
+                    fallback: ""
+                }
+                Kirigami.Icon {
+                    id: systemFallbackAppIcon
+                    width: ClockMetrics.appLogoIconSize
+                    height: ClockMetrics.appLogoIconSize
+                    source: !card.inGroup ? "preferences-system" : ""
+                    fallback: ""
+                }
+                Kirigami.Icon {
+                    id: imageVisualProbe
+                    width: 48
+                    height: 48
+                    source: (!card.isGroup && card.model.image !== undefined && card.model.image !== null)
+                        ? card.model.image : ""
+                    fallback: ""
+                    roundToIconSize: false
+                }
+                Kirigami.Icon {
+                    id: iconVisualProbe
+                    width: 48
+                    height: 48
+                    source: (!card.isGroup && !card.hasValidImage) ? card.distinctIconName : ""
+                    fallback: ""
+                    roundToIconSize: false
+                }
+            }
 
             function toggleExpandFromMenu() {
                 if (card.bodyExpandable)
@@ -739,29 +831,18 @@ ColumnLayout {
                         spacing: 8
 
                         Kirigami.Icon {
-                            id: requestedAppIcon
-                            visible: false
-                            width: ClockMetrics.appLogoIconSize
-                            height: ClockMetrics.appLogoIconSize
-                            source: !card.inGroup && !history.isSystemDaemon(card.model.applicationName, card.model.applicationIconName)
-                                ? String(card.model.applicationIconName || "") : ""
-                            fallback: ""
-                        }
-                        Kirigami.Icon {
-                            id: systemFallbackAppIcon
-                            visible: false
-                            width: ClockMetrics.appLogoIconSize
-                            height: ClockMetrics.appLogoIconSize
-                            source: "preferences-system"
-                            fallback: ""
-                        }
-                        Kirigami.Icon {
                             id: appLogoIcon
                             objectName: "wmNotificationAppIcon"
                             Layout.preferredWidth: ClockMetrics.appLogoIconSize
                             Layout.preferredHeight: ClockMetrics.appLogoIconSize
-                            readonly property bool useRequested: String(requestedAppIcon.source).length > 0 && requestedAppIcon.valid
-                            readonly property bool useSystemThemeIcon: !useRequested && systemFallbackAppIcon.valid
+                            readonly property bool useRequested: String(requestedAppIcon.source).length > 0
+                                && requestedAppIcon.valid
+                                && requestedAppIcon.paintedWidth > 0
+                                && requestedAppIcon.paintedHeight > 0
+                            readonly property bool useSystemThemeIcon: !useRequested
+                                && systemFallbackAppIcon.valid
+                                && systemFallbackAppIcon.paintedWidth > 0
+                                && systemFallbackAppIcon.paintedHeight > 0
                             readonly property string nativeFallbackSource: dndToggle.resolveNativeIcon("settings-symbolic")
                                 || dndToggle.resolveNativeIcon("notifications-symbolic")
                             source: useRequested ? requestedAppIcon.source
@@ -914,7 +995,8 @@ ColumnLayout {
                                 Layout.preferredWidth: 48
                                 Layout.preferredHeight: 48
                                 Layout.alignment: Qt.AlignTop
-                                source: card.model.image ? card.model.image : String(card.model.iconName || "")
+                                source: card.hasValidImage ? card.model.image
+                                    : (card.hasValidDistinctIcon ? card.distinctIconName : "")
                                 fallback: ""
                                 roundToIconSize: false
                             }

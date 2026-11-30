@@ -20,8 +20,12 @@ def render(template, mode, role, variant):
     # neutral tint is used by the opaque fallback and acrylic variant.
     # Keep tooltip geometry and material separate.
     if dialog:
-        fill = "#202020" if mode == "dark" else "#F2F2F2"
-        opacity = ("0.78" if mode == "dark" else "0.84") if acrylic else "1"
+        if acrylic:
+            fill = "#141414" if mode == "dark" else "#F3F3F3"
+            opacity = "0.55" if mode == "dark" else "0.50"
+        else:
+            fill = "#202020" if mode == "dark" else "#F2F2F2"
+            opacity = "1"
         border = "#383838" if mode == "dark" else "#DCDCDC"
     else:
         fill = "#2C2C2C" if mode == "dark" else "#F9F9F9"

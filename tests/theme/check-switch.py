@@ -21,7 +21,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 QML = next((q for q in ("/usr/lib64/qt6/bin/qml", "/usr/lib/qt6/bin/qml", shutil.which("qml6") or "",
                         shutil.which("qml") or "") if q and os.access(q, os.X_OK)), None)
-SWITCH_W, PITCH, X0 = 40, 52, 6   # Switches.qml layout
+SWITCH_W, PITCH, X0 = 44, 56, 6   # Switches.qml layout
 
 
 def render(theme, png, bg):
@@ -46,7 +46,7 @@ def stray_pixels(png):
     bad = 0
     for i in (1, 3):                                    # the "on" switches
         left = X0 + i * PITCH
-        accent = im.getpixel((left + 12, im.height // 2))
+        accent = im.getpixel((left + 14, im.height // 2))
         knob = im.getpixel((left + 30, im.height // 2))
         for x in range(left - 2, left + SWITCH_W + 2):
             for y in range(im.height):

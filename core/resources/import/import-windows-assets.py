@@ -109,22 +109,137 @@ def panel_glyph_transforms(font, groups, center_groups=()):
     return result
 
 
-def glyph_svg(font, code, panel_transform=''):
+UNDERLAY_OPACITY = '0.25'
+WIFI_ZERO_STEMS = frozenset({
+    'network-wireless-0',
+    'network-wireless-00',
+    'network-wireless-connected-00',
+})
+WIFI_LOCKED_ZERO_STEMS = frozenset({
+    'network-wireless-0-locked',
+    'network-wireless-00-locked',
+    'network-wireless-connected-00-locked',
+})
+PARTIAL_UNDERLAY_MAP = {
+    'e872': 'e701',
+    'e873': 'e701',
+    'e874': 'e701',
+    'e670': 'e673',
+    'e671': 'e673',
+    'e672': 'e673',
+    'eb60': 'eb63',
+    'eb61': 'eb63',
+    'eb62': 'eb63',
+    'e86c': 'e870',
+    'e86d': 'e870',
+    'e86e': 'e870',
+    'e86f': 'e870',
+    'e992': 'ebc5',
+    'e993': 'ebc5',
+    'e994': 'ebc5',
+}
+
+
+def same_contour_box(first, second, tolerance=8):
+    return all(abs(a - b) <= tolerance for a, b in zip(first, second))
+
+
+def subtract_contours(background, foreground):
+    return [(box, path) for box, path in background
+            if not any(same_contour_box(box, fg_box) for fg_box, _ in foreground)]
+
+
+def glyph_contours(font, code):
+    cmap = font.getBestCmap()
+    name = cmap.get(int(code, 16))
+    if name is None:
+        return None
     glyphs = font.getGlyphSet()
-    name = font.getBestCmap()[int(code,16)]
     pen = SVGPathPen(glyphs)
     glyphs[name].draw(pen)
-    path = pen.getCommands()
-    if not path:
-        raise ValueError('Empty glyph ' + code)
+    parts, current = [], []
+    for cmd in pen._commands:
+        current.append(cmd)
+        if cmd == 'Z':
+            parts.append(''.join(current))
+            current = []
+    if current:
+        parts.append(''.join(current))
+    glyf_table = font['glyf']
+    glyph = glyf_table[name]
+    contours = []
+    if glyph.numberOfContours != 0:
+        coords, end_pts, _ = glyph.getCoordinates(glyf_table)
+        start = 0
+        for idx, end in enumerate(end_pts):
+            pts = coords[start:end + 1]
+            xs = [pt[0] for pt in pts]
+            ys = [pt[1] for pt in pts]
+            box = (min(xs), min(ys), max(xs), max(ys))
+            contours.append((box, parts[idx] if idx < len(parts) else ''))
+            start = end + 1
+    elif parts:
+        contours.append(((0, 0, 0, 0), ''.join(parts)))
     em = font['head'].unitsPerEm
     advance = font['hmtx'][name][0]
     ascent = font['hhea'].ascent
-    # Preserve the original em box and relative glyph sizes, including
-    # signal levels and chevrons. KDE recolors the semantic text class.
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 {em} {em}">'
+    return em, advance, ascent, contours
+
+
+def glyph_svg(font, code, panel_transform='', target_name=''):
+    info = glyph_contours(font, code)
+    if info is None:
+        raise KeyError(code)
+    em, advance, ascent, fg_contours = info
+    if not fg_contours:
+        raise ValueError('Empty glyph ' + code)
+    stem = target_name.rsplit('/', 1)[-1]
+    if stem.endswith('-symbolic'):
+        stem = stem[:-9]
+    bg_contours = []
+    if code == 'e872' and stem in WIFI_ZERO_STEMS:
+        full = glyph_contours(font, 'e701')
+        if full is not None:
+            em, advance, ascent, bg_contours = full
+            fg_contours = []
+    elif code == 'e670' and stem in WIFI_LOCKED_ZERO_STEMS:
+        full = glyph_contours(font, 'e673')
+        if full is not None:
+            em, advance, ascent, all_contours = full
+            fg_contours = [c for c in all_contours if c[0][0] >= 1200]
+            bg_contours = [c for c in all_contours if c[0][0] < 1200]
+    elif code == 'eb5f':
+        full = glyph_contours(font, 'eb63')
+        if full is not None:
+            bg_contours = fg_contours
+            fg_contours = subtract_contours(full[3], bg_contours)
+    elif code == 'e871':
+        cutout = glyph_contours(font, 'f8cb') or glyph_contours(font, 'e870')
+        if cutout is not None:
+            bg_contours = subtract_contours(cutout[3], fg_contours)
+    elif code in PARTIAL_UNDERLAY_MAP:
+        full = glyph_contours(font, PARTIAL_UNDERLAY_MAP[code])
+        if full is not None:
+            bg_contours = subtract_contours(full[3], fg_contours)
+
+    canvas_w = max(em, advance)
+    svg_w = round(24 * canvas_w / em)
+    tx = (canvas_w - advance) / 2
+    xform = f'{panel_transform}translate({tx:g} {ascent}) scale(1 -1)'
+    inactive_d = ''.join(path for _, path in bg_contours if path)
+    active_d = ''.join(path for _, path in fg_contours if path)
+    if not inactive_d and not active_d:
+        raise ValueError('Empty glyph ' + code)
+    layers = []
+    if inactive_d:
+        layers.append(f'<path class="ColorScheme-Text" fill="currentColor" opacity="{UNDERLAY_OPACITY}" transform="{xform}" d="{inactive_d}"/>')
+    if active_d:
+        layers.append(f'<path class="ColorScheme-Text" fill="currentColor" transform="{xform}" d="{active_d}"/>')
+    # Preserve the original em box and 26H2 multi-layer status underlays
+    # (NetworkIcon.dll / SystemTray.dll). KDE recolors the semantic text class.
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="24" viewBox="0 0 {canvas_w} {em}">'
             '<defs><style id="current-color-scheme" type="text/css">.ColorScheme-Text {color:#232629;}</style></defs>'
-            f'<path class="ColorScheme-Text" fill="currentColor" transform="{panel_transform}translate({(em-advance)/2} {ascent}) scale(1 -1)" d="{path}"/></svg>\n').encode()
+            + ''.join(layers) + '</svg>\n').encode()
 
 
 def wallpaper_metadata(package, label, mapping):
@@ -170,8 +285,6 @@ def build(stage, data, mapping, indexed=None):
     # The owner archive is version 1.56; allow newly mapped symbols to
     # fall back to bundled art if an older archive lacks them. Required
     # previously verified resources still fail atomically if missing.
-    panel_transforms = panel_glyph_transforms(font, mapping.get('panel_glyph_groups', {}),
-                                              mapping.get('panel_glyph_center_groups', []))
     optional_glyphs = set(mapping.get('optional_glyphs', []))
     missing_optional_glyphs = []
     for source, names in mapping['icons'].items():
@@ -179,17 +292,24 @@ def build(stage, data, mapping, indexed=None):
             lib, group = source.split(':')
             module = mapping['libraries'][lib]
             content = indexed_icon_svg(indexed, module, int(group)) if indexed else icon_svg(libs[module], int(group))
+            for name in names.split():
+                write('icons/'+name+'.svg',content,source)
         else:
             if source in optional_glyphs and int(source, 16) not in cmap:
                 missing_optional_glyphs.append(source)
                 print('Optional glyph unavailable: ' + source)
                 continue
-            content = glyph_svg(font, source)
-        for name in names.split():
-            rendered = content
-            if source in panel_transforms and name.startswith('status/') and name.endswith('-symbolic'):
-                rendered = glyph_svg(font, source, panel_transforms[source])
-            write('icons/'+name+'.svg',rendered,source)
+            default_content = glyph_svg(font, source)
+            for name in names.split():
+                stem = name.rsplit('/', 1)[-1]
+                if stem.endswith('-symbolic'):
+                    stem = stem[:-9]
+                if ((source == 'e872' and stem in WIFI_ZERO_STEMS)
+                        or (source == 'e670' and stem in WIFI_LOCKED_ZERO_STEMS)):
+                    rendered = glyph_svg(font, source, target_name=name)
+                else:
+                    rendered = default_content
+                write('icons/'+name+'.svg',rendered,source)
     font.close()
     seen_wallpapers = set()
     for package, label, source, dark in mapping['wallpapers']:
@@ -205,17 +325,59 @@ def build(stage, data, mapping, indexed=None):
             write(f'wallpapers/{package}/contents/{folder}/{width}x{height}.jpg',data[name],name)
         meta = wallpaper_metadata(package, label, mapping)
         write(f'wallpapers/{package}/metadata.json',json.dumps(meta,indent=2).encode(),'metadata')
-    sounddir = 'sounds/windows-modern'
-    write(sounddir+'/index.theme',b'[Sound Theme]\nName=Windows Modern (local)\nComment=Imported Windows system sounds\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n','metadata')
-    for source,names in mapping['sounds'].items():
-        name = 'Media/'+source+'.wav'
-        with wave.open(io.BytesIO(data[name])) as wav:
-            if wav.getnframes() == 0:
-                raise ValueError('Empty audio: '+name)
-        for event in names.split():
-            write(sounddir+'/stereo/'+event+'.wav',data[name],name)
+    startup_payload = None
+    startup_source_id = None
+    startup_events = ()
+    startup_spec = mapping.get('sounds_startup_wave')
+    if startup_spec and startup_spec[0] in data:
+        mod_path, res_type, res_id, raw_events = startup_spec
+        named_res = pe_resources(data[mod_path], named=True)
+        match_keys = sorted(k for k in named_res if k[:2] == (res_type, int(res_id)))
+        if match_keys:
+            candidate_wav = named_res[match_keys[0]]
+            with wave.open(io.BytesIO(candidate_wav)) as wav:
+                if wav.getnframes() == 0:
+                    raise ValueError(f'Empty embedded startup audio: {mod_path}:{res_type}:{res_id}')
+            startup_payload = candidate_wav
+            startup_source_id = f'{mod_path}:{res_type}:{res_id}'
+            startup_events = tuple(str(raw_events).split())
+
+    def select_sound_table(key):
+        table = mapping.get(key)
+        if table and all(('Media/' + src + '.wav') in data for src in table):
+            return table
+        return mapping['sounds']
+
+    disabled_events = tuple(mapping.get('sounds_disabled', ()))
+    sound_variants = (
+        ('sounds/windows-modern', 'Windows 11 Dark', 'Windows 11 26H2 system sounds (Dark mode)', select_sound_table('sounds_26h2_dark')),
+        ('sounds/windows-modern-light', 'Windows 11 Light', 'Windows 11 26H2 system sounds (Light mode)', select_sound_table('sounds_26h2_light')),
+    )
+    for sounddir, theme_label, theme_comment, sound_table in sound_variants:
+        index_text = (
+            f'[Sound Theme]\nName={theme_label}\nComment={theme_comment}\n'
+            'Inherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n'
+        ).encode('utf-8')
+        write(sounddir + '/index.theme', index_text, 'metadata')
+        active_events = set()
+        for source, names in sound_table.items():
+            name = 'Media/' + source + '.wav'
+            with wave.open(io.BytesIO(data[name])) as wav:
+                if wav.getnframes() == 0:
+                    raise ValueError('Empty audio: ' + name)
+            for event in names.split():
+                active_events.add(event)
+                write(sounddir + '/stereo/' + event + '.wav', data[name], name)
+        if startup_payload is not None:
+            for event in startup_events:
+                active_events.add(event)
+                write(sounddir + '/stereo/' + event + '.wav', startup_payload, startup_source_id)
+        for silent_event in disabled_events:
+            if silent_event not in active_events:
+                write(sounddir + '/stereo/' + silent_event + '.disabled', b'', 'metadata')
+
     report = {'font': 'Segoe Fluent Icons', 'sources': source_manifest(data), 'outputs': outputs, 'icon_names': sum(x.startswith('icons/') for x in outputs),
-              'wallpaper_images':len(seen_wallpapers),'sound_events':sum(x.endswith('.wav') for x in outputs)}
+              'wallpaper_images':len(seen_wallpapers),'sound_events':sum(x.startswith('sounds/windows-modern/stereo/') and x.endswith('.wav') for x in outputs)}
     report['missing_optional_glyphs'] = missing_optional_glyphs
     report['resource_catalog'] = catalog
     if indexed:
@@ -260,7 +422,14 @@ def main():
     indexed = IndexedResources(source) if source.is_dir() and (source / 'resource-manifest.json').is_file() else None
     # Indexed mode consumes verified previews, not the complete MUN binaries.
     wanted = mapped_original_names(mapping, indexed=indexed is not None)
-    data = indexed.read_originals(wanted) if indexed else read_assets(source,wanted)
+    optional = set()
+    if indexed is None:
+        for key in ('sounds_26h2_light', 'sounds_26h2_dark'):
+            optional.update('Media/' + src + '.wav' for src in mapping.get(key, ()))
+        startup_spec = mapping.get('sounds_startup_wave')
+        if startup_spec:
+            optional.add(startup_spec[0])
+    data = indexed.read_originals(wanted) if indexed else read_assets(source, wanted, optional=optional)
     dest.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.native-assets-',dir=dest.parent) as temp:
         stage=Path(temp)/'new'

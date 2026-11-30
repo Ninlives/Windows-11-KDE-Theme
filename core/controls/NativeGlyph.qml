@@ -13,13 +13,31 @@ Kirigami.Icon {
     property color foreground: Kirigami.Theme.textColor
     readonly property string nativeSource: resolveRole(roleName) || resolveRole(fallbackRoleName)
 
-    function resolveRole(role) {
+    function optionalFallbackRole(role) {
+        switch (role) {
+        case "audio-volume-disabled":
+        case "audio-volume-disabled-symbolic":
+            return "audio-volume-muted-symbolic";
+        case "battery-profile-balanced":
+        case "battery-profile-balanced-symbolic":
+            return "speedometer-symbolic";
+        case "wm-cast-symbolic":
+            return "video-display-symbolic";
+        case "system-suspend-inhibited":
+        case "system-suspend-inhibited-symbolic":
+            return "system-suspend-uninhibited-symbolic";
+        default:
+            return "";
+        }
+    }
+
+    function resolveDirectRole(role) {
         role = String(role || "");
         if (!role || !/^[A-Za-z0-9_.+-]+$/.test(role)) return "";
         const names = role.endsWith("-symbolic") ? [role, role.slice(0, -9)]
             : [role + "-symbolic", role];
         for (const name of names) {
-            for (const context of ["actions", "status", "devices", "apps", "emblems", "categories", "places"]) {
+            for (const context of ["status", "actions", "devices", "apps", "emblems", "categories", "places"]) {
                 const file = StandardPaths.locate(StandardPaths.GenericDataLocation,
                     "windows-modern/native-assets/icons/" + context + "/" + name + ".svg",
                     StandardPaths.LocateFile);
@@ -27,6 +45,13 @@ Kirigami.Icon {
             }
         }
         return "";
+    }
+
+    function resolveRole(role) {
+        const resolved = resolveDirectRole(role);
+        if (resolved.length > 0) return resolved;
+        const alt = optionalFallbackRole(String(role || ""));
+        return alt.length > 0 ? resolveDirectRole(alt) : "";
     }
     source: nativeSource
     fallback: ""

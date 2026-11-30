@@ -53,7 +53,7 @@ MouseArea {
         && activeColorOverlaySource.length > 0
         && activeColorOverlaySource !== iconName
         && !iconIsMask && !activeColorOverlayIsMask
-    readonly property bool showColoredState: selected || showHovered || showPressed
+    readonly property bool showColoredState: selected || ((showHovered || showPressed) && hoverIconName.length > 0)
 
     // Preview/test hooks: draw a state without a pointer.
     property bool forceHovered: false
@@ -79,14 +79,6 @@ MouseArea {
     property real iconRotation: 0.0
     property bool pendingSpring: false
 
-    onShowHoveredChanged: {
-        if (!searchTiltAnimation || !animationsEnabled || showPressed)
-            return;
-        if (showHovered && !selected) {
-            hoverTiltAnim.restart();
-        }
-    }
-
     onShowPressedChanged: {
         if (customGlyph !== null) {
             iconScale = 1.0;
@@ -97,8 +89,6 @@ MouseArea {
             pressAnim.stop();
             springAnim.stop();
             cancelScaleAnim.stop();
-            pressTiltAnim.stop();
-            releaseTiltAnim.stop();
             pendingSpring = false;
             iconScale = showPressed ? 0.86 : 1.0;
             iconRotation = 0.0;
@@ -108,11 +98,7 @@ MouseArea {
             pendingSpring = false;
             springAnim.stop();
             cancelScaleAnim.stop();
-            hoverTiltAnim.stop();
-            releaseTiltAnim.stop();
             pressAnim.restart();
-            if (searchTiltAnimation)
-                pressTiltAnim.restart();
         } else if (showHovered || selected) {
             if (pressAnim.running && iconScale > 0.90) {
                 pendingSpring = true;
@@ -120,17 +106,11 @@ MouseArea {
                 pressAnim.stop();
                 cancelScaleAnim.stop();
                 springAnim.restart();
-                if (searchTiltAnimation) {
-                    pressTiltAnim.stop();
-                    releaseTiltAnim.restart();
-                }
             }
         } else {
             pendingSpring = false;
             pressAnim.stop();
             springAnim.stop();
-            pressTiltAnim.stop();
-            releaseTiltAnim.stop();
             iconRotation = 0.0;
             cancelScaleAnim.restart();
         }
@@ -148,10 +128,6 @@ MouseArea {
             if (button.pendingSpring) {
                 button.pendingSpring = false;
                 springAnim.restart();
-                if (button.searchTiltAnimation) {
-                    pressTiltAnim.stop();
-                    releaseTiltAnim.restart();
-                }
             }
         }
     }
@@ -161,7 +137,7 @@ MouseArea {
         NumberAnimation {
             target: button
             property: "iconScale"
-            to: button.searchTiltAnimation ? 1.02 : 1.03
+            to: 1.025
             duration: 130
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.24, 0.42, 0.32, 1.0, 1.0, 1.0]
@@ -173,52 +149,6 @@ MouseArea {
             duration: 135
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.35, 0.52, 0.52, 0.99, 1.0, 1.0]
-        }
-    }
-
-    SequentialAnimation {
-        id: hoverTiltAnim
-        NumberAnimation {
-            target: button
-            property: "iconRotation"
-            from: 0.0
-            to: -8.5
-            duration: 95
-            easing.type: Easing.OutQuad
-        }
-        NumberAnimation {
-            target: button
-            property: "iconRotation"
-            to: 0.0
-            duration: 145
-            easing.type: Easing.OutBack
-        }
-    }
-
-    NumberAnimation {
-        id: pressTiltAnim
-        target: button
-        property: "iconRotation"
-        to: -11.0
-        duration: 80
-        easing.type: Easing.OutCubic
-    }
-
-    SequentialAnimation {
-        id: releaseTiltAnim
-        NumberAnimation {
-            target: button
-            property: "iconRotation"
-            to: 3.0
-            duration: 125
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
-            target: button
-            property: "iconRotation"
-            to: 0.0
-            duration: 130
-            easing.type: Easing.OutQuad
         }
     }
 
@@ -272,29 +202,30 @@ MouseArea {
     readonly property real tileInset: TaskbarGeometry.panelTileInset()
     readonly property real tileSize: Math.max(0, Math.min(width, height) - 2 * tileInset)
 
-    Image {
+    Rectangle {
         id: tile
 
-        // tasks.svg's colours: white on dark, black on light. Hover fill is
-        // WinUI SubtleFillColorSecondary (#0FFFFFFF / #09000000); pressed is
-        // SubtleFillColorTertiary (#0AFFFFFF / #06000000).
-        readonly property string ink: button.darkTheme ? "#ffffff" : "#000000"
-        readonly property real fillOpacity: button.showPressed ? (button.darkTheme ? 10 / 255 : 6 / 255)
-                                                               : (button.darkTheme ? 0.06 : 0.035)
+        readonly property bool visibleState: button.selected || button.showHovered || button.showPressed
 
         anchors.centerIn: parent
         width: button.tileSize
         height: button.tileSize
-        sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)),
-                            Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
-        opacity: button.selected || button.showHovered || button.showPressed ? 1 : 0
-        source: "data:image/svg+xml," + encodeURIComponent(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='-0.5 -0.5 27 27' preserveAspectRatio='none'>"
-            + "<rect width='26' height='26' rx='4' ry='4' fill='" + ink + "' fill-opacity='" + fillOpacity
-            + "' stroke='" + ink + "' stroke-opacity='0.03' stroke-width='1'/></svg>")
+        radius: TaskbarGeometry.panelTileCornerRadius
+        visible: width > 0 && height > 0
+        opacity: visibleState ? 1 : 0
+        color: TaskbarGeometry.tileFillColor(
+            button.darkTheme, button.selected, button.showHovered, button.showPressed, false)
+        border.width: visibleState ? 1 : 0
+        border.color: TaskbarGeometry.tileStrokeColor(
+            button.darkTheme, button.selected, button.showHovered, button.showPressed, false)
 
         Behavior on opacity {
+            enabled: button.animationsEnabled
             NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+        }
+        Behavior on color {
+            enabled: button.animationsEnabled
+            ColorAnimation { duration: 120; easing.type: Easing.OutCubic }
         }
     }
 
@@ -305,7 +236,7 @@ MouseArea {
         scale: button.iconScale
         rotation: button.iconRotation
         opacity: button.customGlyph === null && button.showPressed
-            ? (button.darkTheme ? 0.80 : 0.72) : 1.0
+            ? TaskbarGeometry.iconPressedOpacity(button.darkTheme) : 1.0
 
         Behavior on opacity {
             enabled: button.animationsEnabled

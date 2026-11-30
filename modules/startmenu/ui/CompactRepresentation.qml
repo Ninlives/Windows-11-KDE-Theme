@@ -14,7 +14,6 @@ import "taskbarGeometry.js" as TaskbarGeometry
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-import org.kde.ksvg as KSvg
 
 Item {
     id: root
@@ -74,6 +73,8 @@ Item {
 
         if (openLeadTimer.running) {
             openLeadTimer.stop();
+            if (dashWindow.visible)
+                dashWindow.toggleMenu();
             return;
         }
         if (!dashWindow.visible && Kirigami.Units.shortDuration > 0) {
@@ -159,23 +160,32 @@ Item {
         ? TaskbarGeometry.iconCanvasSize(width, height)
         : Math.max(0, Math.floor(Math.min(width, height)))
 
-    // Hover (and open menu) tile: the taskbar's own tile without a bar
-    // (tasks.svg "launcher-hover", as for a pinned app), for the panel edge.
-    readonly property string edgePrefix: {
-        switch (Plasmoid.location) {
-        case PlasmaCore.Types.TopEdge: return "north-";
-        case PlasmaCore.Types.LeftEdge: return "west-";
-        case PlasmaCore.Types.RightEdge: return "east-";
-        default: return "";
-        }
-    }
+    readonly property bool darkPanel: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
+        === Kirigami.ColorUtils.Light
+    readonly property bool menuActive: root.dashWindow?.menuShown ?? false
+    readonly property bool buttonHovered: mouseArea.containsMouse || root.activeFocus
+    readonly property bool buttonPressed: mouseArea.containsPress
+    readonly property real tileInset: TaskbarGeometry.panelTileInset()
+    readonly property real tileSize: Math.max(0, Math.min(width, height) - 2 * tileInset)
 
-    KSvg.FrameSvgItem {
+    Rectangle {
         id: hoverTile
-        anchors.fill: parent
-        imagePath: "widgets/tasks"
-        prefix: [root.edgePrefix + "launcher-hover", "launcher-hover", root.edgePrefix + "hover", "hover"]
-        visible: root.inPanel && (mouseArea.containsMouse || root.activeFocus || (root.dashWindow?.menuShown ?? false))
+        anchors.centerIn: parent
+        width: root.tileSize
+        height: root.tileSize
+        radius: TaskbarGeometry.panelTileCornerRadius
+        visible: root.inPanel && width > 0 && height > 0
+            && (root.menuActive || root.buttonHovered || root.buttonPressed)
+        color: TaskbarGeometry.tileFillColor(
+            root.darkPanel, root.menuActive, root.buttonHovered, root.buttonPressed, false)
+        border.width: visible ? 1 : 0
+        border.color: TaskbarGeometry.tileStrokeColor(
+            root.darkPanel, root.menuActive, root.buttonHovered, root.buttonPressed, false)
+
+        Behavior on color {
+            enabled: Kirigami.Units.shortDuration > 0
+            ColorAnimation { duration: 120; easing.type: Easing.OutCubic }
+        }
     }
 
     StartLogoIcon {
@@ -185,7 +195,8 @@ Item {
         height: root.startIconSize
         visible: root.useDefaultLogo
         hovered: mouseArea.containsMouse
-        menuOpen: root.dashWindow?.menuShown ?? false
+        pressed: mouseArea.containsPress
+        menuOpen: root.menuActive
     }
 
     Kirigami.Icon {
@@ -199,6 +210,8 @@ Item {
         source: useCustomButtonImage ? Plasmoid.configuration.customButtonImage : Plasmoid.configuration.icon
         active: false
         scale: root.logoScale
+        opacity: !root.useDefaultLogo && root.buttonPressed
+            ? TaskbarGeometry.iconPressedOpacity(root.darkPanel) : 1.0
         smooth: true
     }
 

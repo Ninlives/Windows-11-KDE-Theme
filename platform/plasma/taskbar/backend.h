@@ -11,6 +11,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QUrl>
 #include <QVariant>
 
 #include <netwm.h>
@@ -57,6 +58,7 @@ public:
     Q_PROPERTY(int screen READ screen WRITE setScreen NOTIFY screenChanged)
     Q_PROPERTY(bool hasActiveTask READ hasActiveTask WRITE setHasActiveTask NOTIFY hasActiveTaskChanged)
     Q_PROPERTY(bool showsOnlyCurrentScreen READ showsOnlyCurrentScreen WRITE setShowsOnlyCurrentScreen NOTIFY showsOnlyCurrentScreenChanged)
+    Q_PROPERTY(int iconThemeRevision READ iconThemeRevision NOTIFY iconThemeRevisionChanged)
 
     QObject *applet() const;
     void setApplet(QObject *applet);
@@ -70,6 +72,8 @@ public:
     bool showsOnlyCurrentScreen() const;
     void setShowsOnlyCurrentScreen(bool shows);
 
+    int iconThemeRevision() const;
+
     Q_INVOKABLE void requestAppearanceSync();
 
     Q_INVOKABLE QVariantList jumpListActions(const QUrl &launcherUrl, QObject *parent);
@@ -78,7 +82,9 @@ public:
     Q_INVOKABLE void setActionGroup(QAction *action) const;
 
     Q_INVOKABLE QRect globalRect(QQuickItem *item) const;
-    Q_INVOKABLE QVariant normalizedPanelIcon(const QVariant &decoration) const;
+    Q_INVOKABLE QVariant normalizedPanelIcon(const QVariant &decoration,
+                                             const QUrl &launcherUrl = QUrl(),
+                                             int revision = 0) const;
     Q_INVOKABLE QVariant nativeMenuIcon(const QString &role) const;
     Q_INVOKABLE bool systemMonitorAvailable() const;
     Q_INVOKABLE void openSystemMonitor() const;
@@ -95,6 +101,7 @@ Q_SIGNALS:
     void screenChanged();
     void hasActiveTaskChanged();
     void showsOnlyCurrentScreenChanged();
+    void iconThemeRevisionChanged();
 
     void activateTaskAtIndexRequested(int index);
     void activatePreviousTaskRequested();
@@ -126,6 +133,7 @@ private:
     int m_screen = -1;
     bool m_hasActiveTask = false;
     bool m_showsOnlyCurrentScreen = false;
+    int m_iconThemeRevision = 0;
 
     QVariantList systemSettingsActions(QObject *parent) const;
 
@@ -134,4 +142,5 @@ private:
 
     KActivityManagerdPluginsSettings m_activityManagerPluginsSettings;
     KConfigWatcher::Ptr m_activityManagerPluginsSettingsWatcher;
+    KConfigWatcher::Ptr m_iconThemeWatcher;
 };

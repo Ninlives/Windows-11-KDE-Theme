@@ -141,7 +141,7 @@ def render_scheme(template, defaults, mode, selection=None, link=None, selection
             raise ValueError("Invalid RGB palette role: " + role)
         channels[role] = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
     channels["scheme_id"] = "WindowsModern" + mode.capitalize()
-    channels["scheme_name"] = "Windows Modern " + mode.capitalize()
+    channels["scheme_name"] = "Windows 11 " + mode.capitalize()
     return Template(template).substitute(channels)
 
 

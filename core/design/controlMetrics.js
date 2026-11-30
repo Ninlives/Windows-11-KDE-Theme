@@ -30,3 +30,45 @@ const controlNormalDuration = 250;
 // Existing Start/Search hover, focus and drag micro-interaction target.
 // Project-owned timing, not claimed as a native XAML resource value.
 const microInteractionDuration = 90;
+
+// Windows 11 26H2 Build 26300.9974 TaskbarThemeLight.xbf, TaskbarThemeDark.xbf & TaskListButtonResources.xbf:
+// Light ARGB: Primary=#B3FFFFFF, Secondary=#80FFFFFF, Tertiary=#4CFFFFFF, Stroke=#17000000,
+//             Quinary=#05000000, IconPressedOpacity=0.7.
+// Dark ARGB:  Primary=#15FFFFFF, Secondary=#0FFFFFFF, Tertiary=#0AFFFFFF, Stroke=#20FFFFFF,
+//             Quinary=#0AFFFFFF, IconPressedOpacity=0.8.
+function taskbarIconPressedOpacity(dark) {
+    return dark ? 0.8 : 0.7;
+}
+
+function taskbarTileFill(dark, active, hovered, pressed, attention) {
+    if (attention) {
+        if (pressed)
+            return dark ? "#FF8A5259" : "#FFFEEEF0";
+        if (hovered)
+            return dark ? "#FF7F434A" : "#FFF8E7E5";
+        return dark ? "#FF4C302F" : "#FFE9AFAA";
+    }
+    if (!active && !hovered && !pressed)
+        return "#00FFFFFF";
+    if (pressed)
+        return dark ? "#0AFFFFFF" : "#4CFFFFFF";
+    if (active && hovered)
+        return dark ? "#15FFFFFF" : "#B3FFFFFF";
+    return dark ? "#0FFFFFFF" : "#80FFFFFF";
+}
+
+function taskbarTileStroke(dark, active, hovered, pressed, attention) {
+    if (!active && !hovered && !pressed && !attention)
+        return "#00000000";
+    if (pressed && !attention)
+        return dark ? "#0AFFFFFF" : "#05000000";
+    return dark ? "#20FFFFFF" : "#17000000";
+}
+
+function taskbarRunningIndicatorColor(dark, active, attention, accentColor) {
+    if (attention)
+        return dark ? "#FFFF99A4" : "#FFC42B1C";
+    if (active)
+        return accentColor;
+    return dark ? "#8BFFFFFF" : "#72000000";
+}

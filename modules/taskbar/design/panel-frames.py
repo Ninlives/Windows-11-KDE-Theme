@@ -8,26 +8,27 @@ import xml.etree.ElementTree as ET
 _PARENTS = Path(__file__).resolve().parents
 ROOT = (_PARENTS[3] if len(_PARENTS) > 3 and (_PARENTS[3] / "core/source-map.json").is_file()
         else Path(__file__).absolute().parents[2])
-# Match Windows 11 26H2 TaskbarFrame GPU AcrylicBackgroundFillColorBaseBrush
+# Match Windows 11 26H2 TaskbarFrame GPU AcrylicInAppFillColorBaseBrush
 # (paired with kwin_effect_windowsmodern_corners u_acrylicBaseVeil exact SrcOver
-# un-blending on desktop and flash-free WindowThumbnail rendering in Win+Tab Overview).
+# un-blending across [0..255] sRGB without lower/upper clamping and flash-free
+# WindowThumbnail rendering in Win+Tab Overview).
 MATERIALS = {
-    "dark": ("#1C1C1C", "0.72"),
-    "light": ("#F3F3F3", "0.72"),
+    "dark": ("#1C1C1C", "#141414", "0.55"),
+    "light": ("#F3F3F3", "#F3F3F3", "0.50"),
 }
 POSITIONS = ("center", "top", "bottom", "left", "right", "topleft",
              "topright", "bottomleft", "bottomright")
 
 
 def render(solid, mode):
-    fill, alpha = MATERIALS[mode]
-    token = "opacity:1;fill:" + fill
+    solid_fill, translucent_fill, alpha = MATERIALS[mode]
+    token = "opacity:1;fill:" + solid_fill
     if solid.count(token) != 3:
         raise ValueError("Unexpected panel paint structure")
     ids = {element.get("id") for element in ET.fromstring(solid).iter()}
     if not set(POSITIONS).issubset(ids) or not {"mask-" + p for p in POSITIONS}.issubset(ids):
         raise ValueError("Missing frame or blur mask geometry")
-    return solid.replace(token, "opacity:" + alpha + ";fill:" + fill)
+    return solid.replace(token, "opacity:" + alpha + ";fill:" + translucent_fill)
 
 
 def write_frames(directory, mode, check=False):

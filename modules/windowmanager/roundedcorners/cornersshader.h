@@ -31,7 +31,6 @@ namespace WindowsModern
 
 struct WindowCornerUniforms {
     QVector2D frameSizePx;        // (frameW, frameH) in scaled render space (position0 origin = frame top-left)
-    QVector4D contentsRectPx;     // (clientOffX, clientOffY, clientW, clientH) relative to frame top-left
     QVector4D cornerRadiusPx;     // (topLeft, topRight, bottomLeft, bottomRight) for KWin sdfRoundedBox
     QColor borderColor;           // straight sRGB + alpha
     float borderThicknessPx = 0.0f;
@@ -39,14 +38,6 @@ struct WindowCornerUniforms {
     float shadowPeakAlpha = 0.0f;
     float shadowMode = 0.0f;      // 0 = none in FBO, 1 = SSD Aurorae reshape, 2 = CSD preserve exterior
     float smokeAlpha = 0.0f;      // 0..0.302 (#4D000000) modal parent dim
-
-    bool micaEnabled = false;
-    float micaTintOpacity = 0.80f;
-    float micaActiveWeight = 0.0f;
-    QColor micaTintColor;         // #202020 (dark) / #F3F3F3 (light) or titlebar accent
-    QColor baseFrameColor;        // current Aurorae static titlebar background color
-    QVector4D screenUvRect;       // (u0, v0, duPerPx, dvPerPx) mapping position0 -> output wallpaper UV
-    KWin::GLTexture *micaTexture = nullptr;
 };
 
 struct FramelessShadowUniforms {
@@ -101,17 +92,11 @@ private:
     std::unique_ptr<KWin::GLShader> m_acrylicShader;
 
     int m_locFrameSize = -1;
-    int m_locContentsRect = -1;
     int m_locRadius = -1;
     int m_locBorderColor = -1;
     int m_locBorderThickness = -1;
     int m_locShadowParams = -1;
     int m_locSmokeAlpha = -1;
-    int m_locMicaSampler = -1;
-    int m_locMicaParams = -1;
-    int m_locMicaTint = -1;
-    int m_locBaseFrameColor = -1;
-    int m_locScreenUvRect = -1;
 
     int m_shadowLocFrameBox = -1;
     int m_shadowLocRadius = -1;

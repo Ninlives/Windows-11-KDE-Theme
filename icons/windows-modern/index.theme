@@ -1,6 +1,6 @@
 [Icon Theme]
-Name=windows-modern
-Comment=A consolidated Windows 11-style icon theme for KDE Plasma
+Name=Windows 11 Dark
+Comment=Windows 11 26H2 icon theme for KDE Plasma 6 (Dark mode)
 Inherits=hicolor
 
 FollowsColorScheme=true

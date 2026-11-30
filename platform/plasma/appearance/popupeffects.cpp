@@ -3,7 +3,9 @@
 #include "popupeffects.h"
 
 #include <cmath>
+#include <utility>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
 #include <QFileInfo>
@@ -21,6 +23,38 @@
 #include <KWindowEffects>
 
 using namespace Qt::StringLiterals;
+
+namespace
+{
+// QQuickItem::isVisible() remains false on newly shown QQuickWindows until Wayland
+// delivers QExposeEvent. Check the explicit QML item visibility chain up to the
+// window's contentItem so initial Show / onVisibleChanged commits never drop blur.
+bool isItemVisibleInWindow(const QQuickItem *item, const QQuickWindow *window)
+{
+    if (!item || !window || item->window() != window) {
+        return false;
+    }
+    const QQuickItem *root = window->contentItem();
+    for (const QQuickItem *cur = item; cur && cur != root; cur = cur->parentItem()) {
+        if (!cur->property("visible").toBool()) {
+            return false;
+        }
+    }
+    return true;
+}
+} // namespace
+
+PopupEffects::~PopupEffects()
+{
+    for (auto it = m_trackedWindows.begin(); it != m_trackedWindows.end(); ++it) {
+        clearCardConnections(*it);
+        QObject::disconnect(it->frameSyncConnection);
+        if (QQuickWindow *win = it.key()) {
+            win->removeEventFilter(this);
+        }
+    }
+    m_trackedWindows.clear();
+}
 
 bool PopupEffects::transparencyEffectsEnabled()
 {
@@ -85,23 +119,162 @@ void PopupEffects::startMonitoring()
     refreshTransparencyWatch();
 }
 
-void PopupEffects::setNotificationPopupSlide(QQuickItem *content)
+PopupEffects::TrackedWindow &PopupEffects::ensureTrackedWindow(QQuickWindow *window)
 {
-    // Keep the native shell positioning and let KWin animate the actual
-    // window. Only the notification flyout uses this independent edge.
-    if (auto *window = content ? content->window() : nullptr) {
-        KWindowEffects::slideWindow(window, KWindowEffects::RightEdge, -1);
+    const bool alreadyTracked = m_trackedWindows.contains(window);
+    TrackedWindow &entry = m_trackedWindows[window];
+    if (!alreadyTracked) {
+        window->installEventFilter(this);
+        QPointer<QQuickWindow> guarded(window);
+        entry.frameSyncConnection = connect(
+            window, &QQuickWindow::afterAnimating, this, [this, guarded]() {
+                auto *win = guarded.data();
+                if (!win || !win->isVisible()) {
+                    return;
+                }
+                auto it = m_trackedWindows.find(win);
+                if (it != m_trackedWindows.end() && it->blurEnabled) {
+                    const bool force = std::exchange(it->forceNextFrameBlur, false);
+                    applyTrackedBlur(win, force);
+                }
+            });
+        connect(window, &QObject::destroyed, this, [this, window]() {
+            m_trackedWindows.remove(window);
+            m_forwardingSlideEvent.remove(window);
+        });
+    }
+    return entry;
+}
+
+void PopupEffects::clearCardConnections(TrackedWindow &entry)
+{
+    for (const QMetaObject::Connection &conn : std::as_const(entry.cardConnections)) {
+        QObject::disconnect(conn);
+    }
+    entry.cardConnections.clear();
+}
+
+void PopupEffects::rebuildCardConnections(QQuickWindow *window, TrackedWindow &entry)
+{
+    clearCardConnections(entry);
+    if (!window || !entry.blurEnabled) {
+        return;
+    }
+    QPointer<QQuickWindow> guarded(window);
+    auto syncNow = [this, guarded]() {
+        if (auto *win = guarded.data(); win && win->isVisible() && m_trackedWindows.contains(win)) {
+            applyTrackedBlur(win, false);
+        }
+    };
+    QSet<QQuickItem *> watchedItems;
+    if (QQuickItem *content = entry.content.data()) {
+        watchedItems.insert(content);
+    }
+    for (const auto &ptr : std::as_const(entry.cards)) {
+        if (QQuickItem *card = ptr.data()) {
+            watchedItems.insert(card);
+        }
+    }
+    for (QQuickItem *item : std::as_const(watchedItems)) {
+        entry.cardConnections.append(connect(item, &QQuickItem::xChanged, this, syncNow));
+        entry.cardConnections.append(connect(item, &QQuickItem::yChanged, this, syncNow));
+        entry.cardConnections.append(connect(item, &QQuickItem::widthChanged, this, syncNow));
+        entry.cardConnections.append(connect(item, &QQuickItem::heightChanged, this, syncNow));
+        entry.cardConnections.append(connect(item, &QQuickItem::visibleChanged, this, syncNow));
     }
 }
 
-bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
+void PopupEffects::releaseIfUntracked(QQuickWindow *window)
+{
+    auto it = m_trackedWindows.find(window);
+    if (it == m_trackedWindows.end()) {
+        return;
+    }
+    if (!it->blurEnabled && !it->hasSlide) {
+        clearCardConnections(*it);
+        QObject::disconnect(it->frameSyncConnection);
+        m_trackedWindows.erase(it);
+        m_forwardingSlideEvent.remove(window);
+        window->removeEventFilter(this);
+    }
+}
+
+void PopupEffects::applyTrackedSlide(QQuickWindow *window)
+{
+    if (!window) {
+        return;
+    }
+    const auto it = m_trackedWindows.constFind(window);
+    if (it == m_trackedWindows.constEnd() || !it->hasSlide) {
+        return;
+    }
+    KWindowEffects::slideWindow(window, it->slideLocation, std::max(0, it->slideOffset));
+}
+
+void PopupEffects::setPanelPopupSlide(QQuickItem *content, int plasmaLocation, int offset)
+{
+    auto *window = content ? content->window() : nullptr;
+    if (!window) {
+        return;
+    }
+    KWindowEffects::SlideFromLocation loc = KWindowEffects::BottomEdge;
+    switch (plasmaLocation) {
+    case 3: // Plasma::Types::TopEdge
+        loc = KWindowEffects::TopEdge;
+        break;
+    case 4: // Plasma::Types::BottomEdge
+        loc = KWindowEffects::BottomEdge;
+        break;
+    case 5: // Plasma::Types::LeftEdge
+        loc = KWindowEffects::LeftEdge;
+        break;
+    case 6: // Plasma::Types::RightEdge
+        loc = KWindowEffects::RightEdge;
+        break;
+    default:
+        break;
+    }
+    TrackedWindow &entry = ensureTrackedWindow(window);
+    entry.content = content;
+    entry.hasSlide = true;
+    entry.slideLocation = loc;
+    entry.slideOffset = std::max(0, offset);
+    applyTrackedSlide(window);
+    // Keep PopupEffects ahead of KWindowEffects' internal Wayland WindowEffects filter
+    // (installed lazily by slideWindow) so re-dispatched events run each filter once.
+    window->installEventFilter(this);
+}
+
+void PopupEffects::setNotificationPopupSlide(QQuickItem *content, int offset, bool leftEdge)
+{
+    auto *window = content ? content->window() : nullptr;
+    if (!window) {
+        return;
+    }
+    TrackedWindow &entry = ensureTrackedWindow(window);
+    entry.content = content;
+    entry.hasSlide = true;
+    entry.slideLocation = leftEdge ? KWindowEffects::LeftEdge : KWindowEffects::RightEdge;
+    entry.slideOffset = std::max(0, offset);
+    applyTrackedSlide(window);
+    window->installEventFilter(this);
+}
+
+bool PopupEffects::applyTrackedBlur(QQuickWindow *window, bool force)
 {
     if (!window || !window->isVisible()) {
         return false;
     }
-    const auto it = m_trackedWindows.constFind(window);
-    if (it == m_trackedWindows.constEnd() || !it->enabled) {
-        KWindowEffects::enableBlurBehind(window, false);
+    auto it = m_trackedWindows.find(window);
+    if (it == m_trackedWindows.end() || !it->blurEnabled) {
+        if (force || (it != m_trackedWindows.end() && (!it->hasAppliedBlurState || it->lastAppliedBlurEnabled))) {
+            KWindowEffects::enableBlurBehind(window, false);
+            if (it != m_trackedWindows.end()) {
+                it->hasAppliedBlurState = true;
+                it->lastAppliedBlurEnabled = false;
+                it->lastAppliedMask = QRegion();
+            }
+        }
         return false;
     }
     const auto &cards = it->cards;
@@ -113,9 +286,34 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
     bool enabled = transparencyEffectsEnabled()
         && KConfigGroup(&config, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
         && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
-    const QRect windowRect(QPoint(0, 0), window->size());
-    const QRectF windowBounds(windowRect);
-    enabled = enabled && !windowRect.isEmpty() && !cards.isEmpty() && std::isfinite(radius) && radius >= 0;
+
+    QRect effectiveWindowRect(QPoint(0, 0), window->size());
+    // During synchronous QEvent::Show (e.g. switching from 626 DIP Start to 758 DIP
+    // Search), QML rootItem/dialogBlurSurface already holds the target size before
+    // PlasmaQuick::Dialog finishes resizing QQuickWindow::size(). Unite with positive
+    // content bounds so the initial Wayland blur commit never clips the right strip.
+    if (QQuickItem *content = it->content.data(); content && content->window() == window) {
+        const QRect contentSceneRect = content->mapRectToScene(content->boundingRect()).toAlignedRect();
+        if (contentSceneRect.width() > 0 && contentSceneRect.height() > 0) {
+            effectiveWindowRect = effectiveWindowRect.united(
+                QRect(0, 0, std::max(effectiveWindowRect.width(), contentSceneRect.right() + 1),
+                      std::max(effectiveWindowRect.height(), contentSceneRect.bottom() + 1)));
+        }
+    }
+    for (const auto &ptr : cards) {
+        if (QQuickItem *card = ptr.data(); isItemVisibleInWindow(card, window)) {
+            const QRect cardRect = card->mapRectToScene(card->boundingRect()).toAlignedRect();
+            if (cardRect.left() >= -2 && cardRect.top() >= -2
+                && cardRect.width() > 0 && cardRect.height() > 0) {
+                effectiveWindowRect = effectiveWindowRect.united(
+                    QRect(0, 0, std::max(effectiveWindowRect.width(), cardRect.right() + 1),
+                          std::max(effectiveWindowRect.height(), cardRect.bottom() + 1)));
+            }
+        }
+    }
+
+    const QRectF windowBounds(effectiveWindowRect);
+    enabled = enabled && !effectiveWindowRect.isEmpty() && !cards.isEmpty() && std::isfinite(radius) && radius >= 0;
     QRegion mask;
     if (enabled) {
         QPainterPath clip;
@@ -123,7 +321,7 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
         QSet<QQuickItem *> seen;
         for (const auto &ptr : cards) {
             QQuickItem *item = ptr.data();
-            if (!item || item->window() != window || !item->isVisible()) {
+            if (!isItemVisibleInWindow(item, window)) {
                 enabled = false;
                 break;
             }
@@ -152,7 +350,7 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
                 path = path.intersected(clip);
             }
             const QRegion card = QRegion(path.toFillPolygon().toPolygon(), Qt::WindingFill)
-                .intersected(windowRect);
+                .intersected(effectiveWindowRect);
             if (card.isEmpty()) {
                 enabled = false;
                 break;
@@ -163,17 +361,26 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window)
     // An empty QRegion means whole-window blur in KWindowEffects.
     // Explicitly disable in that case so the desktop gap stays clear.
     enabled = enabled && !mask.isEmpty();
-    KWindowEffects::enableBlurBehind(window, enabled, enabled ? mask : QRegion());
+    const QRegion targetMask = enabled ? mask : QRegion();
+    if (!force && it->hasAppliedBlurState
+        && it->lastAppliedBlurEnabled == enabled && it->lastAppliedMask == targetMask) {
+        return enabled;
+    }
+    it->hasAppliedBlurState = true;
+    it->lastAppliedBlurEnabled = enabled;
+    it->lastAppliedMask = targetMask;
+    KWindowEffects::enableBlurBehind(window, enabled, targetMask);
     return enabled;
 }
 
 void PopupEffects::scheduleReassert(QQuickWindow *window)
 {
     auto it = m_trackedWindows.find(window);
-    if (it == m_trackedWindows.end() || !it->enabled || it->reassertQueued) {
+    if (it == m_trackedWindows.end() || (!it->blurEnabled && !it->hasSlide) || it->reassertQueued) {
         return;
     }
     it->reassertQueued = true;
+    it->forceNextFrameBlur = true;
     QPointer<QQuickWindow> guarded(window);
     QTimer::singleShot(0, this, [this, guarded]() {
         auto *win = guarded.data();
@@ -185,8 +392,15 @@ void PopupEffects::scheduleReassert(QQuickWindow *window)
             return;
         }
         entry->reassertQueued = false;
-        if (entry->enabled && win->isVisible()) {
-            applyTrackedBlur(win);
+        if (win->isVisible()) {
+            applyTrackedSlide(win);
+            if (entry->blurEnabled) {
+                // Force=true because libplasma's DialogPrivate::updateTheme clears
+                // KWindowEffects::enableBlurBehind on NoBackground dialogs (Win+A / Win+N)
+                // without PopupEffects knowing.
+                entry->forceNextFrameBlur = true;
+                applyTrackedBlur(win, true);
+            }
         }
     });
 }
@@ -196,23 +410,57 @@ bool PopupEffects::eventFilter(QObject *watched, QEvent *event)
     auto *window = qobject_cast<QQuickWindow *>(watched);
     if (window && m_trackedWindows.contains(window)) {
         switch (event->type()) {
-        case QEvent::Show:
-        case QEvent::Resize:
-        case QEvent::Expose:
         case QEvent::PlatformSurface: {
-            // libplasma's DialogPrivate::updateTheme clears KWindowEffects blur
-            // on NoBackground/StandardBackground dialogs during Show/Resize/Expose.
-            // Re-apply right after the event completes and again after Wayland configure.
-            scheduleReassert(window);
-            if (event->type() == QEvent::Show || event->type() == QEvent::Resize) {
+            // Never intercept or consume PlatformSurface: PlasmaShellWaylandIntegration::eventFilter
+            // and KF6WindowSystemKWaylandPlugin (WindowEffects / WindowShadow) must observe
+            // SurfaceCreated directly to construct org_kde_plasma_surface for popup positioning.
+            auto it = m_trackedWindows.find(window);
+            if (it != m_trackedWindows.end()) {
+                it->hasAppliedBlurState = false;
+                it->lastAppliedMask = QRegion();
+                it->forceNextFrameBlur = true;
+                scheduleReassert(window);
+            }
+            break;
+        }
+        case QEvent::Show:
+        case QEvent::Hide:
+        case QEvent::Resize:
+        case QEvent::Expose: {
+            if (!m_forwardingSlideEvent.contains(window)) {
+                // PlasmaQuick::Dialog::event(Show/Hide/Expose) overwrites KWindowEffects::slideWindow
+                // (with offset = -1) and KWindowEffects::enableBlurBehind(false) on NoBackground
+                // dialogs (Win+A & Win+N). Temporarily detach this filter and dispatch via
+                // QCoreApplication::sendEvent so ALL sibling filters (PlasmaShellWaylandIntegration,
+                // WindowEffects, WindowShadow, WindowResizeHandler, EdgeEventForwarder) and
+                // Dialog::event() run in exact Qt order first; then synchronously re-assert our
+                // slide offset and rounded card blur mask before Wayland commits the frame.
                 QPointer<QQuickWindow> guarded(window);
-                for (const int delayMs : {32, 80}) {
-                    QTimer::singleShot(delayMs, this, [this, guarded]() {
-                        if (auto *win = guarded.data(); win && win->isVisible() && m_trackedWindows.contains(win)) {
-                            applyTrackedBlur(win);
+                m_forwardingSlideEvent.insert(window);
+                window->removeEventFilter(this);
+                QCoreApplication::sendEvent(window, event);
+                if (QQuickWindow *win = guarded.data()) {
+                    m_forwardingSlideEvent.remove(win);
+                    auto it = m_trackedWindows.find(win);
+                    if (it != m_trackedWindows.end()) {
+                        applyTrackedSlide(win);
+                        if (event->type() == QEvent::Hide) {
+                            it->hasAppliedBlurState = false;
+                            it->lastAppliedMask = QRegion();
+                            it->forceNextFrameBlur = false;
+                        } else if (win->isVisible()) {
+                            it->forceNextFrameBlur = true;
+                            if (it->blurEnabled) {
+                                applyTrackedBlur(win, true);
+                            }
+                            scheduleReassert(win);
                         }
-                    });
+                        win->installEventFilter(this);
+                    }
+                } else {
+                    m_forwardingSlideEvent.remove(window);
                 }
+                return true;
             }
             break;
         }
@@ -259,31 +507,39 @@ bool PopupEffects::setPopupCardsBlur(QQuickItem *content, const QVariantList &ra
         parsedCards.append(item);
     }
     if (!enabled || parsedCards.isEmpty()) {
-        if (m_trackedWindows.remove(window) > 0) {
-            window->removeEventFilter(this);
+        auto it = m_trackedWindows.find(window);
+        if (it != m_trackedWindows.end()) {
+            clearCardConnections(*it);
+            it->cards.clear();
+            it->blurEnabled = false;
+            it->hasAppliedBlurState = false;
+            it->lastAppliedBlurEnabled = false;
+            it->lastAppliedMask = QRegion();
+            releaseIfUntracked(window);
         }
         if (window->isVisible()) {
             KWindowEffects::enableBlurBehind(window, false);
         }
         return false;
     }
-    const bool alreadyTracked = m_trackedWindows.contains(window);
-    TrackedBlur &entry = m_trackedWindows[window];
+    TrackedWindow &entry = ensureTrackedWindow(window);
     entry.content = content;
     entry.cards = std::move(parsedCards);
     entry.radius = radius;
-    entry.enabled = true;
-    if (!alreadyTracked) {
-        window->installEventFilter(this);
-        connect(window, &QObject::destroyed, this, [this, window]() {
-            m_trackedWindows.remove(window);
-        });
-    }
+    entry.blurEnabled = true;
+    entry.forceNextFrameBlur = true;
+    rebuildCardConnections(window, entry);
     if (!window->isVisible()) {
+        entry.hasAppliedBlurState = false;
+        KConfig config(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+        const bool canBlur = transparencyEffectsEnabled()
+            && KConfigGroup(&config, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
+            && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
         scheduleReassert(window);
-        return false;
+        return canBlur;
     }
-    const bool applied = applyTrackedBlur(window);
+    const bool applied = applyTrackedBlur(window, true);
+    window->installEventFilter(this);
     scheduleReassert(window);
     return applied;
 }

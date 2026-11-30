@@ -12,8 +12,8 @@ TestCase {
         return [
             {tag: "small", mode: 1, w: 1920, h: 1080, panel: 48, vertical: false, ew: 626, sw: 758, eh: 734},
             {tag: "large", mode: 2, w: 1920, h: 1080, panel: 48, vertical: false, ew: 818, sw: 992, eh: 874},
-            {tag: "auto 100 percent", mode: 0, w: 1920, h: 1080, panel: 48, vertical: false, ew: 818, sw: 992, eh: 874},
-            {tag: "auto 2560x1600 at 150 percent", mode: 0, w: 1707, h: 1067, panel: 48, vertical: false, ew: 818, sw: 992, eh: 874},
+            {tag: "auto 100 percent", mode: 0, w: 1920, h: 1080, panel: 48, vertical: false, ew: 626, sw: 758, eh: 734},
+            {tag: "auto 2560x1600 at 150 percent", mode: 0, w: 1707, h: 1067, panel: 48, vertical: false, ew: 626, sw: 758, eh: 734},
             {tag: "auto 125 percent", mode: 0, w: 1536, h: 864, panel: 48, vertical: false, ew: 626, sw: 758, eh: 734},
             {tag: "auto 150 percent", mode: 0, w: 1280, h: 720, panel: 48, vertical: false, ew: 626, sw: 758, eh: 622},
             {tag: "auto 200 percent", mode: 0, w: 960, h: 540, panel: 48, vertical: false, ew: 626, sw: 758, eh: 442},
@@ -50,6 +50,68 @@ TestCase {
         compare(Geometry.availableExtent(48, 48, 24, 720), 1);
         compare(Geometry.availableExtent(0, 48, 24, 720), 720);
         compare(Geometry.availableExtent(Infinity, 48, 24, 720), 720);
+    }
+
+    function test_resolveScreenGeometryForChildApplets() {
+        const emptyPlasmoidScreen = {x: 0, y: 0, width: 0, height: 0};
+        const fromWindow = Geometry.resolveScreenGeometry(
+            {screen: {virtualX: 0, virtualY: 0, width: 1707, height: 1067}},
+            {screenGeometry: {x: 0, y: 0, width: 1280, height: 720}},
+            emptyPlasmoidScreen
+        );
+        compare(fromWindow.width, 1707);
+        compare(fromWindow.height, 1067);
+        const startAuto = PopupPosition.surfaceSize(0, fromWindow, 48, false, 25, false);
+        compare(startAuto.width, 626);
+        compare(startAuto.height, 734);
+        const searchAuto = PopupPosition.surfaceSize(0, fromWindow, 48, false, 25, true);
+        compare(searchAuto.width, 758);
+        compare(searchAuto.height, 734);
+        const startLarge = PopupPosition.surfaceSize(2, fromWindow, 48, false, 25, false);
+        compare(startLarge.width, 818);
+        compare(startLarge.height, 874);
+
+        const fromContainment = Geometry.resolveScreenGeometry(
+            null,
+            {screenGeometry: {x: 1920, y: 0, width: 1707, height: 1067}},
+            emptyPlasmoidScreen
+        );
+        compare(fromContainment.x, 1920);
+        compare(fromContainment.width, 1707);
+
+        const fallbackZero = Geometry.resolveScreenGeometry(null, null, emptyPlasmoidScreen);
+        compare(fallbackZero.width, 0);
+        compare(fallbackZero.height, 0);
+    }
+
+    function test_horizontalAnchorSpanDefeatsCenterSnap() {
+        const screen = {x: 0, width: 1707};
+        const panel = {x: 0, width: 1707};
+        const startBtn = {x: 4, width: 44};
+        const searchBtn = {x: 52, width: 44};
+
+        // Start (642 outer): anchor scene left = 12, width = 642 -> zero center-snap radius
+        const startSpan = PopupPosition.horizontalAnchorSpan(0, screen, startBtn, panel, 642, null, false);
+        compare(startBtn.x + startSpan.x, 12);
+        compare(startSpan.width, 642);
+
+        // Start-origin Search (774 outer): anchor scene left = 12, width = 774
+        const startSearchSpan = PopupPosition.horizontalAnchorSpan(0, screen, startBtn, panel, 774, null, false);
+        compare(startBtn.x + startSearchSpan.x, 12);
+        compare(startSearchSpan.width, 774);
+
+        // Taskbar-origin Search (774 outer): anchor scene left = 52 (flush with Search icon), width = 774
+        const taskbarSearchSpan = PopupPosition.horizontalAnchorSpan(0, screen, startBtn, panel, 774, searchBtn, false);
+        compare(startBtn.x + taskbarSearchSpan.x, 52);
+        compare(taskbarSearchSpan.width, 774);
+
+        // Short dock panel (width 500 < 774): bounded symmetrically inside panel around desired center
+        const shortPanel = {x: 400, width: 500};
+        const dockBtn = {x: 430, width: 44};
+        const dockSpan = PopupPosition.horizontalAnchorSpan(2, screen, dockBtn, shortPanel, 774, null, false);
+        verify(dockBtn.x + dockSpan.x >= shortPanel.x);
+        verify(dockBtn.x + dockSpan.x + dockSpan.width <= shortPanel.x + shortPanel.width);
+        compare(Math.round(dockBtn.x + dockSpan.x + dockSpan.width / 2), 650);
     }
 
     function test_taskbarSearchAnchor() {

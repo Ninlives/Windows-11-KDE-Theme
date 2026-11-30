@@ -32,54 +32,19 @@ constexpr const char kWindowFragmentShader[] = R"GLSL(#version 140
 #include "colormanagement.glsl"
 
 uniform sampler2D sampler;
-uniform sampler2D u_micaSampler;
 uniform vec4 modulation;
 
 uniform vec2 u_frameSize;       // (frameW, frameH) in scaled pixels; position0 == (0,0) at frame top-left
-uniform vec4 u_contentsRect;    // (clientOffX, clientOffY, clientW, clientH) relative to frame top-left
 uniform vec4 u_radius;
 uniform vec4 u_borderColor;     // straight sRGB + alpha
 uniform float u_borderThickness;
 uniform vec3 u_shadowParams;
 uniform float u_smokeAlpha;
-uniform vec3 u_micaParams;      // (enabled, tintOpacity, activeWeight)
-uniform vec3 u_micaTint;        // straight sRGB (#202020 dark / #F3F3F3 light / accent)
-uniform vec3 u_baseFrameColor;  // current static Aurorae titlebar fill in straight sRGB
-uniform vec4 u_screenUvRect;    // (u0, v0, duPerPx, dvPerPx) mapping position0 -> output wallpaper UV
 
 in vec2 texcoord0;
 in vec2 position0;
 
 out vec4 fragColor;
-
-float d2dLuminance(vec3 c)
-{
-    return dot(c, vec3(0.30, 0.59, 0.11));
-}
-
-vec3 clipColor(vec3 c)
-{
-    float l = d2dLuminance(c);
-    float n = min(min(c.r, c.g), c.b);
-    float x = max(max(c.r, c.g), c.b);
-    if (n < 0.0 && (l - n) > 1e-5) {
-        c = l + ((c - l) * l) / (l - n);
-    }
-    if (x > 1.0 && (x - l) > 1e-5) {
-        c = l + ((c - l) * (1.0 - l)) / (x - l);
-    }
-    return clamp(c, 0.0, 1.0);
-}
-
-vec3 winuiMicaLinear(vec2 wallUv, vec3 tintSrgb, float tintOpacity)
-{
-    vec3 wallSrgb = clamp(texture(u_micaSampler, clamp(wallUv, 0.0, 1.0)).rgb, 0.0, 1.0);
-    vec3 cleanTint = clamp(tintSrgb, 0.0, 1.0);
-    float targetLum = d2dLuminance(cleanTint);
-    vec3 lumSrgb = clipColor(wallSrgb + (targetLum - d2dLuminance(wallSrgb)));
-    vec3 mixedLin = mix(srgbToLinear(lumSrgb), srgbToLinear(cleanTint), tintOpacity);
-    return clamp(mixedLin, 0.0, 1.0);
-}
 
 bool inRoundedQuadrant(vec2 rel, vec2 halfExtents, vec4 radius)
 {
@@ -124,27 +89,6 @@ void main(void)
                                   sourceTransferFunctionParams.x,
                                   sourceTransferFunctionParams.y);
     float refNits = max(sourceReferenceLuminance, 1.0);
-
-    // Spatially-sampled Windows 11 26H2 GPU Mica exclusively on decorated SSD Aurorae titlebar band,
-    // leaving client contentsRect and caption button glyphs completely untouched.
-    if (u_micaParams.x > 0.5 && u_micaParams.z > 0.005 && shapeMask > 0.001 && u_contentsRect.y > 1.0) {
-        bool inTitlebarBand = (position0.x >= 0.0 && position0.x <= u_frameSize.x)
-            && (position0.y >= 0.0 && position0.y < u_contentsRect.y);
-        if (inTitlebarBand && texNits.a > 0.95) {
-            vec3 straightLin = clamp((texNits.rgb / texNits.a) / refNits, 0.0, 1.0);
-            vec3 straightSrgb = linearToSrgb(straightLin);
-            vec3 diff = abs(straightSrgb - u_baseFrameColor);
-            float maxDiff = max(diff.r, max(diff.g, diff.b));
-            float bgMatch = (1.0 - smoothstep(0.025, 0.12, maxDiff)) * u_micaParams.z;
-            if (bgMatch > 0.002) {
-                vec2 wallUv = u_screenUvRect.xy + position0 * u_screenUvRect.zw;
-                vec3 micaLin = winuiMicaLinear(wallUv, u_micaTint, u_micaParams.y);
-                vec3 baseLin = srgbToLinear(clamp(u_baseFrameColor, 0.0, 1.0));
-                vec3 outLin = clamp(straightLin + (micaLin - baseLin) * bgMatch, 0.0, 1.0);
-                texNits.rgb = outLin * refNits * texNits.a;
-            }
-        }
-    }
 
     // Windows 11 26H2 SmokeFillColorDefault (#4D000000) dim on modal parent windows.
     if (u_smokeAlpha > 0.001 && shapeMask > 0.001) {
@@ -307,15 +251,18 @@ void main(void)
     vec3 backdropLin = clamp(nits.rgb / refNits, 0.0, 1.0);
     vec3 backdropSrgb = linearToSrgb(backdropLin);
 
-    // Direct2D D2D1_BLEND_MODE_LUMINOSITY in perceptual sRGB + DWM scRGB linear-light tint + WinUI grain.
+    // Direct2D AcrylicBrush effect graph (21h1_themeresources.xbf / TaskbarResources.xbf):
+    // 1. D2D1_BLEND_MODE_LUMINOSITY in perceptual sRGB;
+    // 2. D2D1_COMPOSITE_MODE_SOURCE_OVER TintColor blend in perceptual sRGB;
+    // 3. Additive NoiseAsset_256X256_PNG monochrome grain (Opacity = 0.02).
     vec3 tintSrgb = clamp(u_acrylicTint.rgb, 0.0, 1.0);
     float bLum = d2dLuminance(backdropSrgb);
     float tLum = d2dLuminance(tintSrgb);
     float targetLum = mix(bLum, tLum, u_acrylicParams.x);
     vec3 lumSrgb = clipColor(backdropSrgb + (targetLum - bLum));
 
-    vec3 mixedLin = mix(srgbToLinear(lumSrgb), srgbToLinear(tintSrgb), u_acrylicTint.a);
-    vec3 outSrgb = clamp(linearToSrgb(mixedLin) + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
+    vec3 compSrgb = mix(lumSrgb, tintSrgb, clamp(u_acrylicTint.a, 0.0, 1.0));
+    vec3 outSrgb = clamp(compSrgb + acrylicGrain(gl_FragCoord.xy) * (2.0 * u_acrylicParams.y), 0.0, 1.0);
     vec3 targetLin = srgbToLinear(outSrgb);
 
     // When compositing beneath a surface that carries a non-zero base SVG fill (such as Dock
@@ -356,17 +303,11 @@ CornersShaderManager::CornersShaderManager()
 
     if (m_windowShader) {
         m_locFrameSize = m_windowShader->uniformLocation("u_frameSize");
-        m_locContentsRect = m_windowShader->uniformLocation("u_contentsRect");
         m_locRadius = m_windowShader->uniformLocation("u_radius");
         m_locBorderColor = m_windowShader->uniformLocation("u_borderColor");
         m_locBorderThickness = m_windowShader->uniformLocation("u_borderThickness");
         m_locShadowParams = m_windowShader->uniformLocation("u_shadowParams");
         m_locSmokeAlpha = m_windowShader->uniformLocation("u_smokeAlpha");
-        m_locMicaSampler = m_windowShader->uniformLocation("u_micaSampler");
-        m_locMicaParams = m_windowShader->uniformLocation("u_micaParams");
-        m_locMicaTint = m_windowShader->uniformLocation("u_micaTint");
-        m_locBaseFrameColor = m_windowShader->uniformLocation("u_baseFrameColor");
-        m_locScreenUvRect = m_windowShader->uniformLocation("u_screenUvRect");
     }
 
     m_shadowShader = mgr->generateCustomShader(
@@ -419,7 +360,6 @@ void CornersShaderManager::applyWindowUniforms(const WindowCornerUniforms &u) co
     auto *mgr = KWin::ShaderManager::instance();
     mgr->pushShader(m_windowShader.get());
     m_windowShader->setUniform(m_locFrameSize, u.frameSizePx);
-    m_windowShader->setUniform(m_locContentsRect, u.contentsRectPx);
     m_windowShader->setUniform(m_locRadius, u.cornerRadiusPx);
     m_windowShader->setUniform(m_locBorderColor,
                                QVector4D(float(u.borderColor.redF()),
@@ -430,24 +370,6 @@ void CornersShaderManager::applyWindowUniforms(const WindowCornerUniforms &u) co
     m_windowShader->setUniform(m_locShadowParams,
                                QVector3D(u.shadowSpreadPx, u.shadowPeakAlpha, u.shadowMode));
     m_windowShader->setUniform(m_locSmokeAlpha, u.smokeAlpha);
-
-    const bool bindMica = u.micaEnabled && u.micaTexture != nullptr && !u.micaTexture->isNull();
-    // Bind Mica wallpaper texture on GL_TEXTURE4 so KWin's OffscreenData::maybeRender
-    // (which uses GL_TEXTURE0 / GL_TEXTURE1) never clobbers the wallpaper sampler.
-    m_windowShader->setUniform(m_locMicaSampler, bindMica ? 4 : 0);
-    m_windowShader->setUniform(m_locMicaParams,
-                               QVector3D(bindMica ? 1.0f : 0.0f,
-                                         u.micaTintOpacity,
-                                         bindMica ? u.micaActiveWeight : 0.0f));
-    m_windowShader->setUniform(m_locMicaTint,
-                               QVector3D(float(u.micaTintColor.redF()),
-                                         float(u.micaTintColor.greenF()),
-                                         float(u.micaTintColor.blueF())));
-    m_windowShader->setUniform(m_locBaseFrameColor,
-                               QVector3D(float(u.baseFrameColor.redF()),
-                                         float(u.baseFrameColor.greenF()),
-                                         float(u.baseFrameColor.blueF())));
-    m_windowShader->setUniform(m_locScreenUvRect, u.screenUvRect);
     mgr->popShader();
 }
 

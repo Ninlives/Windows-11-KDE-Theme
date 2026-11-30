@@ -402,7 +402,8 @@ FloatingToolTipArea {
         mainItem.pidParent = Qt.binding(() => model.AppPid);
         mainItem.windows = Qt.binding(() => model.WinIdList ?? []);
         mainItem.isGroup = Qt.binding(() => model.IsGroupParent);
-        mainItem.icon = Qt.binding(() => model.decoration);
+        mainItem.icon = Qt.binding(() => task.tasksRoot.backend.normalizedPanelIcon(
+            model.decoration, model.LauncherUrlWithoutIcon, task.tasksRoot.backend.iconThemeRevision));
         mainItem.launcherUrl = Qt.binding(() => model.LauncherUrlWithoutIcon);
         mainItem.isLauncher = Qt.binding(() => model.IsLauncher);
         mainItem.isMinimized = Qt.binding(() => model.IsMinimized);
@@ -626,27 +627,38 @@ FloatingToolTipArea {
 
     readonly property bool darkTaskbar: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.textColor)
         === Kirigami.ColorUtils.Light
+    readonly property bool isAttentionState: Boolean(task.model?.IsDemandingAttention)
+        || Boolean(task.smartLauncherItem && task.smartLauncherItem.urgent)
     readonly property bool multiWindowStacked: !task.inPopup && task.tasksRoot.iconsOnly
         && Boolean(task.model?.IsGroupParent) && task.childCount > 1
         && (Boolean(task.model?.IsActive) || frame.isHovered)
 
-    // Windows 11 26H2 TaskListButtonResources.xbf MultiWindowElement:
-    // stacked secondary backplate peeking on the trailing side of grouped apps.
+    // Windows 11 26H2 TaskListButtonResources.xbf MultiWindowElement +
+    // BackgroundElementMultiWindowMargin: trailing stacked card shares TaskbarTheme
+    // Primary / Secondary / Tertiary / Stroke tokens without exceeding the 40 DIP button slot.
     Rectangle {
         id: multiWindowBackplate
         objectName: "wmTaskMultiWindowBackplate"
         visible: task.multiWindowStacked && width > 4 && height > 4
         readonly property real tileInset: TaskbarGeometry.panelTileInset()
         readonly property real baseTile: Math.max(0, Math.min(frame.width, frame.height) - 2 * tileInset)
+        readonly property real stackStep: TaskbarGeometry.multiWindowTrailingInset
         readonly property bool mirroredRow: !task.tasksRoot.vertical && Boolean(task.hostTaskList?.LayoutMirroring.enabled)
-        x: frame.x + (frame.width - baseTile) / 2 + (task.tasksRoot.vertical ? 2 : (mirroredRow ? -2 : 2))
-        y: frame.y + (frame.height - baseTile) / 2 + 2
-        width: Math.max(0, baseTile - (task.tasksRoot.vertical ? 4 : 0))
-        height: Math.max(0, baseTile - (task.tasksRoot.vertical ? 0 : 4))
+        readonly property bool isActiveWin: Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive)
+        x: task.tasksRoot.vertical
+            ? frame.x + (frame.width - width) / 2
+            : frame.x + (frame.width - baseTile) / 2 + (mirroredRow ? 0 : stackStep)
+        y: task.tasksRoot.vertical
+            ? frame.y + (frame.height - baseTile) / 2 + stackStep
+            : frame.y + (frame.height - height) / 2
+        width: Math.max(0, baseTile - (task.tasksRoot.vertical ? 4 : stackStep))
+        height: Math.max(0, baseTile - (task.tasksRoot.vertical ? stackStep : 4))
         radius: ControlMetrics.controlCornerRadius
-        color: task.darkTaskbar ? "#0AFFFFFF" : "#4CFFFFFF"
+        color: ControlMetrics.taskbarTileFill(
+            task.darkTaskbar, isActiveWin, frame.isHovered, task.taskPressed, task.isAttentionState)
         border.width: 1
-        border.color: task.darkTaskbar ? "#1AFFFFFF" : "#0F000000"
+        border.color: ControlMetrics.taskbarTileStroke(
+            task.darkTaskbar, isActiveWin, frame.isHovered, task.taskPressed, task.isAttentionState)
     }
 
     KSvg.FrameSvgItem {
@@ -712,35 +724,29 @@ FloatingToolTipArea {
     }
 
     // Genuine Windows 11 26H2 TaskListButton 40x40 DIP tile & animated RunningIndicator pill
-    // for icons-only taskbar mode, matching Start / Search / Task View hover geometry and
-    // SystemAccentColorLight2 active indicator transitions.
+    // bound to TaskbarThemeLight.xbf / TaskbarThemeDark.xbf Primary, Secondary, Tertiary, Stroke,
+    // RequestingAttentionBrush, and IconPressedOpacity tokens.
     Rectangle {
         id: panelTaskTile
         objectName: "wmTaskPanelTile"
         visible: iconBox.panelIconOnly && width > 4 && height > 4
         readonly property real tileInset: TaskbarGeometry.panelTileInset()
         readonly property real tileExtent: Math.max(0, Math.min(frame.width, frame.height) - 2 * tileInset)
+        readonly property real stackShrink: task.multiWindowStacked ? TaskbarGeometry.multiWindowTrailingInset : 0
+        readonly property bool mirroredRow: !task.tasksRoot.vertical && Boolean(task.hostTaskList?.LayoutMirroring.enabled)
         readonly property bool isActiveWin: Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive)
         readonly property bool isHoveredTile: frame.isHovered
-        readonly property color inkColor: task.darkTaskbar ? "#FFFFFF" : "#000000"
-        readonly property real fillAlpha: {
-            if (isActiveWin) {
-                if (task.taskPressed) return task.darkTaskbar ? 0.06 : 0.42;
-                if (isHoveredTile) return task.darkTaskbar ? 0.115 : 0.68;
-                return task.darkTaskbar ? 0.085 : 0.54;
-            }
-            if (task.taskPressed) return task.darkTaskbar ? (10 / 255) : (6 / 255);
-            if (isHoveredTile) return task.darkTaskbar ? 0.06 : 0.035;
-            return 0.0;
-        }
-        x: frame.x + (frame.width - tileExtent) / 2
+        readonly property bool showTileChrome: isActiveWin || isHoveredTile || task.taskPressed || task.isAttentionState
+        x: frame.x + (frame.width - tileExtent) / 2 + (!task.tasksRoot.vertical && mirroredRow ? stackShrink : 0)
         y: frame.y + (frame.height - tileExtent) / 2
-        width: tileExtent
-        height: tileExtent
+        width: Math.max(0, tileExtent - (task.tasksRoot.vertical ? 0 : stackShrink))
+        height: Math.max(0, tileExtent - (task.tasksRoot.vertical ? stackShrink : 0))
         radius: ControlMetrics.controlCornerRadius
-        color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, fillAlpha)
-        border.width: fillAlpha > 0.001 ? 1 : 0
-        border.color: Qt.rgba(inkColor.r, inkColor.g, inkColor.b, isActiveWin ? 0.05 : 0.03)
+        color: ControlMetrics.taskbarTileFill(
+            task.darkTaskbar, isActiveWin, isHoveredTile, task.taskPressed, task.isAttentionState)
+        border.width: showTileChrome ? 1 : 0
+        border.color: ControlMetrics.taskbarTileStroke(
+            task.darkTaskbar, isActiveWin, isHoveredTile, task.taskPressed, task.isAttentionState)
 
         Behavior on color {
             enabled: Kirigami.Units.shortDuration > 0
@@ -751,8 +757,7 @@ FloatingToolTipArea {
     Rectangle {
         id: runningIndicator
         objectName: "wmTaskRunningIndicator"
-        readonly property bool isAttention: Boolean(task.model?.IsDemandingAttention)
-            || Boolean(task.smartLauncherItem && task.smartLauncherItem.urgent)
+        readonly property bool isAttention: task.isAttentionState
         readonly property bool isActiveWin: Boolean(task.model?.IsWindow) && Boolean(task.model?.IsActive)
         readonly property bool isRunningOrStarting: Boolean(task.model?.IsWindow) || Boolean(task.model?.IsStartup)
         readonly property real targetLength: isAttention ? 16
@@ -761,6 +766,10 @@ FloatingToolTipArea {
         readonly property real pillThickness: 3
         readonly property bool verticalEdge: Plasmoid.location === PlasmaCore.Types.LeftEdge
             || Plasmoid.location === PlasmaCore.Types.RightEdge
+        readonly property real tileInset: TaskbarGeometry.panelTileInset()
+        readonly property real baseTile: Math.max(0, Math.min(frame.width, frame.height) - 2 * tileInset)
+        readonly property real baseX: frame.x + (frame.width - baseTile) / 2
+        readonly property real baseY: frame.y + (frame.height - baseTile) / 2
 
         Behavior on pillLength {
             enabled: Kirigami.Units.shortDuration > 0
@@ -776,20 +785,20 @@ FloatingToolTipArea {
         height: verticalEdge ? pillLength : pillThickness
         radius: pillThickness / 2
         x: Plasmoid.location === PlasmaCore.Types.LeftEdge
-            ? panelTaskTile.x + 1
+            ? baseX + 1
             : Plasmoid.location === PlasmaCore.Types.RightEdge
-            ? panelTaskTile.x + panelTaskTile.width - width - 1
-            : panelTaskTile.x + (panelTaskTile.width - width) / 2
+            ? baseX + baseTile - width - 1
+            : frame.x + (frame.width - width) / 2
         y: Plasmoid.location === PlasmaCore.Types.TopEdge
-            ? panelTaskTile.y + 1
+            ? baseY + 1
             : verticalEdge
-            ? panelTaskTile.y + (panelTaskTile.height - height) / 2
-            : panelTaskTile.y + panelTaskTile.height - height - 1
-        color: isAttention
-            ? (task.darkTaskbar ? "#FCE100" : "#D83B01")
-            : isActiveWin
-            ? (Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor)
-            : (task.darkTaskbar ? "#8A8A8A" : "#757575")
+            ? frame.y + (frame.height - height) / 2
+            : baseY + baseTile - height - 1
+        color: ControlMetrics.taskbarRunningIndicatorColor(
+            task.darkTaskbar,
+            isActiveWin,
+            isAttention,
+            Kirigami.Theme.focusColor.a > 0 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor)
 
         Behavior on color {
             enabled: Kirigami.Units.shortDuration > 0
@@ -879,7 +888,7 @@ FloatingToolTipArea {
             enabled: true
             scale: task.iconAnimScale
             opacity: iconBox.panelIconOnly && task.taskPressed
-                ? (task.darkTaskbar ? 0.80 : 0.72) : 1.0
+                ? ControlMetrics.taskbarIconPressedOpacity(task.darkTaskbar) : 1.0
             Behavior on opacity {
                 enabled: Kirigami.Units.shortDuration > 0
                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
@@ -890,8 +899,9 @@ FloatingToolTipArea {
             }
 
             source: iconBox.panelIconOnly
-                ? task.tasksRoot.backend.normalizedPanelIcon(task.model.decoration)
-                : task.model.decoration
+                ? task.tasksRoot.backend.normalizedPanelIcon(
+                    task.model.decoration, task.model.LauncherUrlWithoutIcon, task.tasksRoot.backend.iconThemeRevision)
+                : (task.tasksRoot.backend.iconThemeRevision >= 0 ? task.model.decoration : task.model.decoration)
         }
 
         states: [

@@ -76,6 +76,7 @@ PlasmoidItem {
                 hovered: taskViewButton.showHovered
                 pressed: taskViewButton.showPressed
                 darkTheme: taskViewButton.darkTheme
+                nativeSource: root.shellTaskViewSource
             }
         }
         text: i18ndc("plasma_applet_org.kde.windowsmodern.taskview", "@action:button taskbar button", "Task View")

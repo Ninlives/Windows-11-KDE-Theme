@@ -15,6 +15,7 @@ Item {
     objectName: "wmStartLogoIcon"
 
     property bool hovered: false
+    property bool pressed: false
     property bool menuOpen: false
     property real animScale: 1.0
     property real pressTint: 0.0
@@ -24,6 +25,21 @@ Item {
     property real orbitMix: 0.0
     property real waveProgress: 0.0
     property real activeMix: menuOpen ? 1.0 : 0.0
+
+    onPressedChanged: {
+        if (!pressed && elasticPhase === "idle" && (animScale < 0.99 || pressTint > 0.01 || innerPull > 0.01)) {
+            cancelPress();
+        }
+    }
+    onVisibleChanged: {
+        if (!visible) {
+            stopElastic();
+            animScale = 1.0;
+            pressTint = 0.0;
+            reboundGleam = 0.0;
+            innerPull = 0.0;
+        }
+    }
 
     property string elasticPhase: "idle" // "idle" | "press" | "reboundUp" | "reboundSettle" | "cancel"
     property real elasticElapsed: 0.0
@@ -116,8 +132,7 @@ Item {
 
     function paneStopColor(paneIndex, darkRestHex, lightRestHex, pressedHex, gleamHex) {
         const restHex = logo.isDarkPanel ? darkRestHex : lightRestHex;
-        const activeRest = logo.mixColor(restHex, gleamHex,
-            logo.activeMix * 0.10 + (logo.hovered ? 0.06 : 0.0));
+        const activeRest = logo.mixColor(restHex, gleamHex, logo.activeMix * 0.10);
         const withGleam = logo.mixColor(activeRest, gleamHex, logo.reboundGleam * 0.30);
         const withPress = logo.mixColor(withGleam, pressedHex, logo.pressTint * 0.72);
         return logo.paneWaveColor(paneIndex, withPress);

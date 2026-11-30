@@ -108,11 +108,12 @@ def process(path):
     for bar in BARS:                                     # 1. padding under the bar
         text = set_attr(text, bar, "y", BAR_Y)
 
+    brighter_opacity = "0.80" if 'stroke="#000000"' in text else "0.40"
     out = [f"  {BEGIN}"]
     for state, (tile, bar, extra) in HOVER.items():      # 2. hover variants
         tile_use = f'<use xlink:href="#{tile}"/>'
-        if extra == "brighter":                          # active + hover: one step brighter tile
-            tile_use = f'<use xlink:href="#{tile}"/><use xlink:href="#{tile}" opacity="0.35"/>'
+        if extra == "brighter":                          # active + hover: TaskbarTheme Primary (#15FFFFFF / #B3FFFFFF)
+            tile_use = f'<use xlink:href="#{tile}"/><use xlink:href="#{tile}" opacity="{brighter_opacity}"/>'
         bar_use = f'<use xlink:href="#{bar}"/>' if bar else ""
         out.append(f'  <g id="{state}-center">{tile_use}{bar_use}</g>')
         for p in PIECES:

@@ -18,13 +18,21 @@
 #include <KConfigWatcher>
 #include <QColor>
 #include <QHash>
+#include <QImage>
+#include <QList>
+#include <QMetaObject>
+#include <QPointer>
+#include <QRectF>
 #include <QSet>
 #include <QString>
 #include <QVector4D>
 
 #include <chrono>
+#include <cstdint>
 #include <memory>
 #include <vector>
+
+class QQuickItem;
 
 namespace KWin
 {
@@ -56,6 +64,15 @@ struct TrackedPopupState {
     bool hasAnalyticalShadow = false;
     KWin::BorderRadius savedBorderRadius;
     KWin::RectF lastShadowRepaintRect;
+};
+
+struct OverviewDockAttachment {
+    QPointer<QQuickItem> thumbnailItem;
+    QPointer<QQuickItem> backdropItem;
+    QRectF lastDockScreenRect;
+    bool layerForced = false;
+    bool savedLayerEnabled = false;
+    uint64_t appliedGeneration = 0;
 };
 
 class WindowsModernCornersEffect : public KWin::OffscreenEffect
@@ -93,9 +110,14 @@ private Q_SLOTS:
 private:
     void reloadAppearanceTokens();
     void ensureWallpaperTexture();
+    void rebuildTaskbarOverviewImage();
+    void syncOverviewDockBackdrops();
+    void cleanupOverviewDockBackdrops();
     bool ensureBackdropScratch(int widthPx, int heightPx);
+    bool ensureBlurFallbackScratch(int widthPx, int heightPx);
     void refreshModalSmokeStates();
 
+    bool isFramelessMenuOrTipPopup(const KWin::EffectWindow *w) const;
     bool shouldManageWindow(const KWin::EffectWindow *w) const;
     bool shouldManageFramelessPopup(const KWin::EffectWindow *w) const;
     bool shouldApplyAcrylicPass(const KWin::EffectWindow *w) const;
@@ -109,8 +131,11 @@ private:
     void releaseWindowState(KWin::EffectWindow *w);
     void syncPopupState(KWin::EffectWindow *w);
     void releasePopupState(KWin::EffectWindow *w);
+    void disconnectWindowSignals(KWin::EffectWindow *w);
 
-    std::vector<KWin::RectF> extractAcrylicCardsLocal(const KWin::EffectWindow *w, int mask) const;
+    std::vector<KWin::RectF> extractAcrylicCardsLocal(const KWin::EffectWindow *w,
+                                                      int mask,
+                                                      bool *usedCachedCards = nullptr) const;
     void renderAcrylicBackdrop(const KWin::RenderTarget &renderTarget,
                                const KWin::RenderViewport &viewport,
                                KWin::EffectWindow *w,
@@ -119,10 +144,11 @@ private:
                                const KWin::WindowPaintData &data);
 
     std::unique_ptr<CornersShaderManager> m_shaders;
-    std::unique_ptr<KWin::GLTexture> m_micaWallpaperTex;
     std::unique_ptr<KWin::GLTexture> m_taskbarWallpaperTex;
     std::unique_ptr<KWin::GLTexture> m_backdropTex;
     std::unique_ptr<KWin::GLFramebuffer> m_backdropFbo;
+    std::unique_ptr<KWin::GLTexture> m_blurFallbackTex;
+    std::unique_ptr<KWin::GLFramebuffer> m_blurFallbackFbo;
 
     KConfigWatcher::Ptr m_globalsWatcher;
     KConfigWatcher::Ptr m_kwinWatcher;
@@ -130,7 +156,13 @@ private:
 
     QHash<KWin::EffectWindow *, TrackedWindowState> m_windows;
     QHash<KWin::EffectWindow *, TrackedPopupState> m_popups;
-    QSet<KWin::EffectWindow *> m_connectedWindows;
+    mutable QHash<const KWin::EffectWindow *, std::vector<KWin::RectF>> m_popupCardsCache;
+    QHash<KWin::EffectWindow *, OverviewDockAttachment> m_overviewDocks;
+    QHash<KWin::EffectWindow *, QList<QMetaObject::Connection>> m_windowConnections;
+
+    QImage m_taskbarBlurredWallpaper;
+    QImage m_taskbarOverviewPreVeil;
+    uint64_t m_taskbarOverviewGeneration = 0;
 
     bool m_darkMode = true;
     bool m_transparencyEnabled = true;
@@ -143,7 +175,6 @@ private:
 
     QColor m_activeBorderColor{0x3F, 0x3F, 0x3F, 0xFF};
     QColor m_inactiveBorderColor{0x2A, 0x2A, 0x2A, 0xFF};
-    QColor m_activeFrameBaseColor{0x20, 0x20, 0x20, 0xFF};
     QColor m_taskbarAccentColor;
 
     std::chrono::steady_clock::time_point m_lastTick{};

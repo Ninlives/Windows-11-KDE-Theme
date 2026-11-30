@@ -20,6 +20,45 @@ function validRect(rect) {
         && Number.isFinite(rect.height) && rect.height > 0;
 }
 
+function makeRect(x, y, width, height) {
+    return typeof Qt !== "undefined" && typeof Qt.rect === "function"
+        ? Qt.rect(x, y, width, height)
+        : { x: x, y: y, width: width, height: height };
+}
+
+// Child panel applets (Start, Digital Clock, nested System Tray) often report an
+// empty 0x0 Plasmoid.screenGeometry on Plasma 6 until/unless queried via the live
+// panel QWindow's QScreen or parent panel Containment.
+function resolveScreenGeometry(panelWindow, containment, plasmoidScreen) {
+    const winScreen = panelWindow ? panelWindow.screen : null;
+    if (winScreen && Number.isFinite(winScreen.width) && winScreen.width > 0
+            && Number.isFinite(winScreen.height) && winScreen.height > 0) {
+        return makeRect(
+            Number.isFinite(winScreen.virtualX) ? winScreen.virtualX : 0,
+            Number.isFinite(winScreen.virtualY) ? winScreen.virtualY : 0,
+            winScreen.width,
+            winScreen.height
+        );
+    }
+    if (containment && validRect(containment.screenGeometry)) {
+        return makeRect(
+            containment.screenGeometry.x,
+            containment.screenGeometry.y,
+            containment.screenGeometry.width,
+            containment.screenGeometry.height
+        );
+    }
+    if (validRect(plasmoidScreen)) {
+        return makeRect(
+            plasmoidScreen.x,
+            plasmoidScreen.y,
+            plasmoidScreen.width,
+            plasmoidScreen.height
+        );
+    }
+    return makeRect(0, 0, 0, 0);
+}
+
 function normalOffset(edge, panel, anchor) {
     // During a screen or panel move, the two rectangles can briefly refer
     // to different outputs. Do not turn that stale delta into a popup jump.
@@ -38,4 +77,27 @@ function normalOffset(edge, panel, anchor) {
         result.x = (valid ? panel.x - anchor.x : 0) - gap; break;
     }
     return result;
+}
+
+function panelSlideOffset(edge, screen, panel, fallbackExtent) {
+    if (validRect(screen) && validRect(panel)) {
+        switch (edge) {
+        case "bottom":
+            return Math.max(0, Math.round(screen.y + screen.height - panel.y));
+        case "top":
+            return Math.max(0, Math.round(panel.y + panel.height - screen.y));
+        case "left":
+            return Math.max(0, Math.round(panel.x + panel.width - screen.x));
+        case "right":
+            return Math.max(0, Math.round(screen.x + screen.width - panel.x));
+        }
+    }
+    return Math.max(0, Math.round(Number.isFinite(fallbackExtent) ? fallbackExtent : 0));
+}
+
+function notificationSlideOffset(edge, screen, panel, mirrored) {
+    const slideEdge = mirrored ? "left" : "right";
+    if (edge === slideEdge)
+        return panelSlideOffset(edge, screen, panel, 0);
+    return 0;
 }

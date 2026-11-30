@@ -9,7 +9,7 @@ Rectangle {
     readonly property var args: Qt.application.arguments
     property var plasmaTheme: PlasmaCore.Theme // loads the Plasma theme into KSvg
 
-    width: 4 * 52 + 12
+    width: 4 * 56 + 12
     height: 32
     color: args[args.length - 1]
 
@@ -17,10 +17,10 @@ Rectangle {
         x: 6
         y: 6
         spacing: 12
-        PC3.Switch { focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: false }
-        PC3.Switch { focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: true }
-        PC3.Switch { focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: false; down: true }
-        PC3.Switch { focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: true; down: true }
+        Item { width: 44; height: 20; PC3.Switch { anchors.centerIn: parent; focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: false } }
+        Item { width: 44; height: 20; PC3.Switch { anchors.centerIn: parent; focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: true } }
+        Item { width: 44; height: 20; PC3.Switch { anchors.centerIn: parent; focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: false; down: true } }
+        Item { width: 44; height: 20; PC3.Switch { anchors.centerIn: parent; focusPolicy: Qt.NoFocus; hoverEnabled: false; checked: true; down: true } }
     }
 
     Timer {

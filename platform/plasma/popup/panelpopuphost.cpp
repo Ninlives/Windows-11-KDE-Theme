@@ -117,9 +117,14 @@ void PanelPopupHost::restoreShellPopupFocus()
     m_popupController.restoreShellPopupFocus();
 }
 
-void PanelPopupHost::setNotificationPopupSlide(QQuickItem *content)
+void PanelPopupHost::setPanelPopupSlide(QQuickItem *content, int plasmaLocation, int offset)
 {
-    m_popupEffects.setNotificationPopupSlide(content);
+    m_popupEffects.setPanelPopupSlide(content, plasmaLocation, offset);
+}
+
+void PanelPopupHost::setNotificationPopupSlide(QQuickItem *content, int offset, bool leftEdge)
+{
+    m_popupEffects.setNotificationPopupSlide(content, offset, leftEdge);
 }
 
 bool PanelPopupHost::setSplitPopupBlur(QQuickItem *content, QQuickItem *first, QQuickItem *second,
