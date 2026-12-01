@@ -631,10 +631,11 @@ ColumnLayout {
             readonly property string senderDisplayName: history.displaySenderName(model.applicationName, model.applicationIconName)
             readonly property string distinctIconName: history.distinctNotificationIcon(
                 model.iconName, model.applicationIconName, model.desktopEntry, model.notifyRcName, model.applicationName)
-            // In Qt 6 + Kirigami 6, QVariant(QImage()) is non-null to JS and Kirigami.Icon.valid
-            // returns !QVariant::isNull() without checking QImage::isNull() or QIcon::hasThemeIcon().
-            // Verify real non-zero decoded dimensions via off-layout probes before reserving 48+12 DIP.
+            // Plasma's ImageRole is absent when there is no decoded QImage.
+            // Kirigami can paint a transparent placeholder at the requested size
+            // even for an empty source, so dimensions alone are not sufficient.
             readonly property bool hasValidImage: !isGroup
+                && model.image !== undefined && model.image !== null && model.image !== ""
                 && imageVisualProbe.valid
                 && imageVisualProbe.paintedWidth > 0
                 && imageVisualProbe.paintedHeight > 0
@@ -642,6 +643,7 @@ ColumnLayout {
                 && !hasValidImage
                 && distinctIconName.length > 0
                 && iconVisualProbe.valid
+                && iconVisualProbe.status === Kirigami.Icon.Ready
                 && iconVisualProbe.paintedWidth > 0
                 && iconVisualProbe.paintedHeight > 0
             readonly property bool hasLeadingVisual: hasValidImage || hasValidDistinctIcon

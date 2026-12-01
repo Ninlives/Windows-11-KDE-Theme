@@ -19,6 +19,7 @@ import org.kde.notificationmanager as NotificationManager
 import "code/dateformat.js" as DateFormat
 import "code/panelCapabilities.js" as PanelCapabilities
 import "code/popupGeometry.js" as PopupGeometry
+import "code/notificationPresentation.js" as NotificationPresentation
 
 PlasmoidItem {
     id: root
@@ -96,16 +97,14 @@ PlasmoidItem {
         || (notificationSettings.inhibitNotificationsWhenFullscreen && notificationSettings.fullscreenFocused)
 
     property bool ownsInhibitionSync: false
-    Component.onDestruction: {
-        if (NotificationManager.Server.__wmInhibitionOwner === root) {
-            NotificationManager.Server.__wmInhibitionOwner = null;
-        }
-    }
-    onComputedInhibitedChanged: {
-        if (ownsInhibitionSync) {
+    Component.onDestruction: NotificationPresentation.unregisterOwner("inhibition", root, "ownsInhibitionSync")
+    function syncInhibition() {
+        if (ownsInhibitionSync && notificationsAvailable)
             NotificationManager.Server.inhibited = computedInhibited;
-        }
     }
+    onOwnsInhibitionSyncChanged: syncInhibition()
+    onComputedInhibitedChanged: syncInhibition()
+    onNotificationsAvailableChanged: syncInhibition()
 
     readonly property bool notificationsInhibited: NotificationManager.Server.inhibited || computedInhibited
     readonly property string notificationIcon: !notificationsAvailable || notificationsInhibited
@@ -130,8 +129,8 @@ PlasmoidItem {
         id: notificationModel
         showExpired: true
         showDismissed: true
-        // Shared Plasma notifications and transfer jobs. Keep the native
-        // applet loaded as the toast presenter, without its duplicate icon.
+        // Shared Plasma notifications and transfer jobs. The custom clock
+        // owns notification history; ToastManager handles popup presentation.
         showJobs: notificationSettings.jobsInNotifications
         showAddedDuringInhibition: true
         showNotifications: true
@@ -142,8 +141,7 @@ PlasmoidItem {
         ignoreBlacklistDuringInhibition: true
         blacklistedDesktopEntries: notificationSettings.historyBlacklistedApplications
         blacklistedNotifyRcNames: notificationSettings.historyBlacklistedServices
-        // Popup filtering belongs to KDE's native toast presenter.
-        // Notifications exposes history blacklist roles on Plasma 6.6–6.8.
+        // ToastManager applies the separate popup blacklist and urgency filters.
         urgencies: NotificationManager.Notifications.CriticalUrgency
                  | NotificationManager.Notifications.NormalUrgency
                  | (notificationSettings.lowPriorityHistory ? NotificationManager.Notifications.LowUrgency : 0)
@@ -321,10 +319,6 @@ PlasmoidItem {
 
         root.initTimeZones();
         root.timeFormatCorrection();
-        if (!NotificationManager.Server.__wmInhibitionOwner) {
-            NotificationManager.Server.__wmInhibitionOwner = root;
-            root.ownsInhibitionSync = true;
-            NotificationManager.Server.inhibited = root.computedInhibited;
-        }
+        NotificationPresentation.registerOwner("inhibition", root, "ownsInhibitionSync");
     }
 }

@@ -18,6 +18,7 @@ import org.kde.notificationmanager as NotificationManager
 import "code/popupGeometry.js" as PopupGeometry
 import "code/clockMetrics.js" as ClockMetrics
 import "code/controlMetrics.js" as ControlMetrics
+import "code/notificationPresentation.js" as NotificationPresentation
 
 // 1:1 Windows 11 26H2 Live Desktop Toast Presenter (364 DIP wide, 8px rounded Acrylic,
 // bottom-right 12 DIP margin, Fluent ··· and ×, right-click menu, hover-pause, swipe-dismiss).
@@ -111,19 +112,11 @@ Item {
         return "";
     }
 
-    // Ensure only one panel clock presents desktop toasts in multi-monitor setups.
+    // The shared registry transfers presentation to a surviving clock when
+    // a panel representation is removed or rebuilt.
     property bool ownsPresenter: false
-    Component.onCompleted: {
-        if (!NotificationManager.Server.__wmToastOwner) {
-            NotificationManager.Server.__wmToastOwner = toastHost;
-            ownsPresenter = true;
-        }
-    }
-    Component.onDestruction: {
-        if (NotificationManager.Server.__wmToastOwner === toastHost) {
-            NotificationManager.Server.__wmToastOwner = null;
-        }
-    }
+    Component.onCompleted: NotificationPresentation.registerOwner("toast", toastHost, "ownsPresenter")
+    Component.onDestruction: NotificationPresentation.unregisterOwner("toast", toastHost, "ownsPresenter")
 
     NotificationManager.Notifications {
         id: popupModel
@@ -136,6 +129,7 @@ Item {
         ignoreBlacklistDuringInhibition: false
         sortMode: NotificationManager.Notifications.SortByTypeAndUrgency
         groupMode: NotificationManager.Notifications.GroupDisabled
+        window: toastHost.anchorItem ? toastHost.anchorItem.Window.window : null
         blacklistedDesktopEntries: toastHost.settings.popupBlacklistedApplications
         blacklistedNotifyRcNames: toastHost.settings.popupBlacklistedServices
         whitelistedDesktopEntries: toastHost.inhibited
@@ -176,9 +170,11 @@ Item {
     }
 
     readonly property bool shouldShowDialog: toastHost.ownsPresenter
+        && toastHost.clockApplet.notificationsAvailable
         && !toastHost.flyoutOpen
+        && !!toastHost.anchorItem && !!toastHost.anchorItem.Window.window
+        && toastHost.anchorItem.width > 0 && toastHost.anchorItem.height > 0
         && popupModel.count > 0
-        && toastColumn.implicitHeight > 0
 
     property bool toastAcrylic: false
     property bool wantsKeyboardFocus: false
@@ -233,16 +229,21 @@ Item {
         toastHost.applyToastSlide();
     }
 
-    onShouldShowDialogChanged: {
+    onShouldShowDialogChanged: Qt.callLater(toastHost.syncToastDialog)
+    function syncToastDialog() {
         if (shouldShowDialog) {
-            toastAnchor.sync();
-            toastHost.applyToastSlide();
-            toastHost.applyToastEffects();
-            toastDialog.visible = true;
+            if (!toastDialog.visible) {
+                toastAnchor.sync();
+                toastHost.applyToastSlide();
+                toastHost.applyToastEffects();
+                toastDialog.visible = true;
+            }
             toastHost.applyToastEffects();
         } else {
-            toastHost.applyToastSlide();
-            toastDialog.visible = false;
+            if (toastDialog.visible) {
+                toastHost.applyToastSlide();
+                toastDialog.visible = false;
+            }
             toastHost.applyToastEffects();
             toastActionMenu.close();
         }
@@ -327,7 +328,7 @@ Item {
                 Repeater {
                     id: toastRepeater
                     model: popupModel
-                    onItemAdded: Qt.callLater(toastHost.applyToastEffects)
+                    onItemAdded: Qt.callLater(toastHost.syncToastDialog)
                     onItemRemoved: Qt.callLater(toastHost.applyToastEffects)
 
                     delegate: Item {
@@ -349,12 +350,15 @@ Item {
                         property bool swipingOut: false
                         property var playedNotificationId: null
 
-                        readonly property bool hasValidImage: toastImageProbe.valid
+                        readonly property bool hasValidImage: model.image !== undefined
+                            && model.image !== null && model.image !== ""
+                            && toastImageProbe.valid
                             && toastImageProbe.paintedWidth > 0
                             && toastImageProbe.paintedHeight > 0
                         readonly property bool hasValidDistinctIcon: !hasValidImage
                             && distinctIconName.length > 0
                             && toastIconProbe.valid
+                            && toastIconProbe.status === Kirigami.Icon.Ready
                             && toastIconProbe.paintedWidth > 0
                             && toastIconProbe.paintedHeight > 0
                         readonly property bool hasLeadingVisual: hasValidImage || hasValidDistinctIcon

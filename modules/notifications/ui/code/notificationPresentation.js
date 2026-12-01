@@ -1,6 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 .pragma library
 
+// Shared by the clock representations in the Plasma QML engine. Do not
+// write undeclared properties onto NotificationManager.Server.
+const owners = { toast: [], inhibition: [] };
+
+function registerOwner(kind, instance, propertyName) {
+    const list = owners[kind];
+    if (list.indexOf(instance) === -1)
+        list.push(instance);
+    instance[propertyName] = list[0] === instance;
+}
+
+function unregisterOwner(kind, instance, propertyName) {
+    const list = owners[kind];
+    const index = list.indexOf(instance);
+    if (index < 0)
+        return;
+    list.splice(index, 1);
+    if (index === 0 && list.length > 0)
+        list[0][propertyName] = true;
+}
+
 // Verified against 26H2 Build 26300.9974 SystemTray.dll (@0x18012597e..0x1801259db):
 // With ShowNotificationIcon=0 (26H2 default), the taskbar bell is hidden when
 // Notification Center has 0 notifications and Do Not Disturb is off.

@@ -125,6 +125,7 @@ Item {
     function toggleMenu(searchMode, searchAnchor, taskbarBox) {
         if (root.visible) {
             if (!searchMode && root.taskbarSearchAnchor !== null) {
+                root.refreshApplicationModels();
                 root.reset(false, null, false);
                 updatePopupAnchor();
                 root.requestActivate();
@@ -137,6 +138,10 @@ Item {
             || startButton.width <= 0 || startButton.height <= 0)
             return;
 
+        // Re-query the existing KDE catalog on a user-initiated Start open.
+        // This is a fallback for a missed service database update, not polling.
+        if (!searchMode)
+            root.refreshApplicationModels();
         // Resolve the requested mode and its size before mapping the popup.
         root.reset(!!searchMode, searchAnchor, taskbarBox);
         updatePopupAnchor();
@@ -211,6 +216,12 @@ Item {
     }
 
     Plasmoid.status: root.visible ? PlasmaCore.Types.RequiresAttentionStatus : PlasmaCore.Types.PassiveStatus
+
+    Connections {
+        target: main.launcherRootModel
+        function onRefreshed() { root.setModels(); }
+        function onModelReset() { Qt.callLater(root.setModels); }
+    }
 
     PlasmaCore.Dialog {
         id: root
@@ -1219,8 +1230,19 @@ Item {
         }
 
         function setModels() {
-            sortedAppsModel.sourceModel = findRowModel(main.launcherRootModel, "KICKER_ALL_MODEL");
-            allAppsPage.resetCategory();
+            const next = findRowModel(main.launcherRootModel, "KICKER_ALL_MODEL");
+            if (sortedAppsModel.sourceModel !== next) {
+                sortedAppsModel.sourceModel = next;
+                allAppsPage.resetCategory();
+            }
+        }
+
+        function refreshApplicationModels() {
+            if (!main.launcherRootModel)
+                return;
+            main.launcherRootModel.refresh();
+            nativeCategoryModel.refresh();
+            setModels();
         }
 
         // Locate a rootModel child row by its description.  The Kicker
@@ -1238,12 +1260,10 @@ Item {
         }
 
         Component.onCompleted: {
+            reset();
             if (main.launcherRootModel) {
-                main.launcherRootModel.refreshed.connect(setModels);
-                reset();
                 main.launcherRootModel.refresh();
-            } else {
-                reset();
+                setModels();
             }
         }
     }
