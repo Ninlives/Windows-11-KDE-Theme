@@ -14,7 +14,7 @@ Windows-11-26H2-Desktopdesign für KDE Plasma 6 mit hellem und dunklem Modus.
 
 ## Screenshots
 
-| Light | Dark |
+| Hell | Dunkel |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@ Windows-11-26H2-Desktopdesign für KDE Plasma 6 mit hellem und dunklem Modus.
 
 Empfohlen: KDE Plasma 6.8 mit Wayland. Unterstützt werden NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon und openSUSE. Getestet wird hauptsächlich auf NixOS.
 
-Ältere Plasma-6-Versionen und X11 bieten auf Standarddistributionen nur eine eingeschränkte Vorschau. (`bash install.sh preview`).
+Ältere Plasma-6-Versionen und X11 bieten auf Standarddistributionen nur eine eingeschränkte Vorschau (`bash install.sh preview`).
 
 ## Installation
 
@@ -71,6 +71,8 @@ Distribution, Plasma- und Designversion, Sitzungstyp, Reproduktionsschritte sowi
 
 ## Dokumentation und Lizenz
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[Installation und Tastenkürzel (EN)](REFERENCE.md) · [Technische Dokumentation (EN)](../../docs/README.md)
 
-Unabhängiges Projekt von Yohaku ohne Verbindung zu Microsoft oder KDE. Designcode unter GPL-3.0; Komponenten und Ressourcen behalten ihre jeweiligen Lizenzen. [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+Betreut von Yohaku. Designcode: GPL-3.0. Fremdcode und Ressourcen behalten ihre Lizenzen.
+
+[Lizenz](../../LICENSE) · [Urhebernachweise](../../ATTRIBUTION.md)

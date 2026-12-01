@@ -14,7 +14,7 @@
 
 ## 效果展示
 
-| Light | Dark |
+| 淺色 | 深色 |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@
 
 建議使用 KDE Plasma 6.8 和 Wayland。支援 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前主要在 NixOS 上進行實機驗證。
 
-舊版 Plasma 6 和 X11 在一般發行版上僅提供部分主題功能。 (`bash install.sh preview`).
+舊版 Plasma 6 和 X11 在一般發行版上僅提供部分主題功能（`bash install.sh preview`）。
 
 ## 安裝
 
@@ -71,6 +71,8 @@ Telegram：快速回饋、安裝協助、交流與公告。GitHub Issues：正�
 
 ## 文件與授權
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[詳細安裝與快捷鍵（英文）](REFERENCE.md) · [技術文件（英文）](../../docs/README.md)
 
-由 Yohaku 維護的獨立社群專案，與 Microsoft 或 KDE 無隸屬關係。主題程式碼採 GPL-3.0，上游元件與隨附資源保留各自授權。 [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+專案由 Yohaku 維護。主題程式碼採 GPL-3.0，第三方程式碼與資源遵循各自授權。
+
+[授權條款](../../LICENSE) · [著作權歸屬](../../ATTRIBUTION.md)

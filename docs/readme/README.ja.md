@@ -14,7 +14,7 @@ KDE Plasma 6 向けの Windows 11 26H2 デスクトップテーマ。ライト�
 
 ## スクリーンショット
 
-| Light | Dark |
+| ライト | ダーク |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@ KDE Plasma 6 向けの Windows 11 26H2 デスクトップテーマ。ライト�
 
 KDE Plasma 6.8 と Wayland を推奨します。NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon、openSUSE に対応します。主な検証環境は NixOS です。
 
-旧バージョンの Plasma 6 や X11 では、一般的なディストリビューションで一部の機能のみ利用できます。 (`bash install.sh preview`).
+旧バージョンの Plasma 6 や X11 では、一般的なディストリビューションで一部の機能のみ利用できます（`bash install.sh preview`）。
 
 ## インストール
 
@@ -71,6 +71,8 @@ Telegram：迅速なフィードバック、導入支援、交流、告知。Git
 
 ## ドキュメントとライセンス
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[インストールとショートカット（英語）](REFERENCE.md) · [技術文書（英語）](../../docs/README.md)
 
-Yohaku が管理する独立プロジェクトで、Microsoft や KDE とは無関係です。テーマコードは GPL-3.0、各コンポーネントと素材は個別のライセンスに従います。 [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+メンテナー：Yohaku。テーマコードは GPL-3.0、第三者のコードと素材は各自のライセンスに従います。
+
+[ライセンス](../../LICENSE) · [著作権表示](../../ATTRIBUTION.md)

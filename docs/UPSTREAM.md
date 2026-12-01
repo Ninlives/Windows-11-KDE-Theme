@@ -20,8 +20,10 @@ is never merged automatically: read the upstream diff, then port by hand.
 | Login screen, greeter (`third_party/plasma-login-manager` + `plasma/look-and-feel/org.kde.windowsmodern.dark/patches`) | plasma-login-manager | v6.8.2, commit `e061af40` (git submodule) | 6.6 (Plasma Login Manager first shipped then) |
 | Window rounded corners & compositor materials (`plasma/kwineffects/org.kde.windowsmodern.roundedcorners`) | `matinlotfali/KDE-Rounded-Corners` (`GPL-3.0-or-later`) | KWin 6 `OffscreenEffect` architecture | 6.8 |
 
-Not forks: the Start menu, Search box and Task View are our own code. The
-Start menu uses KDE's Kicker models (`org.kde.plasma.private.kicker`),
+The Start menu contains a source file explicitly credited to Jeysef
+(`com.jeysef.windowsmodernstartmenu`, GPL-3.0-or-later). Its earlier lineage
+requires further provenance review. Search and Task View are project implementations.
+The Start menu uses KDE's Kicker models (`org.kde.plasma.private.kicker`),
 which are internal and can change between Plasma versions.
 
 Exact upstream commits were not recorded when the older forks were made

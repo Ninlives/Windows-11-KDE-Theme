@@ -14,7 +14,7 @@ Un’esperienza Windows 11 26H2 per KDE Plasma 6 con modalità chiara e scura in
 
 ## Schermate
 
-| Light | Dark |
+| Chiaro | Scuro |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@ Un’esperienza Windows 11 26H2 per KDE Plasma 6 con modalità chiara e scura in
 
 Si consiglia KDE Plasma 6.8 con Wayland. Distribuzioni supportate: NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon e openSUSE. Le verifiche avvengono principalmente su NixOS.
 
-Le versioni precedenti di Plasma 6 e X11 offrono un’anteprima limitata sulle distribuzioni standard. (`bash install.sh preview`).
+Le versioni precedenti di Plasma 6 e X11 offrono un’anteprima limitata sulle distribuzioni standard (`bash install.sh preview`).
 
 ## Installazione
 
@@ -71,6 +71,8 @@ Includi distribuzione, versioni di Plasma e tema, tipo di sessione, passaggi per
 
 ## Documentazione e licenza
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[Installazione e scorciatoie (EN)](REFERENCE.md) · [Documentazione tecnica (EN)](../../docs/README.md)
 
-Progetto indipendente di Yohaku, non affiliato a Microsoft o KDE. Codice del tema GPL-3.0; componenti e risorse mantengono le rispettive licenze. [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+Mantenuto da Yohaku. Codice del tema: GPL-3.0. Codice e risorse di terzi mantengono le rispettive licenze.
+
+[Licenza](../../LICENSE) · [Attribuzioni](../../ATTRIBUTION.md)

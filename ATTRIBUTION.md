@@ -13,10 +13,12 @@ This file records the upstream open-source code and theme foundations retained i
 | **KDE-Rounded-Corners** | Matin Lotfaliei | <https://github.com/matinlotfali/KDE-Rounded-Corners> | GPL-3.0+ | KWin 6 `OffscreenEffect` window rounded corners, border stroke, and shadow architecture foundation |
 | **Win11OS-kde** | yeyushengfan258 | <https://github.com/yeyushengfan258/Win11OS-kde> | GPL-3.0 | Base Plasma desktop theme SVG structure and Aurorae window decoration foundation |
 | **Fluent-kde** | vinceliuice | <https://github.com/vinceliuice/Fluent-kde> | GPL-3.0 | Base Kvantum SVG and configuration template structure |
-| **OnzeMenuKDE / menu-11-next** | adhec / Eisteed | <https://github.com/adhec/OnzeMenuKDE> / <https://github.com/Eisteed/menu-11-next> | GPL-3.0 / GPL-2.0+ | Earlier Start Menu QML layout heritage |
+| **OnzeMenuKDE / menu-11-next** | adhec / Eisteed | <https://github.com/adhec/OnzeMenuKDE> / <https://github.com/Eisteed/menu-11-next> | GPL-3.0 / GPL-2.0+ | Historical Start Menu lineage; retained derivative scope not independently established |
 | **Win7 Show Desktop** | Chris Holland (Zren) | <https://github.com/Zren/plasma-applet-win7showdesktop> | GPL-2.0+ | Show Desktop applet QML basis |
 
 Individual source files derived from earlier GPL-3.0 / GPL-2.0+ Plasma 6 components retain their original `SPDX-FileCopyrightText` and `SPDX-License-Identifier` headers in accordance with the GNU General Public License.
+
+The current `modules/startmenu/ui/main.qml` explicitly credits Jeysef (`com.jeysef.windowsmodernstartmenu`, GPL-3.0-or-later). Historical entries above are retained pending a complete source-provenance audit; they do not imply a runtime dependency.
 
 ## GPL Distribution Notice
 

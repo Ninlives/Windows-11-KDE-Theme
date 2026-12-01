@@ -7,7 +7,8 @@
    - KDE-Rounded-Corners — Matin Lotfaliei (https://github.com/matinlotfali/KDE-Rounded-Corners)
    - Win11OS-kde — yeyushengfan258 (https://github.com/yeyushengfan258/Win11OS-kde)
    - Fluent-kde — vinceliuice (https://github.com/vinceliuice/Fluent-kde)
-   - OnzeMenuKDE / menu-11-next — adhec, Eisteed
+   - Jeysef — com.jeysef.windowsmodernstartmenu (source header in modules/startmenu/ui/main.qml)
+   - OnzeMenuKDE / menu-11-next — adhec, Eisteed (historical lineage; retained scope unverified)
    - Show Desktop — Chris Holland (Zren)
    - Individual QML/JS/C++ contributors recorded in per-file SPDX-FileCopyrightText headers
 

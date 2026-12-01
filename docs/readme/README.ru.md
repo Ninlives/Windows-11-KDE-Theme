@@ -14,7 +14,7 @@
 
 ## Скриншоты
 
-| Light | Dark |
+| Светлая | Тёмная |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@
 
 Рекомендуется KDE Plasma 6.8 с Wayland. Поддерживаются NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon и openSUSE. Основная платформа проверки — NixOS.
 
-В более ранних версиях Plasma 6 и X11 доступен ограниченный режим предварительного просмотра на обычных дистрибутивах. (`bash install.sh preview`).
+В более ранних версиях Plasma 6 и X11 доступен ограниченный режим предварительного просмотра на обычных дистрибутивах (`bash install.sh preview`).
 
 ## Установка
 
@@ -71,6 +71,8 @@ Telegram: быстрая обратная связь, помощь, обсужд
 
 ## Документация и лицензия
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[Установка и сочетания клавиш (EN)](REFERENCE.md) · [Техническая документация (EN)](../../docs/README.md)
 
-Независимый проект Yohaku, не связанный с Microsoft или KDE. Код темы — GPL-3.0; сторонние компоненты и ресурсы сохраняют свои лицензии. [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+Проект поддерживает Yohaku. Код темы — GPL-3.0; сторонний код и ресурсы сохраняют свои лицензии.
+
+[Лицензия](../../LICENSE) · [Авторство](../../ATTRIBUTION.md)

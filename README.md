@@ -32,7 +32,7 @@ A Windows 11 26H2 desktop experience for KDE Plasma 6, with integrated light and
 
 Recommended: KDE Plasma 6.8 with Wayland. Supported distributions include NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon and openSUSE. NixOS is the primary tested platform.
 
-Older Plasma 6 versions and X11 offer a limited preview on standard distributions. (`bash install.sh preview`).
+Older Plasma 6 versions and X11 offer a limited preview on standard distributions (`bash install.sh preview`).
 
 ## Installation
 
@@ -71,6 +71,8 @@ Include distribution, Plasma and theme versions, session type, reproduction step
 
 ## Documentation & license
 
-[Detailed installation & shortcuts](docs/readme/REFERENCE.md) · [Windows 11 fidelity](docs/WINDOWS11_FIDELITY.md) · [Style](docs/STYLE.md) · [Application styling](docs/APP_WINDOW_CHROME.md) · [Assets](docs/NATIVE_ASSETS.md) · [Contributing](docs/CONTRIBUTING.md) · [Packaging](docs/RELEASE.md) · [Quality ledger](docs/PROJECT_QUALITY_LEDGER.md)
+[Installation & shortcuts](docs/readme/REFERENCE.md) · [Technical documentation](docs/README.md)
 
-Independent community project maintained by Yohaku; not affiliated with Microsoft or KDE. Theme code is GPL-3.0; individual upstream components and bundled assets retain their respective licenses. [LICENSE](LICENSE) · [ATTRIBUTION](ATTRIBUTION.md)
+Maintained by Yohaku. Theme code: GPL-3.0. Third-party code and assets retain their own licenses.
+
+[License](LICENSE) · [Attribution](ATTRIBUTION.md)

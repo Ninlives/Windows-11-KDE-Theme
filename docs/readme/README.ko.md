@@ -14,7 +14,7 @@ KDE Plasma 6용 Windows 11 26H2 데스크톱 테마로 밝은 모드와 어두�
 
 ## 스크린샷
 
-| Light | Dark |
+| 밝게 | 어둡게 |
 | :---: | :---: |
 | ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
 | ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
@@ -32,7 +32,7 @@ KDE Plasma 6용 Windows 11 26H2 데스크톱 테마로 밝은 모드와 어두�
 
 KDE Plasma 6.8과 Wayland를 권장합니다. NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon, openSUSE를 지원합니다. 주 검증 환경은 NixOS입니다.
 
-이전 Plasma 6 및 X11에서는 일반 배포판에서 일부 기능만 제공됩니다. (`bash install.sh preview`).
+이전 Plasma 6 및 X11에서는 일반 배포판에서 일부 기능만 제공됩니다 (`bash install.sh preview`).
 
 ## 설치
 
@@ -71,6 +71,8 @@ Telegram: 빠른 피드백, 설치 지원, 토론 및 공지. GitHub Issues: 버
 
 ## 문서 및 라이선스
 
-[Detailed installation & shortcuts](REFERENCE.md) · [Windows 11 fidelity](../../docs/WINDOWS11_FIDELITY.md) · [Style](../../docs/STYLE.md) · [Application styling](../../docs/APP_WINDOW_CHROME.md) · [Assets](../../docs/NATIVE_ASSETS.md) · [Contributing](../../docs/CONTRIBUTING.md) · [Packaging](../../docs/RELEASE.md) · [Quality ledger](../../docs/PROJECT_QUALITY_LEDGER.md)
+[설치 및 단축키 (영어)](REFERENCE.md) · [기술 문서 (영어)](../../docs/README.md)
 
-Yohaku가 관리하는 독립 프로젝트이며 Microsoft 또는 KDE와 관련이 없습니다. 테마 코드는 GPL-3.0이며 각 구성 요소와 리소스는 개별 라이선스를 유지합니다. [LICENSE](../../LICENSE) · [ATTRIBUTION](../../ATTRIBUTION.md)
+관리자: Yohaku. 테마 코드는 GPL-3.0이며 외부 코드와 리소스는 각 라이선스를 따릅니다.
+
+[라이선스](../../LICENSE) · [저작권 표시](../../ATTRIBUTION.md)
