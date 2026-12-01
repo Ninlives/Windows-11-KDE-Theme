@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-Выполните следующие команды из каталога проекта от обычного пользователя.
+Запустите полную установку из каталога проекта. Светлая и тёмная темы устанавливаются вместе.
 
-| Действие | NixOS | Другие дистрибутивы |
-| :--- | :--- | :--- |
-| Светлая тема | `bash install.sh auto --light` | `bash install.sh all --light` |
-| Тёмная тема | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| Удаление | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [Руководство и сочетания клавиш (EN)](REFERENCE.md)
 

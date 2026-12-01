@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-Run the following commands from the project directory as your desktop user.
+Run the full installation from the project directory. Both light and dark modes are included.
 
-| Action | NixOS | Other distributions |
-| :--- | :--- | :--- |
-| Install (Light) | `bash install.sh auto --light` | `bash install.sh all --light` |
-| Install (Dark) | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| Uninstall | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [Installation guide & shortcuts](docs/readme/REFERENCE.md)
 

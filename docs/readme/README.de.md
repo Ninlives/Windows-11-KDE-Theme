@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-Im Projektverzeichnis als normaler Benutzer ausführen.
+Führe die vollständige Installation im Projektverzeichnis aus. Helles und dunkles Design werden gemeinsam installiert.
 
-| Aktion | NixOS | Andere Distributionen |
-| :--- | :--- | :--- |
-| Hell | `bash install.sh auto --light` | `bash install.sh all --light` |
-| Dunkel | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| Deinstallieren | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [Anleitung und Tastenkürzel (EN)](REFERENCE.md)
 

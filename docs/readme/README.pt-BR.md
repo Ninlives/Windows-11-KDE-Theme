@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-Execute os comandos no diretório do projeto com seu usuário normal.
+Execute a instalação completa no diretório do projeto. Os modos claro e escuro são instalados juntos.
 
-| Ação | NixOS | Outras distribuições |
-| :--- | :--- | :--- |
-| Claro | `bash install.sh auto --light` | `bash install.sh all --light` |
-| Escuro | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| Desinstalar | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [Guia e atalhos de teclado (EN)](REFERENCE.md)
 

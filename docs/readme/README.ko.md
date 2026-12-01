@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-프로젝트 디렉터리에서 일반 사용자로 실행합니다.
+프로젝트 디렉터리에서 전체 설치를 실행합니다. 밝은 테마와 어두운 테마가 함께 설치됩니다.
 
-| 작업 | NixOS | 기타 배포판 |
-| :--- | :--- | :--- |
-| 밝게 설치 | `bash install.sh auto --light` | `bash install.sh all --light` |
-| 어둡게 설치 | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| 제거 | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [사용 가이드 및 단축키 (영어)](REFERENCE.md)
 

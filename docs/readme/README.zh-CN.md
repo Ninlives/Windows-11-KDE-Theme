@@ -51,13 +51,11 @@ git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-在项目目录中以普通用户身份执行以下命令。
+在项目目录中执行完整安装，深浅色模式一并安装。
 
-| 操作 | NixOS | 其他发行版 |
-| :--- | :--- | :--- |
-| 浅色安装 | `bash install.sh auto --light` | `bash install.sh all --light` |
-| 深色安装 | `bash install.sh auto --dark` | `bash install.sh all --dark` |
-| 卸载 | `bash install.sh uninstall` | `bash uninstall.sh all` |
+```bash
+bash install.sh all
+```
 
 [使用指南与快捷键（英文）](REFERENCE.md)
 

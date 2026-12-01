@@ -4,49 +4,58 @@
 
 KDE Plasma 6.8 · Wayland
 
-## Getting started
+## Full installation
 
-Run from the extracted release or repository directory as your desktop user:
-
-```bash
-bash install.sh
-```
-
-### Standard Linux Distributions (Arch, Fedora, Ubuntu / Debian, openSUSE)
+Run as your desktop user from the extracted release or repository directory on any supported distribution:
 
 ```bash
-# Non-interactive full installation (Dark or Light mode):
-./install.sh all --dark
-./install.sh all --light
-
-# Switch between Light and Dark modes anytime without resetting panel pins:
-./scripts/theme/switch-mode.sh dark
-./scripts/theme/switch-mode.sh light
-
-# Toggle Windows 11 Transparency effects (GPU Acrylic & Mica vs. solid surfaces):
-./install.sh transparency on
-./install.sh transparency off
-
-# Uninstall everything and restore your pre-install Plasma settings:
-./uninstall.sh all
-./uninstall.sh --list-backups
-./uninstall.sh --restore
+bash install.sh all
 ```
 
-Dependency installation for standard distributions is handled by [the installer](../../scripts/install-deps.sh).
+The full installation includes both light and dark modes. The appearance selected during installation only sets the initial mode.
 
-### NixOS & Home Manager
+## Appearance
 
-On NixOS, `./install.sh` automatically launches `install-nixos.sh` — the NixOS installer:
+Switch modes after installation without resetting the taskbar layout:
 
 ```bash
-./install.sh                           # Interactive menu: 1) Clean install, 2) Upgrade, 3) Uninstall
-./install.sh auto --dark               # Install or incrementally upgrade in Dark mode
-./install.sh auto --light              # Install or incrementally upgrade in Light mode
-./install.sh auto --clean --dark       # Clean install & rebuild default taskbar (Dark)
-./install.sh transparency on           # Toggle GPU Acrylic & Mica materials ('on' | 'off' | 'refresh')
-./install.sh uninstall                 # Clean uninstall & restore original Plasma settings
+bash scripts/theme/switch-mode.sh light
+bash scripts/theme/switch-mode.sh dark
 ```
+
+Toggle transparency:
+
+```bash
+bash install.sh transparency on
+bash install.sh transparency off
+```
+
+## Upgrade and uninstall
+
+### NixOS
+
+```bash
+# Upgrade the installed theme
+bash install.sh auto
+
+# Uninstall
+bash install.sh uninstall
+```
+
+### Other supported distributions
+
+```bash
+# Uninstall
+bash uninstall.sh all
+
+# List and restore configuration backups
+bash uninstall.sh --list-backups
+bash uninstall.sh --restore
+```
+
+Dependency installation is handled by [the installer](../../scripts/install-deps.sh).
+
+## NixOS and Home Manager
 
 Declarative NixOS and Home Manager modules are also exposed in `flake.nix` (`nixosModules.windows-modern` and `homeModules.windows-modern`; internal `windowsModern` / `org.kde.windowsmodern.*` identifiers are preserved for upgrade compatibility while presenting **`Windows 11`** in the UI):
 
