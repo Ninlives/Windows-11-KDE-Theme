@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 the `Version` field shared by every component's metadata.
 
+## [1.2.4] - 2026-12-02
+
+### Fixed
+
+- Fixed unreadable text and action colors in the shutdown, restart, and logout confirmation screens in light mode.
+- Restored native Plasma color-set handling by declaring the desktop theme API, preventing incorrect fallback to button colors.
+
 ## [1.2.3] - 2026-12-02
 
 ### Fixed
