@@ -5,6 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/KDE%20Plasma-6.8-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6.8" /></a>
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/stargazers"><img src="https://img.shields.io/github/stars/YohakuSama/Windows-11-KDE-Theme?style=flat-square&logo=github" alt="GitHub Stars" /></a>
+  <a href="https://t.me/PretendWin11"><img src="https://img.shields.io/badge/Telegram-Community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community" /></a>
 </p>
 
 <p align="center">
@@ -190,6 +191,15 @@ Configured automatically during full installation (`./install.sh shortcuts`), wi
 | `Win + D` / `Win + M` | Show Desktop / Minimize all windows |
 | `Ctrl + Shift + Esc` | Open Task Manager (`KDE System Monitor`) |
 | `PrtSc` / `Win + Shift + S` | Region screenshot (`Spectacle`) |
+
+---
+
+## Community & Support
+
+- [Telegram Community](https://t.me/PretendWin11): quick feedback, installation help, community discussion, and project announcements.
+- [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues): structured bug reports, feature requests, and issue tracking.
+
+When reporting a bug, include your distribution, Plasma version, theme version, session type (Wayland or X11), reproduction steps, and relevant screenshots or logs.
 
 ---
 
