@@ -70,6 +70,11 @@ struct TrackedPopupState {
     KWin::RectF lastShadowRepaintRect;
 };
 
+struct TrackedSlidePopupState {
+    int location = 3;
+    int offset = 0;
+};
+
 struct OverviewDockAttachment {
     QPointer<QQuickItem> thumbnailItem;
     QPointer<QQuickItem> backdropItem;
@@ -97,6 +102,12 @@ public:
     void prePaintScreen(KWin::ScreenPrePaintData &data) override;
     void postPaintScreen() override;
     void prePaintWindow(KWin::RenderView *view, KWin::EffectWindow *w, KWin::WindowPrePaintData &data) override;
+    bool paintWindow(const KWin::RenderTarget &renderTarget,
+                     const KWin::RenderViewport &viewport,
+                     KWin::EffectWindow *w,
+                     int mask,
+                     const KWin::Region &deviceRegion,
+                     KWin::WindowPaintData &data) override;
     bool drawWindow(const KWin::RenderTarget &renderTarget,
                     const KWin::RenderViewport &viewport,
                     KWin::EffectWindow *w,
@@ -137,6 +148,7 @@ private:
     void releaseWindowState(KWin::EffectWindow *w);
     void syncPopupState(KWin::EffectWindow *w);
     void releasePopupState(KWin::EffectWindow *w);
+    void syncSlidePopupState(KWin::EffectWindow *w);
     void disconnectWindowSignals(KWin::EffectWindow *w);
 
     std::vector<KWin::RectF> extractAcrylicCardsLocal(const KWin::EffectWindow *w,
@@ -162,6 +174,7 @@ private:
 
     QHash<KWin::EffectWindow *, TrackedWindowState> m_windows;
     QHash<KWin::EffectWindow *, TrackedPopupState> m_popups;
+    QHash<KWin::EffectWindow *, TrackedSlidePopupState> m_slidePopups;
     mutable QHash<const KWin::EffectWindow *, std::vector<KWin::RectF>> m_popupCardsCache;
     QHash<KWin::EffectWindow *, OverviewDockAttachment> m_overviewDocks;
     QHash<KWin::EffectWindow *, QList<QMetaObject::Connection>> m_windowConnections;

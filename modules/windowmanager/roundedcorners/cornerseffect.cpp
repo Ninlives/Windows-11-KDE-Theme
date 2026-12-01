@@ -21,6 +21,7 @@
 #include <effect/quickeffect.h>
 #include <opengl/glframebuffer.h>
 #include <opengl/gltexture.h>
+#include <wayland/slide.h>
 #include <wayland/surface.h>
 #include <window.h>
 
@@ -675,6 +676,7 @@ WindowsModernCornersEffect::~WindowsModernCornersEffect()
         releasePopupState(w);
     }
     m_popups.clear();
+    m_slidePopups.clear();
     m_popupCardsCache.clear();
 
     if (KWin::effects) {
@@ -706,6 +708,7 @@ void WindowsModernCornersEffect::reconfigure(ReconfigureFlags flags)
         for (KWin::EffectWindow *w : KWin::effects->stackingOrder()) {
             syncWindowState(w, false);
             syncPopupState(w);
+            syncSlidePopupState(w);
             applyPopupForceBlurRole(w);
         }
     }
@@ -1519,9 +1522,12 @@ void WindowsModernCornersEffect::applyPopupForceBlurRole(KWin::EffectWindow *w) 
     if (!w || w->isDeleted()) {
         return;
     }
+    const bool hasSlideOnShowHide = !w->isDock() && !w->isDesktop()
+        && w->surface() && w->surface()->slideOnShowHide() != nullptr;
     if (w->isAppletPopup()
         || w->isNotification()
         || w->isCriticalNotification()
+        || hasSlideOnShowHide
         || w->isPopupWindow()
         || w->isPopupMenu()
         || w->isDropdownMenu()
@@ -1531,6 +1537,7 @@ void WindowsModernCornersEffect::applyPopupForceBlurRole(KWin::EffectWindow *w) 
         const bool excluded = !w->isAppletPopup()
             && !w->isNotification()
             && !w->isCriticalNotification()
+            && !hasSlideOnShowHide
             && (hasClientSideBufferMargin(w) || isClientSidePopupApp(w));
         const bool force = !excluded && m_transparencyEnabled && m_blurEnabled;
         w->setData(KWin::WindowForceBlurRole, force ? QVariant(true) : QVariant());
@@ -1781,6 +1788,27 @@ void WindowsModernCornersEffect::releasePopupState(KWin::EffectWindow *w)
     }
 }
 
+void WindowsModernCornersEffect::syncSlidePopupState(KWin::EffectWindow *w)
+{
+    if (!w || w->isDeleted()) {
+        return;
+    }
+    if (w->isDock() || w->isDesktop()) {
+        m_slidePopups.remove(w);
+        return;
+    }
+    if (const KWin::SurfaceInterface *surf = w->surface()) {
+        if (const KWin::SlideInterface *slide = surf->slideOnShowHide()) {
+            TrackedSlidePopupState state;
+            state.location = static_cast<int>(slide->location());
+            state.offset = slide->offset();
+            m_slidePopups[w] = state;
+            return;
+        }
+    }
+    m_slidePopups.remove(w);
+}
+
 void WindowsModernCornersEffect::disconnectWindowSignals(KWin::EffectWindow *w)
 {
     auto it = m_windowConnections.find(w);
@@ -1863,12 +1891,21 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
                                          }
                                      }
                                  }));
+            conns.append(connect(surf, &KWin::SurfaceInterface::slideOnShowHideChanged, this,
+                                 [this, guardedW, isLive]() {
+                                     if (isLive()) {
+                                         KWin::EffectWindow *ew = guardedW.data();
+                                         syncSlidePopupState(ew);
+                                         applyPopupForceBlurRole(ew);
+                                     }
+                                 }));
         }
         m_windowConnections.insert(w, std::move(conns));
     }
 
     syncWindowState(w, true);
     syncPopupState(w);
+    syncSlidePopupState(w);
     applyPopupForceBlurRole(w);
     if (m_popups.contains(w) && !w->isTooltip()) {
         // Match Windows 11 26H2 single-instance MenuFlyout behavior: when a new menu opens,
@@ -1935,9 +1972,10 @@ void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
             KWin::effects->addRepaint(curShadow);
             pit->lastShadowRepaintRect = curShadow;
         }
-    } else if (!w->isDock() && !w->data(KWin::WindowForceBlurRole).isNull()) {
-        w->setData(KWin::WindowForceBlurRole, QVariant());
     }
+    // Keep WindowForceBlurRole intact on sliding shell flyouts (AppletPopup / Notification /
+    // m_slidePopups): KWin's BlurEffect retains PopupEffects' non-empty rounded-card polygon in
+    // BlurEffect::m_windows until windowDeleted, so every slide-out frame stays deeply Kawase-blurred.
     refreshModalSmokeStates();
 }
 
@@ -1967,6 +2005,7 @@ void WindowsModernCornersEffect::handleWindowDeleted(KWin::EffectWindow *w)
         }
         m_popups.erase(pit);
     }
+    m_slidePopups.remove(w);
     m_popupCardsCache.remove(w);
     refreshModalSmokeStates();
 }
@@ -2226,6 +2265,89 @@ void WindowsModernCornersEffect::prePaintWindow(KWin::RenderView *view,
     KWin::effects->prePaintWindow(view, w, data);
 }
 
+bool WindowsModernCornersEffect::paintWindow(const KWin::RenderTarget &renderTarget,
+                                             const KWin::RenderViewport &viewport,
+                                             KWin::EffectWindow *w,
+                                             int mask,
+                                             const KWin::Region &deviceRegion,
+                                             KWin::WindowPaintData &data)
+{
+    if (w && (!KWin::effects || !KWin::effects->hasActiveFullScreenEffect())) {
+        if (!w->isDeleted()) {
+            syncSlidePopupState(w);
+        }
+        const auto sit = m_slidePopups.constFind(w);
+        if (sit != m_slidePopups.constEnd() && (mask & PAINT_WINDOW_TRANSFORMED) != 0) {
+            const double dx = data.xTranslation();
+            const double dy = data.yTranslation();
+            const double op = data.opacity();
+            if (std::abs(dx) > 0.001 || std::abs(dy) > 0.001) {
+                const KWin::RectF eg = w->expandedGeometry();
+                const KWin::RectF screenGeo = KWin::effects
+                    ? KWin::effects->clientArea(KWin::FullScreenArea, w)
+                    : viewport.renderRect();
+                const double offset = std::max(0, sit->offset);
+
+                double origSpan = 0.0;
+                double fullTravel = 0.0;
+                double signX = 0.0;
+                double signY = 0.0;
+                switch (static_cast<KWin::SlideInterface::Location>(sit->location)) {
+                case KWin::SlideInterface::Left:
+                    origSpan = eg.width();
+                    fullTravel = std::max(eg.width(), eg.right() - (screenGeo.left() + offset));
+                    signX = -1.0;
+                    break;
+                case KWin::SlideInterface::Top:
+                    origSpan = eg.height();
+                    fullTravel = std::max(eg.height(), eg.bottom() - (screenGeo.top() + offset));
+                    signY = -1.0;
+                    break;
+                case KWin::SlideInterface::Right:
+                    origSpan = eg.width();
+                    fullTravel = std::max(eg.width(), (screenGeo.right() - offset) - eg.left());
+                    signX = 1.0;
+                    break;
+                case KWin::SlideInterface::Bottom:
+                default:
+                    origSpan = eg.height();
+                    fullTravel = std::max(eg.height(), (screenGeo.bottom() - offset) - eg.top());
+                    signY = 1.0;
+                    break;
+                }
+
+                if (fullTravel > 1.0 && origSpan > 1.0) {
+                    // KWin 6.8's builtin SlidingPopupsEffect (chain position 40, before us at 75)
+                    // caps slide travel at fontHeight * 8 (~144 DIP) and multiplies data.opacity()
+                    // by timeline.value() whenever expandedGeometry exceeds that cap, turning Start,
+                    // Search, Quick Settings, and Notification Center transparent before retracting.
+                    // Restore 100% opacity and translate across the full clip span so BlurEffect::drawWindow,
+                    // renderAcrylicBackdrop, and ItemRendererOpenGL slide at full 26H2 Acrylic opacity.
+                    double oneMinusT = 0.0;
+                    if (op < 0.999) {
+                        const double t = std::clamp(op, 0.0, 1.0);
+                        if (t <= 0.001) {
+                            return true;
+                        }
+                        oneMinusT = 1.0 - t;
+                        data.setOpacity(1.0);
+                    } else {
+                        const double curShift = std::hypot(dx, dy);
+                        oneMinusT = std::clamp(curShift / origSpan, 0.0, 1.0);
+                        if (oneMinusT >= 0.999) {
+                            return true;
+                        }
+                    }
+                    const double desiredDx = signX * fullTravel * oneMinusT;
+                    const double desiredDy = signY * fullTravel * oneMinusT;
+                    data.translate(desiredDx - dx, desiredDy - dy);
+                }
+            }
+        }
+    }
+    return KWin::OffscreenEffect::paintWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+}
+
 std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
     const KWin::EffectWindow *w,
     int mask,
@@ -2249,11 +2371,13 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
         return cards;
     }
 
-    // While live (!isDeleted), KWin's BlurEffect pre-blurs renderTarget across surf->blurRegion().
-    // Once closing (isDeleted), handleWindowClosed clears WindowForceBlurRole so BlurEffect never
-    // blurs a rectangular frame; skip directly to m_popupCardsCache (*usedCachedCards = true) so
-    // renderAcrylicBackdrop's multi-pass fallback FBO blurs every closing frame smoothly.
-    if (!w->isDeleted()) {
+    // While live (!isDeleted), or while a sliding shell flyout (!m_popups) is retracting with
+    // WindowForceBlurRole intact, KWin's BlurEffect pre-blurs renderTarget across the rounded
+    // card region. Only closing frameless menus/tooltips (m_popups, where handleWindowClosed
+    // cleared WindowForceBlurRole) bypass live surf->blurRegion() onto the pyramid fallback FBO.
+    const bool closingManagedPopup = w->isDeleted()
+        && m_popups.contains(const_cast<KWin::EffectWindow *>(w));
+    if (!closingManagedPopup) {
         if (const KWin::SurfaceInterface *surf = w->surface()) {
             const KWin::RegionF blurReg = surf->blurRegion();
             if (!blurReg.isEmpty()) {
@@ -2332,7 +2456,10 @@ std::vector<KWin::RectF> WindowsModernCornersEffect::extractAcrylicCardsLocal(
             }
             if (!cards.empty()) {
                 if (usedCachedCards) {
-                    *usedCachedCards = true;
+                    // Sliding shell flyouts (!m_popups) keep WindowForceBlurRole active while closing
+                    // and KWin's BlurEffect retains their rounded polygon in BlurEffect::m_windows
+                    // until windowDeleted, so renderTarget is already Kawase-blurred at 1:1 scale.
+                    *usedCachedCards = closingManagedPopup || !w->isDeleted();
                 }
                 return cards;
             }
@@ -2432,19 +2559,21 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
     if (useTaskbarWallpaper) {
         sourceTex = m_taskbarWallpaperTex.get();
     } else if (usedCachedCards) {
-        // Closing (Deleted) Wayland popups and Frame-0 pre-commit popups are not pre-blurred by
-        // KWin's BlurEffect. Run a 4-step Dual-Downsample + Tent-Upsample pass (1 -> 1/2 -> 1/6 ->
-        // 1/16 -> 1/6) ping-ponging between m_backdropFbo and m_blurFallbackFbo so every opening
-        // and closing frame retains silky-smooth, facet-free Windows 11 Acrylic blur.
+        // Closing frameless menus/tooltips (m_popups) and Frame-0 pre-commit popups are not
+        // pre-blurred by KWin's BlurEffect. Run an alias-free 2x-step pyramid downsample + tent
+        // upsample pass (1 -> 1/2 -> 1/4 -> 1/8 -> 1/16 -> 1/8) ping-ponging between distinct FBOs
+        // (m_backdropFbo and m_blurFallbackFbo) so GL_LINEAR never skips texels or self-blits.
         const int fullW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
         const int fullH = std::max(1, int(std::round(double(blitLogical.height()) * scale)));
-        const int halfFboW = std::clamp((fullW + 1) / 2, 2, 2048);
-        const int halfFboH = std::clamp((fullH + 1) / 2, 2, 2048);
-        const int midW = std::clamp((fullW + 5) / 6, 2, 1024);
-        const int midH = std::clamp((fullH + 5) / 6, 2, 1024);
-        const int lowW = std::clamp((fullW + 15) / 16, 2, 512);
-        const int lowH = std::clamp((fullH + 15) / 16, 2, 512);
-        if (!ensureBackdropScratch(halfFboW, halfFboH) || !ensureBlurFallbackScratch(midW, midH)) {
+        const int w2 = std::clamp((fullW + 1) / 2, 2, 2048);
+        const int h2 = std::clamp((fullH + 1) / 2, 2, 2048);
+        const int w4 = std::clamp((w2 + 1) / 2, 2, 1024);
+        const int h4 = std::clamp((h2 + 1) / 2, 2, 1024);
+        const int w8 = std::clamp((w4 + 1) / 2, 2, 512);
+        const int h8 = std::clamp((h4 + 1) / 2, 2, 512);
+        const int w16 = std::clamp((w8 + 1) / 2, 2, 256);
+        const int h16 = std::clamp((h8 + 1) / 2, 2, 256);
+        if (!ensureBackdropScratch(w2, h2) || !ensureBlurFallbackScratch(w4, h4)) {
             return;
         }
         const GLboolean scissorBeforeBlit = glIsEnabled(GL_SCISSOR_TEST);
@@ -2452,37 +2581,41 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
             glDisable(GL_SCISSOR_TEST);
         }
         const bool blitOk = m_backdropFbo->blitFromRenderTarget(
-            renderTarget, viewport, blitLogical, KWin::Rect(0, 0, halfFboW, halfFboH));
+            renderTarget, viewport, blitLogical, KWin::Rect(0, 0, w2, h2));
         if (blitOk) {
             KWin::GLFramebuffer::pushFramebuffer(m_backdropFbo.get());
             m_blurFallbackFbo->blitFromFramebuffer(
-                KWin::Rect(0, 0, halfFboW, halfFboH), KWin::Rect(0, 0, midW, midH), GL_LINEAR);
+                KWin::Rect(0, 0, w2, h2), KWin::Rect(0, 0, w4, h4), GL_LINEAR);
             KWin::GLFramebuffer::popFramebuffer();
 
             KWin::GLFramebuffer::pushFramebuffer(m_blurFallbackFbo.get());
             m_backdropFbo->blitFromFramebuffer(
-                KWin::Rect(0, 0, midW, midH), KWin::Rect(0, 0, lowW, lowH), GL_LINEAR);
-            // Pad 1-texel right/bottom clamp border into m_backdropFbo (distinct FBOs, GLES-safe)
-            // so the GL_LINEAR upsample in Step 4 never blends stale halfFboW/halfFboH pixels at
-            // x = lowW or y = lowH when lowW < m_backdropFbo->width() / lowH < m_backdropFbo->height().
-            const QSize backdropSize = m_backdropFbo->size();
-            if (lowW < backdropSize.width()) {
-                m_backdropFbo->blitFromFramebuffer(
-                    KWin::Rect(midW - 1, 0, 1, midH), KWin::Rect(lowW, 0, 1, lowH), GL_LINEAR);
-            }
-            if (lowH < backdropSize.height()) {
-                m_backdropFbo->blitFromFramebuffer(
-                    KWin::Rect(0, midH - 1, midW, 1), KWin::Rect(0, lowH, lowW, 1), GL_LINEAR);
-            }
-            if (lowW < backdropSize.width() && lowH < backdropSize.height()) {
-                m_backdropFbo->blitFromFramebuffer(
-                    KWin::Rect(midW - 1, midH - 1, 1, 1), KWin::Rect(lowW, lowH, 1, 1), GL_NEAREST);
-            }
+                KWin::Rect(0, 0, w4, h4), KWin::Rect(0, 0, w8, h8), GL_LINEAR);
             KWin::GLFramebuffer::popFramebuffer();
 
             KWin::GLFramebuffer::pushFramebuffer(m_backdropFbo.get());
             m_blurFallbackFbo->blitFromFramebuffer(
-                KWin::Rect(0, 0, lowW, lowH), KWin::Rect(0, 0, midW, midH), GL_LINEAR);
+                KWin::Rect(0, 0, w8, h8), KWin::Rect(0, 0, w16, h16), GL_LINEAR);
+            // Pad 1-texel right/bottom clamp border into m_blurFallbackFbo (distinct FBOs, GLES-safe)
+            // so the GL_LINEAR tent upsample in Step 5 never blends stale w4/h4 texels at w16/h16.
+            const QSize fallbackSize = m_blurFallbackFbo->size();
+            if (w16 < fallbackSize.width()) {
+                m_blurFallbackFbo->blitFromFramebuffer(
+                    KWin::Rect(w8 - 1, 0, 1, h8), KWin::Rect(w16, 0, 1, h16), GL_LINEAR);
+            }
+            if (h16 < fallbackSize.height()) {
+                m_blurFallbackFbo->blitFromFramebuffer(
+                    KWin::Rect(0, h8 - 1, w8, 1), KWin::Rect(0, h16, w16, 1), GL_LINEAR);
+            }
+            if (w16 < fallbackSize.width() && h16 < fallbackSize.height()) {
+                m_blurFallbackFbo->blitFromFramebuffer(
+                    KWin::Rect(w8 - 1, h8 - 1, 1, 1), KWin::Rect(w16, h16, 1, 1), GL_NEAREST);
+            }
+            KWin::GLFramebuffer::popFramebuffer();
+
+            KWin::GLFramebuffer::pushFramebuffer(m_blurFallbackFbo.get());
+            m_backdropFbo->blitFromFramebuffer(
+                KWin::Rect(0, 0, w16, h16), KWin::Rect(0, 0, w8, h8), GL_LINEAR);
             KWin::GLFramebuffer::popFramebuffer();
         }
         if (scissorBeforeBlit) {
@@ -2491,9 +2624,9 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         if (!blitOk) {
             return;
         }
-        dstW = midW;
-        dstH = midH;
-        sourceTex = m_blurFallbackTex.get();
+        dstW = w8;
+        dstH = h8;
+        sourceTex = m_backdropTex.get();
     } else {
         dstW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
         dstH = std::max(1, int(std::round(double(blitLogical.height()) * scale)));
@@ -2599,10 +2732,12 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
         }
     }
 
-    // Algebraic fade compensation: when the client surface's base veil (alpha = v) also fades by
-    // op = winOpacity, setting alpha_a = op * (1 - v) / (1 - v * op) makes the composite
-    // [AcrylicPreVeil + FadingSurface] equal op * TargetAcrylic + (1 - op) * Backdrop identically.
-    if (winOpacity < 0.999f && au.baseVeilOpacity > 0.0f && au.baseVeilOpacity < 0.95f) {
+    // Algebraic fade compensation for opacity-fading menus/tooltips (fadingpopups): when the
+    // client surface's base veil (alpha = v) also fades by op = winOpacity, setting
+    // alpha_a = op * (1 - v) / (1 - v * op) makes [AcrylicPreVeil + FadingSurface] equal
+    // op * TargetAcrylic + (1 - op) * Backdrop identically.
+    if (!w->isDock() && isFramelessMenuOrTipPopup(w)
+        && winOpacity < 0.999f && au.baseVeilOpacity > 0.0f && au.baseVeilOpacity < 0.95f) {
         const float denom = 1.0f - au.baseVeilOpacity * winOpacity;
         au.opacity = (denom > 1e-4f)
             ? std::clamp(winOpacity * (1.0f - au.baseVeilOpacity) / denom, 0.0f, 1.0f)
