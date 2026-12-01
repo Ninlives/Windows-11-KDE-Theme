@@ -1,6 +1,6 @@
 # Unified Windows 11 26H2 Native Assets
 
-**Windows 11 Theme for KDE Plasma** uses unpacked **Windows 11 26H2 (Build `26300.9974`)** system resources (`./26H2/`) as its sole theme asset reference source across icons, cursors, fonts, wallpapers, system sounds, default account portrait, and shell artwork.
+**Windows 11 Theme for KDE Plasma** uses unpacked **Windows 11 26H2 (Build `26300.9974`)** system resources (`./26H2/`) as the reference source for imported icons, cursors, fonts, wallpapers, system sounds, default account portrait and shell artwork. Plasma and Kvantum control templates are separate KDE theme resources; their provenance is documented in [ATTRIBUTION.md](../ATTRIBUTION.md).
 
 ---
 

@@ -28,44 +28,38 @@ KDE Plasma 6 向けの Windows 11 26H2 デスクトップテーマ。ライト�
 - GPU 合成の Mica と Acrylic、角丸、壁紙のアクセントカラー、アイコン、カーソル、フォント、サウンド。
 - KDE 標準サービスと 11 言語の UI。
 
-## 互換性
+## 動作環境
 
-KDE Plasma 6.8 と Wayland を推奨します。NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon、openSUSE に対応します。主な検証環境は NixOS です。
+KDE Plasma 6.8 と Wayland を推奨します。インストーラーは NixOS、Arch Linux、Fedora、Ubuntu/Debian、KDE neon、openSUSE 向けです。メンテナーによる実機確認は NixOS で行っており、その他の環境では対応する開発パッケージが必要です。
 
-旧バージョンの Plasma 6 や X11 では、一般的なディストリビューションで一部の機能のみ利用できます（`bash install.sh preview`）。
+NixOS 以外の旧版 Plasma 6 や X11 では `bash install.sh preview` で一部の機能を試せます。
 
 ## インストール
 
-[インストール用 ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) をダウンロードして展開するか、以下のコマンドでリポジトリをクローンしてください。sudo や Windows ISO は不要です。
+[リリース ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) をダウンロードして展開するか、リポジトリをクローンします。
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+展開先またはリポジトリのディレクトリで、sudo を使わずに実行します。
+
+```bash
 bash install.sh
 ```
 
-| 一般的なディストリビューション | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+インストールメニューで外観を選べます。テーマ素材は同梱されており、Windows ISO は不要です。
 
---dark または --light で初期外観を選択します。一般的なディストリビューションでは依存関係を自動導入します。バックアップから設定を復元できます。
-
-## 外観と復元
-
-| 一般的なディストリビューション | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| 操作 | 一般的なディストリビューション | NixOS |
+| --- | --- | --- |
+| インストール・更新（ダーク） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| インストール・更新（ライト） | `bash install.sh all --light` | `bash install.sh auto --light` |
+| アンインストール | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## コミュニティとサポート
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram：迅速なフィードバック、導入支援、交流、告知。GitHub Issues：バグ報告と機能提案。
+[Telegram](https://t.me/PretendWin11) で交流・質問・フィードバックを受け付けます。不具合報告や機能提案は [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues) へ。
 
 ディストリビューション、Plasma とテーマのバージョン、セッション種別、再現手順、画像またはログを添えてください。
 

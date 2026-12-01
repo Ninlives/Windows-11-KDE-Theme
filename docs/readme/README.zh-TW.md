@@ -28,44 +28,38 @@
 - GPU 合成 Mica 與 Acrylic 材質、圓角、桌布動態色彩、圖示、游標、字型及系統音效。
 - 採用 KDE 原生服務，支援 11 種介面語言。
 
-## 系統相容性
+## 系統需求
 
-建議使用 KDE Plasma 6.8 和 Wayland。支援 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前主要在 NixOS 上進行實機驗證。
+建議使用 KDE Plasma 6.8 和 Wayland。安裝程式適用於 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前僅 NixOS 經維護者實機驗證，其他發行版需安裝相符的開發套件。
 
-舊版 Plasma 6 和 X11 在一般發行版上僅提供部分主題功能（`bash install.sh preview`）。
+非 NixOS 的舊版 Plasma 6 或 X11 使用者可執行 `bash install.sh preview` 體驗部分功能。
 
 ## 安裝
 
-從 [GitHub Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) 下載完整安裝包，解壓縮後執行安裝程式，也能依照下方指令複製儲存庫安裝。無需 Windows ISO，請勿使用 sudo 執行安裝程式。
+下載並解壓縮[正式版安裝包](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)，或複製儲存庫：
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+在解壓縮後的目錄或儲存庫目錄中，以一般使用者身分執行：
+
+```bash
 bash install.sh
 ```
 
-| 一般發行版 | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+安裝選單支援選擇深淺色模式。主題資源已包含，無需 Windows ISO。請勿使用 sudo 執行安裝程式。
 
-使用 --dark 或 --light 選擇初始外觀。一般發行版由安裝程式安裝相依套件。備份用於還原設定。
-
-## 外觀切換與還原
-
-| 一般發行版 | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| 操作 | 一般發行版 | NixOS |
+| --- | --- | --- |
+| 安裝或更新（深色） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| 安裝或更新（淺色） | `bash install.sh all --light` | `bash install.sh auto --light` |
+| 解除安裝 | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## 社群與回饋
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram：快速回饋、安裝協助、交流與公告。GitHub Issues：正式錯誤回報與功能建議。
+[Telegram 群組](https://t.me/PretendWin11)提供交流、安裝協助與快速回饋，[GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)用於回報問題與功能建議。
 
 回報時附上發行版、Plasma 與主題版本、工作階段類型、重現步驟及截圖或記錄。
 

@@ -28,44 +28,38 @@
 - Материалы Mica и Acrylic с GPU-композицией, скругления, акцентный цвет обоев, значки, курсоры, шрифты и звуки.
 - Службы KDE и 11 языков интерфейса.
 
-## Совместимость
+## Системные требования
 
-Рекомендуется KDE Plasma 6.8 с Wayland. Поддерживаются NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon и openSUSE. Основная платформа проверки — NixOS.
+Рекомендуется KDE Plasma 6.8 с Wayland. Установщик рассчитан на NixOS, Arch Linux, Fedora, Ubuntu/Debian, KDE neon и openSUSE. Проверено сопровождающим на NixOS; для остальных дистрибутивов нужны совместимые пакеты разработки.
 
-В более ранних версиях Plasma 6 и X11 доступен ограниченный режим предварительного просмотра на обычных дистрибутивах (`bash install.sh preview`).
+Для старых версий Plasma 6 и X11 на других дистрибутивах доступен ограниченный режим: `bash install.sh preview`.
 
 ## Установка
 
-Скачайте и распакуйте [архив](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) или клонируйте репозиторий командами ниже. Запускайте установщик без sudo. ISO Windows не нужен.
+Скачайте и распакуйте [архив релиза](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) или клонируйте репозиторий:
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+Из каталога распакованного архива или репозитория запустите установщик от обычного пользователя, без sudo:
+
+```bash
 bash install.sh
 ```
 
-| Обычные дистрибутивы | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+В меню установки можно выбрать оформление. Ресурсы включены, ISO Windows не нужен.
 
-Выберите --dark или --light. В обычных дистрибутивах установщик устанавливает зависимости. Резервные копии позволяют восстановить настройки.
-
-## Оформление и восстановление
-
-| Обычные дистрибутивы | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| Действие | Обычные дистрибутивы | NixOS |
+| --- | --- | --- |
+| Установка или обновление (тёмная) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Установка или обновление (светлая) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Удаление | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Сообщество и поддержка
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram: быстрая обратная связь, помощь, обсуждения и объявления. GitHub Issues: отчёты об ошибках и предложения.
+[Telegram](https://t.me/PretendWin11) — обсуждения и быстрая обратная связь; [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues) — отчёты об ошибках и предложения.
 
 Укажите дистрибутив, версии Plasma и темы, тип сеанса, шаги воспроизведения и снимки экрана или журналы.
 
@@ -73,6 +67,6 @@ Telegram: быстрая обратная связь, помощь, обсужд
 
 [Установка и сочетания клавиш (EN)](REFERENCE.md) · [Техническая документация (EN)](../../docs/README.md)
 
-Проект поддерживает Yohaku. Код темы — GPL-3.0; сторонний код и ресурсы сохраняют свои лицензии.
+Сопровождающий: Yohaku. Код темы — GPL-3.0. Сторонний код и ресурсы сохраняют свои лицензии.
 
 [Лицензия](../../LICENSE) · [Авторство](../../ATTRIBUTION.md)

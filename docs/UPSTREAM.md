@@ -1,8 +1,6 @@
-# Upstream KDE code in Windows 11 Theme for KDE Plasma
+# Retained upstream code
 
-Some components started as copies of KDE Plasma code. This file records
-where each came from, what we changed, and how to bring in upstream
-changes. It answers issue #9.
+This document records retained KDE-derived implementations and maintenance guidance. See [ATTRIBUTION.md](../ATTRIBUTION.md) for other code, historical provenance and asset licenses.
 
 Rule: keep KDE's backend and infrastructure as upstream has it, and limit
 our changes to presentation and the behaviour Windows needs. Upstream code
@@ -15,16 +13,12 @@ is never merged automatically: read the upstream diff, then port by hand.
 | System tray (`plasma/applets/org.kde.windowsmodern.systemtray`) | plasma-workspace `applets/systemtray` | 6.7.0 (July 2026), ported to 6.8 | 6.7 |
 | Taskbar, Icon Tasks (`plasma/applets/org.kde.windowsmodern.icontasks`) | plasma-desktop `applets/taskmanager` | 6.7 (July 2026); C++ backend synced to 6.8.0 | 6.7, KDE Frameworks 6.26 |
 | Digital clock (`plasma/applets/org.kde.windowsmodern.digitalclock`) | plasma-workspace `applets/digital-clock` | 6.7 (July 2026) | 6.6 |
-| Show desktop (`plasma/applets/org.kde.windowsmodern.showdesktop`) | plasma-desktop `applets/showdesktop` | June 2026 (6.6/6.7) | any 6 |
-| Lock screen (`plasma/shells/org.kde.windowsmodern.lockscreen`) | plasma-workspace `lookandfeel/org.kde.breeze/contents/lockscreen` | 6.8.2 | older than 6.8 still loads (see below) |
-| Login screen, greeter (`third_party/plasma-login-manager` + `plasma/look-and-feel/org.kde.windowsmodern.dark/patches`) | plasma-login-manager | v6.8.2, commit `e061af40` (git submodule) | 6.6 (Plasma Login Manager first shipped then) |
-| Window rounded corners & compositor materials (`plasma/kwineffects/org.kde.windowsmodern.roundedcorners`) | `matinlotfali/KDE-Rounded-Corners` (`GPL-3.0-or-later`) | KWin 6 `OffscreenEffect` architecture | 6.8 |
+| Show desktop (`modules/showdesktop`) | KDE Show Desktop and `Zren/plasma-applet-win7showdesktop` | June 2026 (6.6/6.7) | any 6 |
+| Lock screen (`modules/lockscreen`) | plasma-workspace `lookandfeel/org.kde.breeze/contents/lockscreen` | 6.8.2 | older than 6.8 still loads (see below) |
+| Login screen, greeter (`third_party/plasma-login-manager` + `platform/plasma/login/patches`) | plasma-login-manager | v6.8.2, commit `e061af40` (git submodule) | 6.6 (Plasma Login Manager first shipped then) |
+| Window rounded corners & compositor materials (`modules/windowmanager/roundedcorners`) | `matinlotfali/KDE-Rounded-Corners` (`GPL-3.0-or-later`) | KWin 6 `OffscreenEffect` architecture | 6.8 |
 
-The Start menu contains a source file explicitly credited to Jeysef
-(`com.jeysef.windowsmodernstartmenu`, GPL-3.0-or-later). Its earlier lineage
-requires further provenance review. Search and Task View are project implementations.
-The Start menu uses KDE's Kicker models (`org.kde.plasma.private.kicker`),
-which are internal and can change between Plasma versions.
+The Start menu retains Jeysef's credited QML files and KDE-derived Kicker helpers in `modules/startmenu/ui/`. Historical menu ancestry is recorded in [ATTRIBUTION.md](../ATTRIBUTION.md); it is not a list of current runtime dependencies. The Kicker models are private Plasma APIs and may change between versions.
 
 Exact upstream commits were not recorded when the older forks were made
 (mid-2026); the "based on" versions come from the build machine's Plasma

@@ -28,44 +28,38 @@
 - 支持 GPU 渲染的云母（Mica）和亚克力（Acrylic）材质、圆角、壁纸动态取色、图标、光标、字体及提示音。
 - 使用 KDE 原生服务，支持 11 种界面语言。
 
-## 系统兼容性
+## 系统要求
 
-推荐使用 KDE Plasma 6.8 和 Wayland。支持 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前主要在 NixOS 上进行实机验证。
+推荐使用 KDE Plasma 6.8 和 Wayland。安装脚本适用于 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前仅 NixOS 经过维护者实机验证，其他发行版需安装匹配版本的开发依赖。
 
-旧版 Plasma 6 和 X11 环境在常规发行版上仅提供部分主题功能（`bash install.sh preview`）。
+非 NixOS 的旧版 Plasma 6 或 X11 用户若只想体验部分主题功能，请运行 `bash install.sh preview`。
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) 下载完整安装包，解压后运行安装脚本。也支持按下方命令克隆仓库安装。安装包已包含所需主题资源，无需准备 Windows 镜像。请勿使用 sudo 运行安装脚本。
+下载并解压[正式版安装包](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)，或克隆仓库：
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+在解压后的目录或仓库目录打开终端，以普通用户身份运行安装脚本：
+
+```bash
 bash install.sh
 ```
 
-| 常规发行版 | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+安装菜单支持选择深浅色模式。主题资源随安装包提供，无需 Windows 镜像。请勿使用 sudo 运行安装脚本。
 
-安装时选择深色或浅色模式。安装脚本会备份原有设置，方便卸载后恢复。
-
-## 外观切换与恢复
-
-| 常规发行版 | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| 操作 | 常规发行版 | NixOS |
+| --- | --- | --- |
+| 安装或升级（深色） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| 安装或升级（浅色） | `bash install.sh all --light` | `bash install.sh auto --light` |
+| 卸载 | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## 社区与反馈
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram 群组用于交流、安装求助和快速反馈。正式问题报告与功能建议请提交至 GitHub Issues。
+[Telegram 群组](https://t.me/PretendWin11)用于交流、安装求助与快速反馈，[GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)用于提交问题和功能建议。
 
 反馈时附上发行版、Plasma 和主题版本、会话类型、复现步骤及截图或日志。
 
@@ -73,6 +67,6 @@ Telegram 群组用于交流、安装求助和快速反馈。正式问题报告�
 
 [详细安装与快捷键（英文）](REFERENCE.md) · [技术文档（英文）](../../docs/README.md)
 
-项目由 Yohaku 维护。主题代码采用 GPL-3.0 许可证，第三方代码与资源遵循各自的许可证。
+项目由 Yohaku 维护。主题代码采用 GPL-3.0，第三方代码和资源遵循各自的许可证。
 
 [许可证](../../LICENSE) · [版权归属](../../ATTRIBUTION.md)

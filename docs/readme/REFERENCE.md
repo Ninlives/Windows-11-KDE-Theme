@@ -1,6 +1,6 @@
 # Installation reference
 
-## Compatibility
+## System requirements
 
 | Environment | Scope & Status |
 | :--- | :--- |
@@ -14,9 +14,9 @@
 
 ## Installation
 
-All required runtime assets (`native-assets/`: icons, fonts, wallpapers, cursors, system sounds, and shell artwork) are pre-verified and bundled directly in both the Git repository and the release archive — **no Windows ISO, `26H2/` directory, or extra downloads are needed**.
+All required runtime assets (`native-assets/`: icons, fonts, wallpapers, cursors, system sounds, and shell artwork) are pre-verified and bundled directly in both the Git repository and the release archive — **no Windows ISO or `26H2/` directory is needed; dependencies may require downloads**.
 
-Run `./install.sh` as your regular desktop user (**do not** run `./install.sh` itself with `sudo`):
+Run the installer as your regular desktop user. Do not use sudo for the installer itself; standard distributions may request elevated privileges to install dependencies.
 
 ```bash
 # Option A — Clone from GitHub:
@@ -149,5 +149,3 @@ Configured automatically during full installation (`./install.sh shortcuts`), wi
 | `Win + D` / `Win + M` | Show Desktop / Minimize all windows |
 | `Ctrl + Shift + Esc` | Open Task Manager (`KDE System Monitor`) |
 | `PrtSc` / `Win + Shift + S` | Region screenshot (`Spectacle`) |
-
----

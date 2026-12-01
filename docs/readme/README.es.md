@@ -28,44 +28,38 @@ Una experiencia Windows 11 26H2 para KDE Plasma 6 con modos claro y oscuro integ
 - Materiales Mica y Acrylic compuestos por GPU, esquinas redondeadas, acento dinámico, iconos, cursores, fuentes y sonidos.
 - Servicios nativos de KDE y 11 idiomas de interfaz.
 
-## Compatibilidad
+## Requisitos del sistema
 
-Se recomienda KDE Plasma 6.8 con Wayland. Distribuciones compatibles: NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon y openSUSE. Las pruebas se realizan principalmente en NixOS.
+Se recomienda KDE Plasma 6.8 con Wayland. El instalador está destinado a NixOS, Arch Linux, Fedora, Ubuntu/Debian, KDE neon y openSUSE. NixOS es el entorno verificado por el mantenedor; las demás distribuciones requieren paquetes de desarrollo compatibles.
 
-Las versiones anteriores de Plasma 6 y X11 ofrecen una vista previa limitada en distribuciones estándar (`bash install.sh preview`).
+En versiones anteriores de Plasma 6 o X11, fuera de NixOS, hay una vista previa limitada: `bash install.sh preview`.
 
 ## Instalación
 
-Descarga y extrae el [ZIP de instalación](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) o clona el repositorio con los comandos siguientes. Ejecuta el instalador sin sudo. No necesitas una ISO de Windows.
+Descarga y extrae el [ZIP de la versión](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) o clona el repositorio:
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+Desde el directorio extraído o clonado, ejecuta el instalador sin sudo:
+
+```bash
 bash install.sh
 ```
 
-| Distribuciones estándar | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+El menú permite elegir el modo. Los recursos están incluidos; no se requiere una ISO de Windows.
 
-Selecciona --dark o --light. El instalador instala dependencias en distribuciones estándar. Las copias de seguridad permiten restaurar ajustes.
-
-## Apariencia y restauración
-
-| Distribuciones estándar | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| Acción | Distribuciones estándar | NixOS |
+| --- | --- | --- |
+| Instalar o actualizar (oscuro) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Instalar o actualizar (claro) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Desinstalar | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Comunidad y soporte
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram: comentarios rápidos, ayuda, conversación y anuncios. GitHub Issues: informes de errores y propuestas.
+[Telegram](https://t.me/PretendWin11) para conversar y enviar comentarios rápidos; [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues) para errores y sugerencias.
 
 Incluye distribución, versiones de Plasma y tema, tipo de sesión, pasos de reproducción y capturas o registros.
 

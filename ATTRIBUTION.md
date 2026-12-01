@@ -1,28 +1,28 @@
-# Attribution & Licenses
+# Attribution and licenses
 
-**Windows 11 Theme for KDE Plasma** is maintained by **Yohaku** and released under the **GNU General Public License v3.0 (GPL-3.0)** (see [LICENSE](LICENSE)).
+Project maintainer: Yohaku. Project-authored theme code is distributed under [GPL-3.0](LICENSE). Existing third-party copyright notices and per-file license identifiers continue to apply. The project license does not cover proprietary Microsoft assets.
 
-This file records the upstream open-source code and theme foundations retained in the repository and their applicable licenses.
+## Retained code and theme resources
 
-## Upstream Code & Theme Foundations
+| Source | Retained scope and evidence |
+| --- | --- |
+| [KDE Plasma Workspace](https://invent.kde.org/plasma/plasma-workspace) and [Plasma Desktop](https://invent.kde.org/plasma/plasma-desktop) | Plasma applet backends, calendar, lock screen and shared Kicker code; see individual source headers and [UPSTREAM.md](docs/UPSTREAM.md). |
+| [Plasma Login Manager](https://invent.kde.org/plasma/plasma-login-manager) | Optional greeter submodule and patch; `third_party/plasma-login-manager`, `platform/plasma/login/patches/`. Not required for the standard user-session theme. |
+| [KDE-Rounded-Corners](https://github.com/matinlotfali/KDE-Rounded-Corners), Matin Lotfaliei | Adapted KWin effect in `modules/windowmanager/roundedcorners/`; GPL-3.0-or-later headers retained. |
+| [Win7 Show Desktop](https://github.com/Zren/plasma-applet-win7showdesktop), Chris Holland and KDE contributors | `modules/showdesktop/ui/main.qml` explicitly identifies the fork and copyright holders; GPL-2.0-or-later. |
+| Jeysef / [KDE-Windows-Modern](https://github.com/Jeysef/KDE-Windows-Modern) | Predecessor implementation; source headers remain in `modules/startmenu/ui/`. Other retained theme and component files also match the predecessor. |
+| [Fluent-kde](https://github.com/vinceliuice/Fluent-kde), Vince Liuice; KvAdapta, Tsu Jan | The configuration template in `platform/qt/kvantum/style/Windows-modern.kvconfig.in` explicitly credits both authors. The corresponding SVG template remains part of the renderer. |
+| [Kvantum](https://github.com/tsujan/Kvantum), Tsu Jan | Engine dependency and version-specific reload patch in `platform/qt/kvantum/patches/`. The engine retains its own license. |
 
-| Component | Author / Upstream | Source | License | Scope in Repository |
-| :--- | :--- | :--- | :--- | :--- |
-| **KDE Plasma Workspace & Desktop** | KDE e.V. | <https://invent.kde.org/plasma/plasma-workspace> / <https://invent.kde.org/plasma/plasma-desktop> | GPL-2.0+ | C++ System Tray containment, Icon Tasks taskbar backend, Digital Clock, Show Desktop, and `kscreenlocker` base |
-| **Plasma Login Manager** | KDE e.V. | <https://invent.kde.org/plasma/plasma-login-manager> | GPL-2.0+ | Optional boot greeter submodule (`third_party/plasma-login-manager`) |
-| **KDE-Rounded-Corners** | Matin Lotfaliei | <https://github.com/matinlotfali/KDE-Rounded-Corners> | GPL-3.0+ | KWin 6 `OffscreenEffect` window rounded corners, border stroke, and shadow architecture foundation |
-| **Win11OS-kde** | yeyushengfan258 | <https://github.com/yeyushengfan258/Win11OS-kde> | GPL-3.0 | Base Plasma desktop theme SVG structure and Aurorae window decoration foundation |
-| **Fluent-kde** | vinceliuice | <https://github.com/vinceliuice/Fluent-kde> | GPL-3.0 | Base Kvantum SVG and configuration template structure |
-| **OnzeMenuKDE / menu-11-next** | adhec / Eisteed | <https://github.com/adhec/OnzeMenuKDE> / <https://github.com/Eisteed/menu-11-next> | GPL-3.0 / GPL-2.0+ | Historical Start Menu lineage; retained derivative scope not independently established |
-| **Win7 Show Desktop** | Chris Holland (Zren) | <https://github.com/Zren/plasma-applet-win7showdesktop> | GPL-2.0+ | Show Desktop applet QML basis |
+## Historical provenance
 
-Individual source files derived from earlier GPL-3.0 / GPL-2.0+ Plasma 6 components retain their original `SPDX-FileCopyrightText` and `SPDX-License-Identifier` headers in accordance with the GNU General Public License.
+The predecessor's attribution records Win11OS-kde, OnzeMenuKDE and menu-11-next. Those names describe historical provenance, not separately installed themes or dependencies. Existing notices are retained where applicable.
 
-The current `modules/startmenu/ui/main.qml` explicitly credits Jeysef (`com.jeysef.windowsmodernstartmenu`, GPL-3.0-or-later). Historical entries above are retained pending a complete source-provenance audit; they do not imply a runtime dependency.
+- [Win11OS-kde](https://github.com/yeyushengfan258/Win11OS-kde): four SVG blobs in `platform/plasma/appearance/atlas/Windows-modern-dark/` match files in that repository: `dialogs/1.svg`, `widgets/monitor.svg`, `widgets/plot-background.svg` and `widgets/scrollwidget.svg`. Identical content does not establish original authorship. These are Plasma theme resources, separate from the Windows asset import; their ultimate provenance has not been established. Other inherited atlas and decoration files match the predecessor, so a blanket claim of independent authorship would be inaccurate.
+- [menu-11-next](https://github.com/Eisteed/menu-11-next): matching Start menu code sequences remain in the current implementation; shared KDE code and direct inheritance have not been fully distinguished. Retain the historical credit.
+- [OnzeMenuKDE](https://github.com/adhec/OnzeMenuKDE): recorded as an ancestor by the predecessor. No identical tracked blobs or matching seven-line code blocks in the six corresponding Start menu files examined were found. This does not establish that every derivative fragment has been removed; the project is not listed as a current component.
 
-## GPL Distribution Notice
-
-Under the terms of the **GNU General Public License (GPL-2.0+ / GPL-3.0)**, recipients of covered software receive the right to obtain the complete corresponding source code, modify it, and redistribute unmodified or modified copies under the same license terms without additional restrictions.
+The current icon theme is generated from the Windows resource import rather than deploying the predecessor's old third-party icon packs. See [native asset documentation](docs/NATIVE_ASSETS.md). This does not imply that the Plasma or Kvantum control templates themselves were extracted from Windows.
 
 ## Bundled Fonts & Microsoft Windows 11 26H2 Assets (`native-assets/`)
 

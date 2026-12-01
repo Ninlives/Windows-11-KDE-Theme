@@ -1,17 +1,5 @@
------------------------- Windows 11 Theme for KDE Plasma -----------------------
+Windows 11 Theme for KDE Plasma
 
- Yohaku - Maintainer (https://github.com/YohakuSama/Windows-11-KDE-Theme)
+Maintainer: Yohaku (https://github.com/YohakuSama/Windows-11-KDE-Theme)
 
- Upstream Code & Theme Copyright Holders (GPL-2.0+ / GPL-3.0+):
-   - KDE Plasma Workspace, Plasma Desktop & Plasma Login Manager — KDE e.V. and Eike Hein
-   - KDE-Rounded-Corners — Matin Lotfaliei (https://github.com/matinlotfali/KDE-Rounded-Corners)
-   - Win11OS-kde — yeyushengfan258 (https://github.com/yeyushengfan258/Win11OS-kde)
-   - Fluent-kde — vinceliuice (https://github.com/vinceliuice/Fluent-kde)
-   - Jeysef — com.jeysef.windowsmodernstartmenu (source header in modules/startmenu/ui/main.qml)
-   - OnzeMenuKDE / menu-11-next — adhec, Eisteed (historical lineage; retained scope unverified)
-   - Show Desktop — Chris Holland (Zren)
-   - Individual QML/JS/C++ contributors recorded in per-file SPDX-FileCopyrightText headers
-
- See ATTRIBUTION.md, docs/UPSTREAM.md, and LICENSE for complete upstream provenance and license texts.
-
------------------------- Windows 11 Theme for KDE Plasma -----------------------
+Retained third-party copyright notices, upstream sources, historical provenance and asset licenses are documented in ATTRIBUTION.md and individual source files. See LICENSE for the project code license.

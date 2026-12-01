@@ -28,44 +28,38 @@ Une expérience Windows 11 26H2 pour KDE Plasma 6, avec modes clair et sombre in
 - Matériaux Mica et Acrylic composés par GPU, coins arrondis, accent dynamique, icônes, curseurs, polices et sons.
 - Services KDE natifs et 11 langues d’interface.
 
-## Compatibilité
+## Configuration requise
 
-KDE Plasma 6.8 avec Wayland est recommandé. Distributions prises en charge : NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon et openSUSE. Les vérifications se font principalement sur NixOS.
+KDE Plasma 6.8 avec Wayland est recommandé. L’installateur vise NixOS, Arch Linux, Fedora, Ubuntu/Debian, KDE neon et openSUSE. Le mainteneur a vérifié NixOS ; les autres distributions nécessitent des paquets de développement compatibles.
 
-Les anciennes versions de Plasma 6 et X11 offrent un aperçu limité sur les distributions standard (`bash install.sh preview`).
+Sur les anciennes versions de Plasma 6 ou X11, hors NixOS, un aperçu limité est disponible avec `bash install.sh preview`.
 
 ## Installation
 
-Téléchargez et extrayez le [ZIP d’installation](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) ou clonez le dépôt avec les commandes ci-dessous. Lancez l’installation sans sudo. Aucune ISO Windows n’est nécessaire.
+Téléchargez et extrayez le [ZIP de la version](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) ou clonez le dépôt :
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
+```
+
+Depuis le répertoire extrait ou cloné, lancez l’installateur sans sudo :
+
+```bash
 bash install.sh
 ```
 
-| Distributions standard | NixOS |
-| --- | --- |
-| `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| `bash install.sh all --light` | `bash install.sh auto --light` |
+Le menu d’installation permet de choisir le mode. Les ressources sont incluses ; aucune ISO Windows n’est requise.
 
-Choisissez --dark ou --light. L’installateur installe les dépendances sur les distributions standard. Les sauvegardes permettent de restaurer les réglages.
-
-## Apparence et restauration
-
-| Distributions standard | NixOS |
-| --- | --- |
-| `bash scripts/theme/switch-mode.sh light` | `bash install.sh auto --light` |
-| `bash scripts/theme/switch-mode.sh dark` | `bash install.sh auto --dark` |
-| `bash uninstall.sh all` | `bash install.sh uninstall` |
-
-`bash install.sh transparency on` / `bash install.sh transparency off`
+| Action | Distributions standard | NixOS |
+| --- | --- | --- |
+| Installer ou mettre à jour (sombre) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Installer ou mettre à jour (clair) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Désinstaller | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Communauté et assistance
 
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
-
-Telegram : retours rapides, aide, discussions et annonces. GitHub Issues : rapports de bugs et suggestions.
+[Telegram](https://t.me/PretendWin11) pour les échanges et retours rapides ; [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues) pour les bugs et suggestions.
 
 Indiquez la distribution, les versions de Plasma et du thème, le type de session, les étapes de reproduction et les captures ou journaux.
 
@@ -73,6 +67,6 @@ Indiquez la distribution, les versions de Plasma et du thème, le type de sessio
 
 [Installation et raccourcis (EN)](REFERENCE.md) · [Documentation technique (EN)](../../docs/README.md)
 
-Maintenu par Yohaku. Code du thème : GPL-3.0. Les ressources et codes tiers conservent leurs licences.
+Maintenu par Yohaku. Code du thème : GPL-3.0. Les codes et ressources tiers conservent leurs licences.
 
 [Licence](../../LICENSE) · [Attributions](../../ATTRIBUTION.md)
