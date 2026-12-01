@@ -7,28 +7,27 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/KDE%20Plasma-6.8-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6.8" /></a>
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/stargazers"><img src="https://img.shields.io/github/stars/YohakuSama/Windows-11-KDE-Theme?style=flat-square&logo=github" alt="GitHub Stars" /></a>
-  <a href="https://t.me/PretendWin11"><img src="https://img.shields.io/badge/Telegram-Community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community" /></a>
 </p>
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · **한국어** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
+
+<p align="center">
+  <a href="https://t.me/PretendWin11"><img src="https://img.shields.io/badge/Telegram%20%EA%B7%B8%EB%A3%B9%20%EC%B0%B8%EC%97%AC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram 그룹 참여" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/issues">문제 신고</a>
+</p>
 
 ## 스크린샷
 
 | 밝게 | 어둡게 |
 | :---: | :---: |
 | ![바탕 화면 · 밝게](../../docs/screenshots/desktop-light.png) | ![바탕 화면 · 어둡게](../../docs/screenshots/desktop.png) |
-
-<details>
-<summary>더 많은 스크린샷</summary>
-
-| 밝게 | 어둡게 |
-| :---: | :---: |
 | ![시작 메뉴 · 밝게](../../docs/screenshots/start-menu-light.png) | ![시작 메뉴 · 어둡게](../../docs/screenshots/start-menu.png) |
 | ![검색 · 밝게](../../docs/screenshots/search-light.png) | ![검색 · 어둡게](../../docs/screenshots/search.png) |
 | ![빠른 설정 · 밝게](../../docs/screenshots/quick-settings-light.png) | ![빠른 설정 · 어둡게](../../docs/screenshots/quick-settings.png) |
 | ![알림 · 밝게](../../docs/screenshots/notifications-calendar-light.png) | ![알림 · 어둡게](../../docs/screenshots/notifications-calendar.png) |
-
-</details>
 
 ## 기능
 
@@ -61,10 +60,6 @@ cd Windows-11-KDE-Theme
 | 제거 | `bash install.sh uninstall` | `bash uninstall.sh all` |
 
 [사용 가이드 및 단축키 (영어)](REFERENCE.md)
-
-## 커뮤니티
-
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
 
 ## 문서
 

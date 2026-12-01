@@ -7,28 +7,27 @@
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/KDE%20Plasma-6.8-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6.8" /></a>
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/stargazers"><img src="https://img.shields.io/github/stars/YohakuSama/Windows-11-KDE-Theme?style=flat-square&logo=github" alt="GitHub Stars" /></a>
-  <a href="https://t.me/PretendWin11"><img src="https://img.shields.io/badge/Telegram-Community-26A5E4?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Community" /></a>
 </p>
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Español** · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
+
+<p align="center">
+  <a href="https://t.me/PretendWin11"><img src="https://img.shields.io/badge/%C3%9Anete%20a%20Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Únete a Telegram" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/issues">Informar de un problema</a>
+</p>
 
 ## Capturas
 
 | Claro | Oscuro |
 | :---: | :---: |
 | ![Escritorio · Claro](../../docs/screenshots/desktop-light.png) | ![Escritorio · Oscuro](../../docs/screenshots/desktop.png) |
-
-<details>
-<summary>Más capturas</summary>
-
-| Claro | Oscuro |
-| :---: | :---: |
 | ![Inicio · Claro](../../docs/screenshots/start-menu-light.png) | ![Inicio · Oscuro](../../docs/screenshots/start-menu.png) |
 | ![Búsqueda · Claro](../../docs/screenshots/search-light.png) | ![Búsqueda · Oscuro](../../docs/screenshots/search.png) |
 | ![Ajustes rápidos · Claro](../../docs/screenshots/quick-settings-light.png) | ![Ajustes rápidos · Oscuro](../../docs/screenshots/quick-settings.png) |
 | ![Notificaciones · Claro](../../docs/screenshots/notifications-calendar-light.png) | ![Notificaciones · Oscuro](../../docs/screenshots/notifications-calendar.png) |
-
-</details>
 
 ## Funciones
 
@@ -61,10 +60,6 @@ Ejecuta los comandos desde el directorio del proyecto con tu usuario habitual.
 | Desinstalar | `bash install.sh uninstall` | `bash uninstall.sh all` |
 
 [Guía y atajos de teclado (EN)](REFERENCE.md)
-
-## Comunidad
-
-[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
 
 ## Documentación
 
