@@ -64,6 +64,13 @@ verify_cursors() {
         python3 -I "$root/scripts/import-cursor-assets.py" --verify "$dir" >/dev/null
 }
 
+verify_cursors_source() {
+    local dir="$1"
+    [ -f "$dir/manifest.json" ] &&
+        cursor_assets_valid "$dir/$NATIVE_CURSOR_THEME" &&
+        python3 -I "$root/scripts/import-cursor-assets.py" --verify-source "$dir" >/dev/null
+}
+
 verify_shell() {
     local dir="$1"
     [ -f "$dir/manifest.json" ] &&
@@ -137,14 +144,22 @@ if [ -n "${WM_CURSOR_SOURCE:-}" ]; then
     verify_cursors "$cursor_out"
     cursor_ready=1
 elif [ "$bundle_mode" -eq 0 ] && [ -f "$bundled_cursors/manifest.json" ]; then
-    verify_cursors "$bundled_cursors" || { echo "Bundled native-assets/cursors failed integrity verification." >&2; exit 1; }
+    verify_cursors_source "$bundled_cursors" || { echo "Bundled native-assets/cursors failed integrity verification." >&2; exit 1; }
+    if [ -w "$bundled_cursors/$NATIVE_CURSOR_THEME/cursors" ]; then
+        python3 -I "$root/scripts/import-cursor-assets.py" --repair-symlinks "$bundled_cursors" >/dev/null 2>&1 || true
+    fi
     if ! verify_cursors "$cursor_out" 2>/dev/null ||
        ! cmp -s "$bundled_cursors/manifest.json" "$cursor_out/manifest.json"; then
         copy_tree_atomic "$bundled_cursors" "$cursor_out"
+        python3 -I "$root/scripts/import-cursor-assets.py" --repair-symlinks "$cursor_out" >/dev/null
     fi
     verify_cursors "$cursor_out"
     cursor_ready=1
 elif verify_cursors "$cursor_out" 2>/dev/null; then
+    cursor_ready=1
+elif [ -f "$cursor_out/manifest.json" ] && [ -w "$cursor_out/$NATIVE_CURSOR_THEME/cursors" ] &&
+     python3 -I "$root/scripts/import-cursor-assets.py" --repair-symlinks "$cursor_out" >/dev/null 2>&1 &&
+     verify_cursors "$cursor_out" 2>/dev/null; then
     cursor_ready=1
 elif [ -n "$cursor_source" ] && [ -f "$cursor_source/Windows/Cursors/aero_arrow.cur" ]; then
     python3 -I "$root/scripts/import-cursor-assets.py" "$cursor_source" --build "$build_id" --output "$cursor_out"

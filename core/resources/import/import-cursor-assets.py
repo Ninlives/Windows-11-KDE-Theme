@@ -730,7 +730,12 @@ def collect(source: Path) -> tuple[dict[str, tuple[bytes, dict]], dict[str, str]
     return outputs, symlinks, sources
 
 
-def verify_directory(root: Path) -> dict:
+def verify_directory(
+    root: Path,
+    *,
+    allow_flattened_symlinks: bool = False,
+    repair_symlinks: bool = False,
+) -> dict:
     """Verify an imported cursor-assets directory against its manifest and Xcur headers."""
     root = root.expanduser().resolve(strict=True)
     manifest_path = root / "manifest.json"
@@ -746,6 +751,11 @@ def verify_directory(root: Path) -> dict:
     symlinks = manifest.get("symlinks", {})
     if not outputs or f"{THEME_NAME}/index.theme" not in outputs:
         raise ValueError("Incomplete cursor asset manifest")
+
+    cursors_dir = (root / THEME_NAME / "cursors").resolve(strict=True)
+    if repair_symlinks:
+        for stale in cursors_dir.glob(".wm-cursor-link-*"):
+            stale.unlink(missing_ok=True)
 
     expected_entries = set(outputs) | set(symlinks) | {"manifest.json"}
     actual_entries = {
@@ -770,17 +780,35 @@ def verify_directory(root: Path) -> dict:
             if len(content) < 28 or content[:4] != XCURSOR_MAGIC:
                 raise ValueError("Invalid Xcur binary: " + rel)
 
-    cursors_dir = (root / THEME_NAME / "cursors").resolve(strict=True)
     for rel, target in sorted(symlinks.items()):
         parts = PurePosixPath(rel).parts
         if PurePosixPath(rel).is_absolute() or ".." in parts or "/" in target or target in ("", ".", ".."):
             raise ValueError("Unsafe cursor symlink: " + rel)
-        link = root / rel
-        if not link.is_symlink() or os.readlink(link) != target:
-            raise ValueError("Changed cursor symlink: " + rel)
-        resolved = (link.parent / target).resolve(strict=True)
-        if resolved.parent != cursors_dir or not resolved.is_file():
+        resolved = (cursors_dir / target).resolve(strict=True)
+        if resolved.parent != cursors_dir or resolved.is_symlink() or not resolved.is_file():
             raise ValueError("Broken or external cursor symlink: " + rel)
+        link = root / rel
+        if link.parent.resolve(strict=True) != cursors_dir:
+            raise ValueError("Unsafe cursor symlink: " + rel)
+        if link.is_symlink():
+            if os.readlink(link) != target:
+                raise ValueError("Changed cursor symlink: " + rel)
+            continue
+        if (allow_flattened_symlinks or repair_symlinks) and link.is_file():
+            # GUI ZIP extractors such as KDE Ark (libzip) and zipfile.extractall()
+            # materialize ZIP symlink members as plain files containing the target
+            # name (or dereferenced target bytes). Validate against the manifest
+            # and atomically restore real Unix symlinks when staging/installing.
+            raw = link.read_bytes()
+            expected_text = target.encode("utf-8")
+            if raw in (expected_text, expected_text + b"\n", expected_text + b"\r\n") or raw == resolved.read_bytes():
+                if repair_symlinks:
+                    tmp_link = cursors_dir / f".wm-cursor-link-{os.getpid()}-{link.name}"
+                    tmp_link.unlink(missing_ok=True)
+                    tmp_link.symlink_to(target)
+                    tmp_link.replace(link)
+                continue
+        raise ValueError("Changed cursor symlink: " + rel)
 
     for required_alias in ("left_ptr", "xterm", "watch"):
         if not (cursors_dir / required_alias).exists():
@@ -851,12 +879,28 @@ def main() -> None:
     parser.add_argument("--build", default="26300.9974", help="numeric Windows build number of the source image")
     parser.add_argument("--output", type=Path, default=default_out, help="private output directory")
     parser.add_argument("--verify", action="store_true", help="verify an existing cursor-assets directory")
+    parser.add_argument(
+        "--verify-source",
+        action="store_true",
+        help="verify a bundled cursor-assets directory (accepting ZIP-flattened symlinks without modifying disk)",
+    )
+    parser.add_argument(
+        "--repair-symlinks",
+        action="store_true",
+        help="verify and restore any ZIP-flattened cursor alias files into genuine Unix symlinks",
+    )
     args = parser.parse_args()
 
-    if args.verify:
+    if args.verify or args.verify_source or args.repair_symlinks:
         target = args.source if args.source is not None else args.output
         try:
-            manifest = verify_directory(target)
+            manifest = verify_directory(
+                target,
+                allow_flattened_symlinks=args.verify_source and not args.repair_symlinks,
+                repair_symlinks=args.repair_symlinks,
+            )
+            if args.repair_symlinks:
+                verify_directory(target)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             parser.exit(1, f"Cursor asset verification failed: {exc}\n")
         print(f"Verified {len(manifest['outputs']) - 1} original XCursor files and {len(manifest['symlinks'])} aliases.")

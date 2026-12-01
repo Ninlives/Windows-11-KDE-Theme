@@ -331,7 +331,7 @@ ensure_native_assets() {
            python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$bundled/core" "$bundled/core/wallpapers/Windows-modern" Windows-modern >/dev/null &&
            python3 -I "$SRC_DIR/scripts/check-native-wallpaper.py" "$bundled/core" "$bundled/core/wallpapers/Windows-modern-lock" Windows-modern-lock >/dev/null &&
            cursor_assets_valid "$bundled/cursors/$NATIVE_CURSOR_THEME" &&
-           python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --verify "$bundled/cursors" >/dev/null &&
+           python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --verify-source "$bundled/cursors" >/dev/null &&
            python3 -I "$SRC_DIR/scripts/import-shell-assets.py" --verify "$bundled/shell-assets" >/dev/null; then
             NATIVE_ASSETS_DIR="$bundled/core"
             CURSOR_ASSETS_DIR="$bundled/cursors"
@@ -372,7 +372,9 @@ install_cursor_theme() {
     ensure_dir "$ICONS_DIR"
     local stage
     stage="$(mktemp -d "$ICONS_DIR/.windows-modern-cursor.XXXXXX")" || return 1
-    if cp -a "$CURSOR_ASSETS_DIR/$NATIVE_CURSOR_THEME" "$stage/new" &&
+    if cp -a "$CURSOR_ASSETS_DIR" "$stage/bundle" &&
+       python3 -I "$SRC_DIR/scripts/import-cursor-assets.py" --repair-symlinks "$stage/bundle" >/dev/null &&
+       mv "$stage/bundle/$NATIVE_CURSOR_THEME" "$stage/new" &&
        cursor_assets_valid "$stage/new"; then
         if [ -e "$dst" ] || [ -L "$dst" ]; then
             mv "$dst" "$stage/previous" || { rm -rf "$stage"; return 1; }

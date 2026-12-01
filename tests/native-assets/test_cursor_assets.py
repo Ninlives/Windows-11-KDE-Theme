@@ -109,6 +109,45 @@ class CursorAssetTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "hash mismatch"):
                 cursors.verify_directory(dest)
 
+    def test_ark_flattened_symlinks_verify_source_and_repair(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            win = root / "source/Windows"
+            (win / "Cursors").mkdir(parents=True)
+            for _, rel in cursors.CURSOR_FILE_ROLES.values():
+                target = win / rel
+                if rel.endswith(".ani"):
+                    target.write_bytes(synthetic_ani([synthetic_cur_32bpp(32, 32, 16, 16, (255, 255, 255, 255))]))
+                else:
+                    target.write_bytes(synthetic_cur_32bpp(32, 32, 0, 0, (255, 255, 255, 255)))
+            dest = root / "cursor-assets"
+            manifest = cursors.install(root / "source", dest, "26300.9974")
+
+            # Simulate KDE Ark / libzip extracting ZIP symlinks as plain target-name files.
+            for rel, target_name in manifest["symlinks"].items():
+                link = dest / rel
+                self.assertTrue(link.is_symlink())
+                link.unlink()
+                link.write_bytes(target_name.encode("utf-8"))
+
+            with self.assertRaisesRegex(ValueError, "Changed cursor symlink"):
+                cursors.verify_directory(dest)
+            cursors.verify_directory(dest, allow_flattened_symlinks=True)
+
+            # Tampered flattened text must still fail closed.
+            sample_rel, sample_target = next(iter(manifest["symlinks"].items()))
+            (dest / sample_rel).write_bytes(b"tampered-target")
+            with self.assertRaisesRegex(ValueError, "Changed cursor symlink"):
+                cursors.verify_directory(dest, allow_flattened_symlinks=True)
+            (dest / sample_rel).write_bytes(sample_target.encode("utf-8"))
+
+            # Repair restores genuine Unix symlinks that pass strict verify_directory.
+            cursors.verify_directory(dest, repair_symlinks=True)
+            cursors.verify_directory(dest)
+            for rel, target_name in manifest["symlinks"].items():
+                self.assertTrue((dest / rel).is_symlink())
+                self.assertEqual((dest / rel).readlink().as_posix(), target_name)
+
 
 if __name__ == "__main__":
     unittest.main()

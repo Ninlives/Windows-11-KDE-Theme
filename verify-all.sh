@@ -63,7 +63,7 @@ check_file "icons/windows-modern-light/index.theme"         "Icon pack metadata 
 check_file "scripts/native-assets-map.json"                 "Unified Windows 11 26H2 asset map"
 if [ -f "native-assets/core/manifest.json" ]; then
     if python3 -I scripts/check-native-icon-import.py --check-light native-assets/core scripts/native-assets-map.json >/dev/null &&
-       python3 -I scripts/import-cursor-assets.py --verify native-assets/cursors >/dev/null &&
+       python3 -I scripts/import-cursor-assets.py --verify-source native-assets/cursors >/dev/null &&
        python3 -I scripts/import-shell-assets.py --verify native-assets/shell-assets >/dev/null; then
         pass "Prepared local 26H2 native-assets (icons, icons-light, fonts, wallpapers, sounds, cursors, shell-assets)"
     else

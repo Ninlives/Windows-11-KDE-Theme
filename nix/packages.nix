@@ -255,8 +255,10 @@ let
             "$out/share/windows-modern/native-assets" "$out/share/windows-modern/native-assets/wallpapers/Windows-modern-lock" Windows-modern-lock
           python3 -I scripts/import-shell-assets.py --verify "$out/share/windows-modern/shell-assets"
           ${lib.optionalString installCursors ''
-            python3 -I scripts/import-cursor-assets.py --verify "${source}/cursors"
-            cp -r "${source}/cursors/Windows-Modern-26H2" "$out/share/icons/Windows-Modern-26H2"
+            cp -r "${source}/cursors" "$TMPDIR/wm-cursors"
+            chmod -R u+w "$TMPDIR/wm-cursors"
+            python3 -I scripts/import-cursor-assets.py --repair-symlinks "$TMPDIR/wm-cursors"
+            cp -r "$TMPDIR/wm-cursors/Windows-Modern-26H2" "$out/share/icons/Windows-Modern-26H2"
           ''}
         else
           python3 -I scripts/import-windows-assets.py "${source}" \
