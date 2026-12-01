@@ -21,12 +21,12 @@ function coreIconSize(thickness, scaleToFit) {
 }
 
 // KDE Kirigami SVG rasterization optical calibration (shared via ControlMetrics):
-// - Chevron ("^", U+E70E): 1.0x (16 DIP -> 18x10px at 150%).
+// - Chevron ("^", U+E70E): 0.9375x (15 DIP -> 17x10px at 150%).
 // - Status pictograms & ordinary/overflow tray icons (Wi-Fi, Volume, Battery, Bluetooth,
-//   Contacts, SNI, BackgroundApp): 1.125x (18 DIP -> Wi-Fi 27x19px, Volume 27x23px,
-//   Battery 34x22px, SNI 27x27px at 150%, unified across visible & hidden overflow tray).
-// - Prominent full-em indicators (CJK IME "中"/"英" & Notification Bell): 1.1875x
-//   (19 DIP -> 25-27px ink at 150%), preserving Win11 26H2's intentional visual
+//   Contacts, SNI, BackgroundApp): 1.0625x (17 DIP -> Wi-Fi 26x19px, Volume 26x22px,
+//   Battery 31x21px, SNI 26x26px at 150%, unified across visible & hidden overflow tray).
+// - Prominent full-em indicators (CJK IME "中"/"英" & Notification Bell): 1.125x
+//   (18 DIP -> 23-25px ink at 150%), preserving Win11 26H2's intentional visual
 //   hierarchy where IME and Bell read slightly larger than status pictograms.
 function panelChevronExtent(slotSize, maxExtent) {
     return ControlMetrics.panelChevronExtent(slotSize, maxExtent);

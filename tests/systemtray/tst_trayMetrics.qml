@@ -91,17 +91,17 @@ TestCase {
             compare(logical * scale, 16 * scale);
             compare(Metrics.coreCellLength(logical, logical, 2) * scale, 24 * scale);
             // KDE optical hierarchy preserving genuine Windows 11 26H2 relative ratios:
-            // Chevron (16 DIP) < Status & Tray icons (18 DIP) < IME & Bell (19 DIP).
+            // Chevron (15 DIP) < Status & Tray icons (17 DIP) < IME & Bell (18 DIP).
             const chevronSlot = Metrics.panelChevronExtent(logical, 48);
             const statusSlot = Metrics.panelStatusGlyphExtent(logical, 48);
             const imeSlot = Metrics.panelImeGlyphExtent(logical, 48);
             const bellSlot = Metrics.panelBellGlyphExtent(logical, 48);
             const imeFont = Metrics.panelImeFontPixelSize(logical, 48);
-            compare(chevronSlot, 16);
-            compare(statusSlot, 18);
-            compare(imeSlot, 19);
-            compare(bellSlot, 19);
-            compare(imeFont, 17);
+            compare(chevronSlot, 15);
+            compare(statusSlot, 17);
+            compare(imeSlot, 18);
+            compare(bellSlot, 18);
+            compare(imeFont, 16);
             compare(bellSlot, ControlMetrics.panelProminentGlyphExtent(logical, 48));
             const chevronInkPx = chevronSlot * 0.40625 * scale;
             const wifiInkPx = statusSlot * 0.703125 * scale;
