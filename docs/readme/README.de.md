@@ -49,12 +49,12 @@ Im entpackten Verzeichnis oder Repository als normaler Benutzer ohne sudo ausfü
 bash install.sh
 ```
 
-Im Installationsmenü lässt sich das Design auswählen. Die Ressourcen sind enthalten; eine Windows-ISO ist nicht nötig.
+Die Ressourcen sind enthalten; eine Windows-ISO ist nicht nötig.
 
 | Aktion | Standarddistributionen | NixOS |
 | --- | --- | --- |
-| Installieren oder aktualisieren (dunkel) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| Installieren oder aktualisieren (hell) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Installieren (dunkel) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Installieren (hell) | `bash install.sh all --light` | `bash install.sh auto --light` |
 | Deinstallieren | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Community und Support

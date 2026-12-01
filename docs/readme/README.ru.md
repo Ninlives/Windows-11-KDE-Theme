@@ -49,12 +49,12 @@ cd Windows-11-KDE-Theme
 bash install.sh
 ```
 
-В меню установки можно выбрать оформление. Ресурсы включены, ISO Windows не нужен.
+Ресурсы включены, ISO Windows не нужен.
 
 | Действие | Обычные дистрибутивы | NixOS |
 | --- | --- | --- |
-| Установка или обновление (тёмная) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| Установка или обновление (светлая) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Установка (тёмная) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Установка (светлая) | `bash install.sh all --light` | `bash install.sh auto --light` |
 | Удаление | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Сообщество и поддержка

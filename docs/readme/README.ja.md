@@ -49,12 +49,12 @@ cd Windows-11-KDE-Theme
 bash install.sh
 ```
 
-インストールメニューで外観を選べます。テーマ素材は同梱されており、Windows ISO は不要です。
+テーマ素材は同梱されており、Windows ISO は不要です。
 
 | 操作 | 一般的なディストリビューション | NixOS |
 | --- | --- | --- |
-| インストール・更新（ダーク） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| インストール・更新（ライト） | `bash install.sh all --light` | `bash install.sh auto --light` |
+| インストール（ダーク） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| インストール（ライト） | `bash install.sh all --light` | `bash install.sh auto --light` |
 | アンインストール | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## コミュニティとサポート

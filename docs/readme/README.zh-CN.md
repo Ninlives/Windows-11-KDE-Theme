@@ -49,12 +49,12 @@ cd Windows-11-KDE-Theme
 bash install.sh
 ```
 
-安装菜单支持选择深浅色模式。主题资源随安装包提供，无需 Windows 镜像。请勿使用 sudo 运行安装脚本。
+主题资源随安装包提供，无需 Windows 镜像。请勿使用 sudo 运行安装脚本。
 
 | 操作 | 常规发行版 | NixOS |
 | --- | --- | --- |
-| 安装或升级（深色） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| 安装或升级（浅色） | `bash install.sh all --light` | `bash install.sh auto --light` |
+| 安装（深色） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| 安装（浅色） | `bash install.sh all --light` | `bash install.sh auto --light` |
 | 卸载 | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## 社区与反馈

@@ -49,12 +49,12 @@ cd Windows-11-KDE-Theme
 bash install.sh
 ```
 
-설치 메뉴에서 모드를 선택합니다. 테마 리소스가 포함되어 Windows ISO가 필요하지 않습니다.
+테마 리소스가 포함되어 Windows ISO가 필요하지 않습니다.
 
 | 작업 | 일반 배포판 | NixOS |
 | --- | --- | --- |
-| 설치 또는 업데이트 (어둡게) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| 설치 또는 업데이트 (밝게) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| 설치 (어둡게) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| 설치 (밝게) | `bash install.sh all --light` | `bash install.sh auto --light` |
 | 제거 | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## 커뮤니티 및 지원

@@ -49,12 +49,12 @@ Desde el directorio extraído o clonado, ejecuta el instalador sin sudo:
 bash install.sh
 ```
 
-El menú permite elegir el modo. Los recursos están incluidos; no se requiere una ISO de Windows.
+Los recursos están incluidos; no se requiere una ISO de Windows.
 
 | Acción | Distribuciones estándar | NixOS |
 | --- | --- | --- |
-| Instalar o actualizar (oscuro) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| Instalar o actualizar (claro) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Instalar (oscuro) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Instalar (claro) | `bash install.sh all --light` | `bash install.sh auto --light` |
 | Desinstalar | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Comunidad y soporte

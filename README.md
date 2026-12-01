@@ -49,12 +49,12 @@ From the extracted or cloned directory, run the installer as your desktop user, 
 bash install.sh
 ```
 
-Use the interactive installer to choose your preferred mode. Theme resources are included; a Windows ISO is not required.
+Theme resources are included; a Windows ISO is not required.
 
 | Action | Standard distributions | NixOS |
 | --- | --- | --- |
-| Install or update (Dark) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| Install or update (Light) | `bash install.sh all --light` | `bash install.sh auto --light` |
+| Install (Dark) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
+| Install (Light) | `bash install.sh all --light` | `bash install.sh auto --light` |
 | Uninstall | `bash uninstall.sh all` | `bash install.sh uninstall` |
 
 ## Community & support
