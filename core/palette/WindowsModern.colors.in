@@ -33,18 +33,18 @@ ForegroundPositive=16,137,62
 ForegroundVisited=${visited_text}
 
 [Colors:Complementary]
-BackgroundAlternate=${window_alternate}
-BackgroundNormal=${window}
+BackgroundAlternate=${complementary_background_alternate}
+BackgroundNormal=${complementary_background}
 DecorationFocus=${accent}
-DecorationHover=${light_surface}
+DecorationHover=${complementary_hover}
 ForegroundActive=${accent}
-ForegroundInactive=${inactive_text}
+ForegroundInactive=${complementary_inactive_text}
 ForegroundLink=${accent_link}
 ForegroundNegative=${negative}
 ForegroundNeutral=${neutral}
-ForegroundNormal=${text}
+ForegroundNormal=${complementary_text}
 ForegroundPositive=${positive}
-ForegroundVisited=${visited_text}
+ForegroundVisited=${complementary_visited_text}
 
 [Colors:Selection]
 BackgroundAlternate=${selection_background}

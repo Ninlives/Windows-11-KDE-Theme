@@ -537,6 +537,15 @@ class WindowMaterialTests(unittest.TestCase):
             self.assertEqual(scheme["Colors:Selection"]["ForegroundNormal"],
                              rgb(sync["contrast_ink"](selection_shade) if mode == "light" else fixed[mode]["highlight_text"]))
             self.assertEqual(scheme["Colors:Window"]["BackgroundNormal"], rgb(fixed[mode]["window"]))
+            complementary = scheme["Colors:Complementary"]
+            for role, fixed_role in (
+                    ("BackgroundNormal", "window"),
+                    ("BackgroundAlternate", "window_alternate"),
+                    ("DecorationHover", "light_surface"),
+                    ("ForegroundNormal", "text"),
+                    ("ForegroundInactive", "inactive_text"),
+                    ("ForegroundVisited", "visited_text")):
+                self.assertEqual(complementary[role], rgb(fixed["dark"][fixed_role]))
             self.assertEqual(scheme["Colors:Button"]["ForegroundActive"],
                              rgb(shade if mode == "light" else fixed[mode]["button_active_text"]))
             self.assertEqual(control["render"](template, fixed, mode, None).decode("utf-8"),
