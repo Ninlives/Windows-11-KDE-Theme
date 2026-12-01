@@ -60,6 +60,20 @@ record the tag or commit in this table whenever a component is synced.
   perceptual-sRGB `AcrylicLuminosity` + grain backdrop composition, modal
   `Smoke` dimming, and analytical SDF `ThemeShadow`.
 
+## Resource provenance
+
+Static comparison of repository snapshot `ec96328d3e7d00700f986119c98145196ff7590f`:
+
+- The complete tracked tree contains 2,957 blobs. All 2,178 entries under `native-assets/` are accounted for by the three import manifests: 2,084 listed outputs, 91 cursor aliases and three manifests. No unlisted or missing output paths were found. This is a path-coverage check, not independent verification of every SHA-256 digest against the original Windows ISO.
+- The 53 Plasma atlas SVGs and 11 Aurorae SVGs were included in the whole-tree Git blob comparison. Of these, 33 atlas files and 10 decoration files match the predecessor Jeysef/KDE-Windows-Modern. This establishes identical content, not the original artist.
+- Four atlas SVGs also match Win11OS-kde: `dialogs/1.svg`, `widgets/monitor.svg`, `widgets/plot-background.svg`, `widgets/scrollwidget.svg`. Their ultimate source remains unverified. Three other atlas files, `widgets/dragger.svg`, `widgets/media-delegate.svg` and `widgets/picker.svg`, match KDE libplasma's Breeze theme in v6.0.0 as well as the predecessor. Shared files must not automatically be attributed to whichever theme was checked first.
+- Two Bloom wallpapers match Win11OS-kde, but the core import manifest identifies their original paths as `Web/Wallpaper/Windows/img0.jpg` and `Web/Wallpaper/Windows/img19.jpg`, with identical recorded source/output SHA-256 values. The wallpaper credit belongs to Microsoft, not a theme that also distributes those images.
+- Exact comparisons against Eleven-icon-theme, Fluent-icon-theme, Win11-icon-theme and We10X-icon-theme found no matching nonempty regular native asset blobs in the compared default-branch trees. The predecessor's icon packs are not listed as active dependencies. This comparison does not prove that no modified derivative exists.
+- Matches involving empty sound-disable markers and cursor symlink targets are not evidence of copied artwork. The cursor import manifest records Windows cursor sources separately from standard Linux alias names.
+- The Kvantum template still contains the Vince Liuice / Tsu Jan credit. The Start and Show Desktop implementations still contain upstream source notices. Preserve applicable copyright and license terms regardless of visual changes or whether a component is installed by default.
+
+Evidence is evaluated in this order: recorded source paths and import manifests; explicit file copyright/license headers; documented predecessor history; then content comparison. A byte-for-byte match is evidence of shared content only. An unmatched hash, especially for edited, regenerated or compressed artwork, is not evidence of independent authorship. The original ISO and a full historical derivation of every file were not independently audited.
+
 ## Updating to a new Plasma version
 
 1. Read what changed upstream since our base, for example:

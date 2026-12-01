@@ -4,6 +4,8 @@
 
 ---
 
+The import manifests record the source paths and output hashes. A resource shared with another theme does not make that theme its author or a runtime dependency. See [resource provenance](UPSTREAM.md#resource-provenance) for the distinction between imported assets, shared KDE controls and inherited templates.
+
 ## 1. Unified Asset Bundle Architecture (`native-assets/`)
 
 All runtime theme assets are prepared and cryptographically verified via `scripts/prepare-native-assets.sh` into three SHA-256-indexed trees under `./native-assets/` (`2,084` verified outputs + `91` cursor aliases + `3` manifests = `2,178` entries), tracked directly in the repository (`.gitattributes` `-text -diff`) and bundled once into the unified installable archive by `scripts/package.sh`. Users who either `git clone` the repository or extract `Windows-11-KDE-Theme-<version>.zip` deploy the exact same verified runtime assets via `./install.sh` / `./install-nixos.sh` without needing a Windows ISO or `./26H2/` directory:
