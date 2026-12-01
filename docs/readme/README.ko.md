@@ -30,13 +30,13 @@ KDE Plasma 6용 Windows 11 26H2 데스크톱 테마로 밝은 모드와 어두�
 
 ## 호환성
 
-전체 기능은 Plasma 6.8 Wayland를 대상으로 합니다. NixOS는 유지 관리자의 검증 환경입니다. Arch, Fedora, Ubuntu/Debian, KDE neon 및 openSUSE는 플러그인을 로컬에서 빌드하며 개발 패키지에 따라 호환성이 달라집니다.
+KDE Plasma 6.8과 Wayland를 권장합니다. NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon, openSUSE를 지원합니다. 주 검증 환경은 NixOS입니다.
 
-이전 Plasma 6 또는 X11: 일반 배포판에서 제한된 사용자 공간 미리 보기. (`bash install.sh preview`).
+이전 Plasma 6 및 X11에서는 일반 배포판에서 일부 기능만 제공됩니다. (`bash install.sh preview`).
 
 ## 설치
 
-Releases에서 ZIP을 내려받아 압축을 풀거나 저장소를 복제합니다. sudo 없이 데스크톱 사용자로 실행합니다. 리소스가 포함되어 Windows ISO가 필요하지 않습니다. [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+[설치 ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)을 내려받아 압축을 풀거나 아래 명령으로 저장소를 복제하세요. sudo 및 Windows ISO는 필요하지 않습니다.
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git

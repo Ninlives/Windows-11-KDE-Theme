@@ -30,13 +30,13 @@ Uma experiência Windows 11 26H2 para KDE Plasma 6 com modos claro e escuro inte
 
 ## Compatibilidade
 
-A experiência completa tem como alvo Plasma 6.8 Wayland. NixOS é a plataforma de verificação do mantenedor. Arch, Fedora, Ubuntu/Debian, KDE neon e openSUSE compilam plugins localmente; a compatibilidade depende dos pacotes de desenvolvimento.
+Recomendamos KDE Plasma 6.8 com Wayland. Distribuições compatíveis: NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon e openSUSE. Os testes são realizados principalmente no NixOS.
 
-Plasma 6 anterior ou X11: prévia limitada no espaço do usuário em distribuições padrão. (`bash install.sh preview`).
+Versões anteriores do Plasma 6 e X11 oferecem uma prévia limitada nas distribuições padrão. (`bash install.sh preview`).
 
 ## Instalação
 
-Baixe e extraia o ZIP de Releases ou clone o repositório. Execute como usuário da sessão gráfica, sem sudo. Os recursos estão incluídos; não é necessária uma ISO do Windows. [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+Baixe e extraia o [ZIP de instalação](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) ou clone o repositório com os comandos abaixo. Execute o instalador sem sudo. Não é necessária uma ISO do Windows.
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git

@@ -30,13 +30,13 @@
 
 ## 系統相容性
 
-完整體驗以 Plasma 6.8 Wayland 為目標。NixOS 為維護者驗證平台。Arch、Fedora、Ubuntu/Debian、KDE neon 與 openSUSE 在本機編譯外掛，相容性取決於開發套件。
+建議使用 KDE Plasma 6.8 和 Wayland。支援 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前主要在 NixOS 上進行實機驗證。
 
-較早的 Plasma 6 或 X11：一般發行版僅提供有限的使用者空間預覽。 (`bash install.sh preview`).
+舊版 Plasma 6 和 X11 在一般發行版上僅提供部分主題功能。 (`bash install.sh preview`).
 
 ## 安裝
 
-從 Releases 下載並解壓縮安裝包，或複製儲存庫。以桌面使用者身分執行，不使用 sudo。已包含執行資源，無需 Windows ISO。 [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+從 [GitHub Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) 下載完整安裝包，解壓縮後執行安裝程式，也能依照下方指令複製儲存庫安裝。無需 Windows ISO，請勿使用 sudo 執行安裝程式。
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git

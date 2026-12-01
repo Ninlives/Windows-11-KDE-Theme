@@ -30,13 +30,13 @@ KDE Plasma 6 向けの Windows 11 26H2 デスクトップテーマ。ライト�
 
 ## 互換性
 
-完全な体験は Plasma 6.8 Wayland が対象です。NixOS はメンテナーの検証環境です。Arch、Fedora、Ubuntu/Debian、KDE neon、openSUSE はプラグインをローカルでビルドし、互換性は開発パッケージに依存します。
+KDE Plasma 6.8 と Wayland を推奨します。NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon、openSUSE に対応します。主な検証環境は NixOS です。
 
-旧 Plasma 6 や X11：一般的なディストリビューションでは限定的なプレビュー。 (`bash install.sh preview`).
+旧バージョンの Plasma 6 や X11 では、一般的なディストリビューションで一部の機能のみ利用できます。 (`bash install.sh preview`).
 
 ## インストール
 
-Releases の ZIP を展開するか、リポジトリをクローンします。sudo を使わずデスクトップユーザーとして実行してください。リソースは同梱され、Windows ISO は不要です。 [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+[インストール用 ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) をダウンロードして展開するか、以下のコマンドでリポジトリをクローンしてください。sudo や Windows ISO は不要です。
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git

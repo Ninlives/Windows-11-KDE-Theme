@@ -30,13 +30,13 @@ Windows-11-26H2-Desktopdesign für KDE Plasma 6 mit hellem und dunklem Modus.
 
 ## Kompatibilität
 
-Der volle Funktionsumfang zielt auf Plasma 6.8 Wayland. NixOS ist die Prüfplattform des Maintainers. Arch, Fedora, Ubuntu/Debian, KDE neon und openSUSE bauen Plugins lokal; die Kompatibilität hängt von den Entwicklungspaketen ab.
+Empfohlen: KDE Plasma 6.8 mit Wayland. Unterstützt werden NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon und openSUSE. Getestet wird hauptsächlich auf NixOS.
 
-Älteres Plasma 6 oder X11: eingeschränkte Vorschau im Benutzerbereich auf Standarddistributionen. (`bash install.sh preview`).
+Ältere Plasma-6-Versionen und X11 bieten auf Standarddistributionen nur eine eingeschränkte Vorschau. (`bash install.sh preview`).
 
 ## Installation
 
-Installations-ZIP aus Releases entpacken oder Repository klonen. Als Desktopbenutzer ohne sudo ausführen. Laufzeitressourcen sind enthalten; keine Windows-ISO nötig. [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+[Installations-ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) herunterladen und entpacken oder das Repository wie unten klonen. Den Installer ohne sudo ausführen. Eine Windows-ISO ist nicht nötig.
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git

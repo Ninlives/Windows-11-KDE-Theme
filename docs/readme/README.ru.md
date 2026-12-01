@@ -30,13 +30,13 @@
 
 ## Совместимость
 
-Полный режим рассчитан на Plasma 6.8 Wayland. NixOS — платформа проверки разработчиком. Arch, Fedora, Ubuntu/Debian, KDE neon и openSUSE собирают плагины локально; совместимость зависит от пакетов разработки.
+Рекомендуется KDE Plasma 6.8 с Wayland. Поддерживаются NixOS, Arch Linux, Fedora, Ubuntu, Debian, KDE neon и openSUSE. Основная платформа проверки — NixOS.
 
-Ранние Plasma 6 и X11: ограниченный предварительный просмотр в обычных дистрибутивах. (`bash install.sh preview`).
+В более ранних версиях Plasma 6 и X11 доступен ограниченный режим предварительного просмотра на обычных дистрибутивах. (`bash install.sh preview`).
 
 ## Установка
 
-Скачайте и распакуйте архив из Releases или клонируйте репозиторий. Запускайте от обычного пользователя без sudo. Ресурсы включены; ISO Windows не нужен. [Releases](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)
+Скачайте и распакуйте [архив](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) или клонируйте репозиторий командами ниже. Запускайте установщик без sudo. ISO Windows не нужен.
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
