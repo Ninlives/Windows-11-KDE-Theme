@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 the `Version` field shared by every component's metadata.
 
+## [1.2.3] - 2026-12-02
+
+### Fixed
+
+- Notification Center and desktop toasts: avoid reserving image space for missing images or unresolved icons.
+- Desktop toast presentation: improve notification ownership handover, popup visibility and Do Not Disturb state synchronization while preserving notification permissions.
+- Start menu: reconnect application models after database updates and refresh the existing application catalog when opening Start, reducing stale application listings.
+
 ## [1.2.2] - 2026-12-01
 
 ### Added
