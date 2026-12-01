@@ -208,8 +208,8 @@ PlasmoidItem {
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
             text: i18n("Edit Applications…")
-            // KDE-only menu editor: retain the command without a substitute icon.
-            icon.name: ""
+            // KDE menu editor action mapped to 26H2 SegoeIcons AllApps (U+E71D).
+            icon.name: "kmenuedit"
             visible: Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
             onTriggered: processRunner.runMenuEditor()
         }

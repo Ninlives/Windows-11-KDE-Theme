@@ -2558,11 +2558,13 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
 
     if (useTaskbarWallpaper) {
         sourceTex = m_taskbarWallpaperTex.get();
-    } else if (usedCachedCards) {
-        // Closing frameless menus/tooltips (m_popups) and Frame-0 pre-commit popups are not
-        // pre-blurred by KWin's BlurEffect. Run an alias-free 2x-step pyramid downsample + tent
-        // upsample pass (1 -> 1/2 -> 1/4 -> 1/8 -> 1/16 -> 1/8) ping-ponging between distinct FBOs
-        // (m_backdropFbo and m_blurFallbackFbo) so GL_LINEAR never skips texels or self-blits.
+    } else if (usedCachedCards || isFramelessMenuOrTipPopup(w)) {
+        // Diffuse frameless menus/tooltips (live and closing) and Frame-0 pre-commit popups
+        // through an alias-free 2x-step pyramid downsample + tent upsample pass
+        // (1 -> 1/2 -> 1/4 -> 1/8 -> 1/16 -> 1/8) ping-ponging between distinct FBOs
+        // (m_backdropFbo and m_blurFallbackFbo). On live menus this widens KWin BlurEffect's
+        // narrow Kawase kernel to Windows 11 26H2 DWM's GaussianBlur(sigma = 30 DIP) smoothness
+        // and eliminates any blur-radius step when the popup begins closing.
         const int fullW = std::max(1, int(std::round(double(blitLogical.width()) * scale)));
         const int fullH = std::max(1, int(std::round(double(blitLogical.height()) * scale)));
         const int w2 = std::clamp((fullW + 1) / 2, 2, 2048);
@@ -2708,26 +2710,27 @@ void WindowsModernCornersEffect::renderAcrylicBackdrop(
             radiusDip = kNormalCornerRadiusDip;
         }
         // Match ColorType.cardFill / Win11Palette.acrylicPanel / popup-frames.py ("#141414" @ 0.55
-        // dark, "#F3F3F3" @ 0.50 light; menus "#2C2C2C" / "#F9F9F9") so kAcrylicLuminosityFragmentShader
-        // algebraically un-blends the QML/SVG veil into 100% authentic 26H2 Direct2D Acrylic + grain.
+        // dark, "#F3F3F3" @ 0.50 light) and Kvantum / DesktopMenuStyle ("#242424" @ 0.55 dark,
+        // "#FFFFFF" @ 0.50 light) so kAcrylicLuminosityFragmentShader algebraically un-blends the
+        // client base veil across [0..255]^3 with zero lower/upper clamping and full 0.020 grain.
         if (isMenuOrTip) {
-            au.baseVeilColor = m_darkMode ? QColor(0x2C, 0x2C, 0x2C) : QColor(0xF9, 0xF9, 0xF9);
-            au.baseVeilOpacity = 0.60f;
+            au.baseVeilColor = m_darkMode ? QColor(0x24, 0x24, 0x24) : QColor(0xFF, 0xFF, 0xFF);
+            au.baseVeilOpacity = m_darkMode ? 0.55f : 0.50f;
         } else {
             au.baseVeilColor = m_darkMode ? QColor(0x14, 0x14, 0x14) : QColor(0xF3, 0xF3, 0xF3);
             au.baseVeilOpacity = m_darkMode ? 0.55f : 0.50f;
         }
-        // Exact 26H2 21h1_themeresources.xbf AcrylicInAppFillColorDefaultBrush (@0xee64 / @0x172ef)
-        // and AcrylicBackgroundFillColorBaseBrush:
+        // Windows 11 26H2 transient Desktop Acrylic for top-level menus/tooltips (#2C2C2C / #FCFCFC
+        // elevated above #202020 / #F3F3F3 flyouts without saturated wallpaper bleed):
         if (m_darkMode) {
             au.tintColor = isMenuOrTip ? QColor(0x2C, 0x2C, 0x2C) : QColor(0x20, 0x20, 0x20);
-            au.tintOpacity = isMenuOrTip ? 0.15f : 0.50f;
+            au.tintOpacity = isMenuOrTip ? 0.65f : 0.50f;
             au.luminosityOpacity = 0.96f;
             au.noiseStrength = 0.020f;
         } else {
             au.tintColor = isMenuOrTip ? QColor(0xFC, 0xFC, 0xFC) : QColor(0xF3, 0xF3, 0xF3);
-            au.tintOpacity = 0.00f;
-            au.luminosityOpacity = isMenuOrTip ? 0.85f : 0.90f;
+            au.tintOpacity = isMenuOrTip ? 0.45f : 0.00f;
+            au.luminosityOpacity = 0.90f;
             au.noiseStrength = 0.020f;
         }
     }

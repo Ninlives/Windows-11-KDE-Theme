@@ -372,10 +372,10 @@ public:
             strokePath.addRoundedRect(strokeBounds, 7.5, 7.5);
 
             const QColor surface = m_translucent
-                ? (m_dark ? QColor(0x28, 0x28, 0x28, 194) : QColor(0xF9, 0xF9, 0xF9, 210))
-                : (m_dark ? QColor(0x20, 0x20, 0x20, 255) : QColor(0xF9, 0xF9, 0xF9, 255));
+                ? (m_dark ? QColor(0x24, 0x24, 0x24, 140) : QColor(0xFF, 0xFF, 0xFF, 128))
+                : (m_dark ? QColor(0x2C, 0x2C, 0x2C, 255) : QColor(0xF9, 0xF9, 0xF9, 255));
             const QColor border = m_dark
-                ? QColor(255, 255, 255, m_translucent ? 32 : 24)
+                ? QColor(255, 255, 255, 23)
                 : QColor(0, 0, 0, 24);
 
             painter->save();

@@ -263,9 +263,37 @@
  </g>
  <use id="tabBarFrame-normal-bottomright" transform="translate(4)" width="100%" height="100%" xlink:href="#tabBarFrame-normal-bottom"/>
  <use id="tabBarFrame-normal-bottomleft" transform="translate(-4)" width="100%" height="100%" xlink:href="#tabBarFrame-normal-bottom"/>
- <path id="menuitem-normal-top" d="m193 495h8v2h-8z" fill="${contrast_ink}" fill-rule="evenodd" opacity=".1" stroke-width=".70711"/>
- <path id="menuitem-normal-bottom" d="m193 505h8v2h-8z" fill="${contrast_ink}" fill-rule="evenodd" opacity=".1" stroke-width=".70711"/>
- <path id="menuitem-normal" d="m193 497h8v8h-8z" fill="${contrast_ink}" fill-rule="evenodd" opacity=".1"/>
+ <path id="menuitem-normal" d="M193 496h8v8h-8z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ <g id="menuitem-normal-top" transform="translate(193 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-normal-bottom" transform="translate(193 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <path id="menuitem-focused" d="M213 496h8v8h-8z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ <g id="menuitem-focused-top" transform="translate(213 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-bottom" transform="translate(213 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <path id="menuitem-pressed" d="M233 496h8v8h-8z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ <g id="menuitem-pressed-top" transform="translate(233 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-bottom" transform="translate(233 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M0 2h8v4H0z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-separator" transform="translate(193 514)">
+  <rect width="16" height="9" opacity="0"/>
+  <rect y="4" width="16" height="1" fill="${popup_border}" opacity="${popup_border_opacity}"/>
+ </g>
  <path id="window-normal" d="m380 814.26h30v30h-30z" fill="${window}" fill-rule="evenodd" opacity="1" style="paint-order:normal"/>
  <path id="window-normal-inactive" d="m412 814.26h30v30h-30z" fill="${window}" fill-rule="evenodd" opacity="1" style="paint-order:normal"/>
  <rect id="menubar-normal" x="307" y="359" width="20" height="20" fill="${window}"/>
@@ -329,77 +357,77 @@
    <stop offset="1" stop-color="#000000" stop-opacity="0"/>
   </radialGradient>
  </defs>
- <path id="tooltip-normal" d="M372 578h48v48h-48z" fill="${popup_surface}" opacity=".6"/>
+ <path id="tooltip-normal" d="M372 578h48v48h-48z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
  <g id="tooltip-normal-left" transform="translate(366 578)">
-  <path d="M0 0h6v48H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h6v48H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h1v48H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-top" transform="translate(372 572)">
-  <path d="M0 0h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-right" transform="translate(426 578) scale(-1 1)">
-  <path d="M0 0h6v48H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h6v48H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h1v48H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-bottom" transform="translate(372 632) scale(1 -1)">
-  <path d="M0 0h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-topleft" transform="translate(366 572)">
-  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M6 0A6 6 0 0 0 0 6H1A5 5 0 0 1 6 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-topright" transform="translate(426 572) scale(-1 1)">
-  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M6 0A6 6 0 0 0 0 6H1A5 5 0 0 1 6 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-bottomleft" transform="translate(366 632) scale(1 -1)">
-  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M6 0A6 6 0 0 0 0 6H1A5 5 0 0 1 6 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-normal-bottomright" transform="translate(426 632) scale(-1 -1)">
-  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M6 0A6 6 0 0 0 0 6H6Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M6 0A6 6 0 0 0 0 6H1A5 5 0 0 1 6 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-top" transform="translate(276 562)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-bottom" transform="translate(276 638) scale(1 -1)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-left" transform="translate(264 622) rotate(-90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-right" transform="translate(336 574) rotate(90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v6H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-topleft" transform="translate(264 562)">
   <path d="M0 12V0H12V6.5A5.5 5.5 0 0 0 6.5 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
-  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-topright" transform="translate(336 562) scale(-1 1)">
   <path d="M0 12V0H12V6.5A5.5 5.5 0 0 0 6.5 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
-  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-bottomleft" transform="translate(264 638) scale(1 -1)">
   <path d="M0 12V0H12V6.5A5.5 5.5 0 0 0 6.5 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
-  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="tooltip-shadow-bottomright" transform="translate(336 638) scale(-1 -1)">
   <path d="M0 12V0H12V6.5A5.5 5.5 0 0 0 6.5 12Z" fill="url(#wm-tooltip-shadow-corner)"/>
-  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M12 6A6 6 0 0 0 6 12H12Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M12 6A6 6 0 0 0 6 12H7A5 5 0 0 1 12 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <rect id="tooltip-shadow-hint-top" x="299" y="562" width="2" height="6" fill="#b74aff"/>
@@ -1394,18 +1422,102 @@
   <path d="m155 1089c-6.648 0-12 5.3521-12 12h12z" opacity="0"/>
   <path d="m155 1091-5-0.027v10.03h5z" fill="${contrast_ink}" opacity=".15" stroke-width="1.0052"/>
  </g>
- <g id="menuitem-normal-topleft" transform="translate(-1)">
-  <path d="m189 495v2h2v-2z" fill="none" style="paint-order:normal"/>
-  <path d="m194 495c-1.108 0-2 0.892-2 2h2z" fill="${contrast_ink}" opacity=".1" style="paint-order:normal"/>
+ <g id="menuitem-normal-topleft" transform="translate(185 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
  </g>
- <g id="menuitem-normal-left" transform="translate(1)" fill-rule="evenodd">
-  <path d="m187 497h4v8h-4z" fill="none"/>
-  <path d="m190 497h2v8h-2z" fill="${contrast_ink}" opacity=".1" stroke-width=".70711"/>
+ <g id="menuitem-normal-left" transform="translate(185 496)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
  </g>
- <use id="menuitem-normal-topright" transform="matrix(-1,0,0,1,394,0)" width="100%" height="100%" xlink:href="#menuitem-normal-topleft"/>
- <use id="menuitem-normal-right" transform="matrix(-1,0,0,1,394,0)" width="100%" height="100%" xlink:href="#menuitem-normal-left"/>
- <use id="menuitem-normal-bottomright" transform="rotate(180,197,501)" width="100%" height="100%" xlink:href="#menuitem-normal-topleft"/>
- <use id="menuitem-normal-bottomleft" transform="matrix(1,0,0,-1,0,1002)" width="100%" height="100%" xlink:href="#menuitem-normal-topleft"/>
+ <g id="menuitem-normal-topright" transform="translate(209 490) scale(-1 1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-normal-right" transform="translate(209 496) scale(-1 1)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-normal-bottomleft" transform="translate(185 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-normal-bottomright" transform="translate(209 510) scale(-1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-topleft" transform="translate(205 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-left" transform="translate(205 496)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-topright" transform="translate(229 490) scale(-1 1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-right" transform="translate(229 496) scale(-1 1)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-bottomleft" transform="translate(205 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-focused-bottomright" transform="translate(229 510) scale(-1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_hover_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-topleft" transform="translate(225 490)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-left" transform="translate(225 496)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-topright" transform="translate(249 490) scale(-1 1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-right" transform="translate(249 496) scale(-1 1)">
+  <rect width="8" height="8" opacity="0"/>
+  <path d="M4 0h4v8H4z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-bottomleft" transform="translate(225 510) scale(1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-pressed-bottomright" transform="translate(249 510) scale(-1 -1)">
+  <rect width="8" height="6" opacity="0"/>
+  <path d="M8 2A4 4 0 0 0 4 6H8Z" fill="${contrast_ink}" opacity="${menuitem_press_opacity}"/>
+ </g>
+ <g id="menuitem-right-normal" transform="translate(252 490)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 8.667Q2.833 8.531 2.932 8.432L6.359 5L2.932 1.568Q2.833 1.469 2.833 1.333Q2.833 1.198 2.932 1.099Q3.031 1 3.167 1Q3.302 1 3.401 1.099L7.068 4.766Q7.167 4.865 7.167 5Q7.167 5.135 7.068 5.234L3.401 8.901Q3.302 9 3.167 9Q3.031 9 2.932 8.901Q2.833 8.802 2.833 8.667Z" fill="${text}" opacity=".78"/>
+ </g>
+ <g id="menuitem-right-focused" transform="translate(264 490)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 8.667Q2.833 8.531 2.932 8.432L6.359 5L2.932 1.568Q2.833 1.469 2.833 1.333Q2.833 1.198 2.932 1.099Q3.031 1 3.167 1Q3.302 1 3.401 1.099L7.068 4.766Q7.167 4.865 7.167 5Q7.167 5.135 7.068 5.234L3.401 8.901Q3.302 9 3.167 9Q3.031 9 2.932 8.901Q2.833 8.802 2.833 8.667Z" fill="${text}"/>
+ </g>
+ <g id="menuitem-right-disabled" transform="translate(276 490)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 8.667Q2.833 8.531 2.932 8.432L6.359 5L2.932 1.568Q2.833 1.469 2.833 1.333Q2.833 1.198 2.932 1.099Q3.031 1 3.167 1Q3.302 1 3.401 1.099L7.068 4.766Q7.167 4.865 7.167 5Q7.167 5.135 7.068 5.234L3.401 8.901Q3.302 9 3.167 9Q3.031 9 2.932 8.901Q2.833 8.802 2.833 8.667Z" fill="${disabled_text}"/>
+ </g>
+ <g id="menuitem-left-normal" transform="translate(252 502)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 5Q2.833 4.865 2.932 4.766L6.599 1.099Q6.698 1 6.833 1Q6.969 1 7.068 1.099Q7.167 1.198 7.167 1.333Q7.167 1.469 7.068 1.568L3.641 5L7.068 8.432Q7.167 8.531 7.167 8.667Q7.167 8.802 7.068 8.901Q6.969 9 6.833 9Q6.698 9 6.599 8.901L2.932 5.234Q2.833 5.135 2.833 5Z" fill="${text}" opacity=".78"/>
+ </g>
+ <g id="menuitem-left-focused" transform="translate(264 502)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 5Q2.833 4.865 2.932 4.766L6.599 1.099Q6.698 1 6.833 1Q6.969 1 7.068 1.099Q7.167 1.198 7.167 1.333Q7.167 1.469 7.068 1.568L3.641 5L7.068 8.432Q7.167 8.531 7.167 8.667Q7.167 8.802 7.068 8.901Q6.969 9 6.833 9Q6.698 9 6.599 8.901L2.932 5.234Q2.833 5.135 2.833 5Z" fill="${text}"/>
+ </g>
+ <g id="menuitem-left-disabled" transform="translate(276 502)">
+  <rect width="10" height="10" opacity="0"/>
+  <path d="M2.833 5Q2.833 4.865 2.932 4.766L6.599 1.099Q6.698 1 6.833 1Q6.969 1 7.068 1.099Q7.167 1.198 7.167 1.333Q7.167 1.469 7.068 1.568L3.641 5L7.068 8.432Q7.167 8.531 7.167 8.667Q7.167 8.802 7.068 8.901Q6.969 9 6.833 9Q6.698 9 6.599 8.901L2.932 5.234Q2.833 5.135 2.833 5Z" fill="${disabled_text}"/>
+ </g>
  <g id="flatbutton-normal-topleft" transform="matrix(.9447 0 0 .94482 -16.997 -114)" stroke-linecap="square">
   <rect x="21.167" y="15.875" width="3.175" height="3.175" fill="none" stroke-width=".037418" style="paint-order:markers stroke fill"/>
   <path transform="scale(.26458)" d="m92 60c-6.648 0-12 5.352-12 12h12z" fill="${contrast_ink}" opacity=".1" stroke-width=".50676" style="paint-order:markers stroke fill"/>
@@ -1693,28 +1805,23 @@
   <rect x="-223" y="214" width="20" height="20" fill="none" stroke-width="1.9048"/>
   <path d="m-213 214c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10-4.48-10-10-10zm-0.01 1a9 9 0 0 1 0.01 0 9 9 0 0 1 9 9 9 9 0 0 1-9 9 9 9 0 0 1-9-9 9 9 0 0 1 8.9902-9z" fill="${text}"/>
  </g>
- <g id="menu-checkbox-checked-normal" transform="translate(413,-79)">
-  <rect x="-180" y="231" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-167.35 235.65 0.70312 0.70312-7.3516 7.3594-3.3516-3.3594 0.70312-0.70312 2.6484 2.6406 6.6484-6.6406z" fill="${checked_backing}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 232c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm9.6484 3.6484 0.70312 0.70312-7.3516 7.3594-3.3516-3.3594 0.70312-0.70312 2.6484 2.6406 6.6484-6.6406z" fill="${accent}" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-checked-normal" transform="translate(233,152)">
+  <rect width="16" height="16" opacity="0"/>
+  <path d="M2.25 8.24Q2.25 8.045 2.392 7.903Q2.535 7.76 2.729 7.76Q2.924 7.76 3.066 7.903L6.083 10.912L12.934 4.069Q13.076 3.927 13.271 3.927Q13.465 3.927 13.608 4.069Q13.75 4.212 13.75 4.406Q13.75 4.601 13.608 4.743L6.42 11.931Q6.278 12.073 6.083 12.073Q5.889 12.073 5.746 11.931L2.392 8.576Q2.25 8.434 2.25 8.24Z" fill="${text}"/>
  </g>
- <g id="menu-checkbox-tristate-normal" transform="translate(413,-79)">
-  <rect x="-180" y="247" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-175 251h6c0.554 0 1 0.446 1 1v6c0 0.554-0.446 1-1 1h-6c-0.554 0-1-0.446-1-1v-6c0-0.554 0.446-1 1-1z" fill="${checked_backing}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 248c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm2 3h6c0.554 0 1 0.446 1 1v6c0 0.554-0.446 1-1 1h-6c-0.554 0-1-0.446-1-1v-6c0-0.554 0.446-1 1-1z" fill="${accent}" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-tristate-normal" transform="translate(233,168)">
+  <rect width="16" height="16" opacity="0"/>
+  <rect x="4" y="7.25" width="8" height="1.5" rx=".75" fill="${text}"/>
  </g>
- <g id="menu-checkbox-normal" transform="translate(413,-79)">
-  <rect x="-180" y="215" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-177 216c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm0 1h10c0.554 0 1 0.446 1 1v10c0 0.554-0.446 1-1 1h-10c-0.554 0-1-0.446-1-1v-10c0-0.554 0.446-1 1-1z" fill="${text}" stroke-width="0" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-normal" transform="translate(233,136)">
+  <rect width="16" height="16" opacity="0"/>
  </g>
- <g id="menu-radio-checked-normal" transform="translate(413,-95)">
-  <rect x="-164" y="247" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-156 251c0.0202-1.5e-4 0.0404-1.5e-4 0.0606 0 2.2091 0 4 1.7909 4 4s-1.7909 4-4 4-4-1.7909-4-4c-2.5e-4 -2.1857 1.754-3.9669 3.9395-4z" fill="${checked_backing}"/>
-  <path d="m-155.94 247c-4.4183 0-8 3.5817-8 8s3.5817 8 8 8 8-3.5817 8-8-3.5817-8-8-8zm-0.0606 4a4 4 0 0 1 0.0606 0 4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 3.9395-4z" fill="${accent}"/>
+ <g id="menu-radio-checked-normal" transform="translate(249,152)">
+  <rect width="16" height="16" opacity="0"/>
+  <circle cx="8" cy="8" r="2.75" fill="${text}"/>
  </g>
- <g id="menu-radio-normal" transform="translate(413,-79)">
-  <rect x="-164" y="215" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-156 215a8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8 8 8 0 0 0-8-8zm-0.0937 1a7 7 0 0 1 0.0937 0 7 7 0 0 1 7 7 7 7 0 0 1-7 7 7 7 0 0 1-7-7 7 7 0 0 1 6.9062-7z" fill="${text}"/>
+ <g id="menu-radio-normal" transform="translate(249,136)">
+  <rect width="16" height="16" opacity="0"/>
  </g>
  <g id="checkbox-focused" transform="translate(413,-19)">
   <rect x="-243" y="214" width="20" height="20" fill="none" stroke-width="1.9048"/>
@@ -1742,31 +1849,23 @@
   <path d="m-213 254c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10-4.48-10-10-10zm0 5a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5z" fill="${accent}"/>
   <path d="m-213 254c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10-4.48-10-10-10zm0 5a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5z" fill="${contrast_ink}" opacity=".15"/>
  </g>
- <g id="menu-checkbox-checked-focused" transform="translate(413,-31)">
-  <rect x="-180" y="231" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-167.35 235.65 0.70312 0.70312-7.3516 7.3594-3.3516-3.3594 0.70312-0.70312 2.6484 2.6406 6.6484-6.6406z" fill="${checked_backing}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 232c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm9.6484 3.6484 0.70312 0.70312-7.3516 7.3594-3.3516-3.3594 0.70312-0.70312 2.6484 2.6406 6.6484-6.6406z" fill="${accent}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 232c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm9.6484 3.6484 0.70312 0.70312-7.3516 7.3594-3.3516-3.3594 0.70312-0.70312 2.6484 2.6406 6.6484-6.6406z" fill="${contrast_ink}" opacity=".15" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-checked-focused" transform="translate(233,200)">
+  <rect width="16" height="16" opacity="0"/>
+  <path d="M2.25 8.24Q2.25 8.045 2.392 7.903Q2.535 7.76 2.729 7.76Q2.924 7.76 3.066 7.903L6.083 10.912L12.934 4.069Q13.076 3.927 13.271 3.927Q13.465 3.927 13.608 4.069Q13.75 4.212 13.75 4.406Q13.75 4.601 13.608 4.743L6.42 11.931Q6.278 12.073 6.083 12.073Q5.889 12.073 5.746 11.931L2.392 8.576Q2.25 8.434 2.25 8.24Z" fill="${text}"/>
  </g>
- <g id="menu-checkbox-tristate-focused" transform="translate(413,-31)">
-  <rect x="-180" y="247" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-175 251h6c0.554 0 1 0.446 1 1v6c0 0.554-0.446 1-1 1h-6c-0.554 0-1-0.446-1-1v-6c0-0.554 0.446-1 1-1z" fill="${checked_backing}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 248c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm2 3h6c0.554 0 1 0.446 1 1v6c0 0.554-0.446 1-1 1h-6c-0.554 0-1-0.446-1-1v-6c0-0.554 0.446-1 1-1z" fill="${accent}" style="paint-order:stroke fill markers"/>
-  <path d="m-177 248c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm2 3h6c0.554 0 1 0.446 1 1v6c0 0.554-0.446 1-1 1h-6c-0.554 0-1-0.446-1-1v-6c0-0.554 0.446-1 1-1z" fill="${contrast_ink}" opacity=".15" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-tristate-focused" transform="translate(233,216)">
+  <rect width="16" height="16" opacity="0"/>
+  <rect x="4" y="7.25" width="8" height="1.5" rx=".75" fill="${text}"/>
  </g>
- <g id="menu-checkbox-focused" transform="translate(413,-31)">
-  <rect x="-180" y="215" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-177 216c-1.108 0-2 0.892-2 2v10c0 1.108 0.892 2 2 2h10c1.108 0 2-0.892 2-2v-10c0-1.108-0.892-2-2-2zm0 1h10c0.554 0 1 0.446 1 1v10c0 0.554-0.446 1-1 1h-10c-0.554 0-1-0.446-1-1v-10c0-0.554 0.446-1 1-1z" fill="${indicator_hover_surface}" stroke-width="0" style="paint-order:stroke fill markers"/>
+ <g id="menu-checkbox-focused" transform="translate(233,184)">
+  <rect width="16" height="16" opacity="0"/>
  </g>
- <g id="menu-radio-checked-focused" transform="translate(413,-47)">
-  <rect x="-164" y="247" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-156 251c0.0202-1.5e-4 0.0404-1.5e-4 0.0606 0 2.2091 0 4 1.7909 4 4s-1.7909 4-4 4-4-1.7909-4-4c-2.5e-4 -2.1857 1.754-3.9669 3.9395-4z" fill="${checked_backing}"/>
-  <path d="m-155.94 247c-4.4183 0-8 3.5817-8 8s3.5817 8 8 8 8-3.5817 8-8-3.5817-8-8-8zm-0.0606 4a4 4 0 0 1 0.0606 0 4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 3.9395-4z" fill="${accent}"/>
-  <path d="m-155.94 247c-4.4183 0-8 3.5817-8 8s3.5817 8 8 8 8-3.5817 8-8-3.5817-8-8-8zm-0.0606 4a4 4 0 0 1 0.0606 0 4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 3.9395-4z" fill="${contrast_ink}" opacity=".15"/>
+ <g id="menu-radio-checked-focused" transform="translate(249,200)">
+  <rect width="16" height="16" opacity="0"/>
+  <circle cx="8" cy="8" r="2.75" fill="${text}"/>
  </g>
- <g id="menu-radio-focused" transform="translate(413,-31)">
-  <rect x="-164" y="215" width="16" height="16" fill="none" stroke-width="1.5238"/>
-  <path d="m-156 215a8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8 8 8 0 0 0-8-8zm-0.0937 1a7 7 0 0 1 0.0937 0 7 7 0 0 1 7 7 7 7 0 0 1-7 7 7 7 0 0 1-7-7 7 7 0 0 1 6.9062-7z" fill="${indicator_hover_surface}"/>
+ <g id="menu-radio-focused" transform="translate(249,184)">
+  <rect width="16" height="16" opacity="0"/>
  </g>
  <g id="tab-close-focused" fill="${contrast_ink}">
   <rect x="267" y="680" width="20" height="20" rx="2" ry="2" opacity=".1" stroke-width="2"/>
@@ -1815,77 +1914,77 @@
  <g id="flatbutton-focused-right" transform="matrix(.1875 0 0 16 59.625 465)">
   <rect x="18" y="-35" width="16" height="1" fill="${contrast_ink}" opacity=".2" style="paint-order:markers stroke fill"/>
  </g>
- <path id="menu-normal" d="M111 473h48v48h-48z" fill="${popup_surface}" opacity=".6"/>
+ <path id="menu-normal" d="M111 473h48v48h-48z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
  <g id="menu-normal-left" transform="translate(103 473)">
-  <path d="M0 0h8v48H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h8v48H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h1v48H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-top" transform="translate(111 465)">
-  <path d="M0 0h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-right" transform="translate(167 473) scale(-1 1)">
-  <path d="M0 0h8v48H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h8v48H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h1v48H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-bottom" transform="translate(111 529) scale(1 -1)">
-  <path d="M0 0h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 0h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 0h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-topleft" transform="translate(103 465)">
-  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-topright" transform="translate(167 465) scale(-1 1)">
-  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-bottomleft" transform="translate(103 529) scale(1 -1)">
-  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-normal-bottomright" transform="translate(167 529) scale(-1 -1)">
-  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M8 0A8 8 0 0 0 0 8H8Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M8 0A8 8 0 0 0 0 8H1A7 7 0 0 1 8 1Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-top" transform="translate(29 459)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-bottom" transform="translate(29 535) scale(1 -1)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-left" transform="translate(15 521) rotate(-90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-right" transform="translate(91 473) rotate(90)">
   <rect width="48" height="6" fill="url(#wm-shadow-edge-top)"/>
-  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M0 6h48v8H0z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M0 6h48v1H0z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-topleft" transform="translate(15 459)">
   <path d="M0 14V0H14V6.5A7.5 7.5 0 0 0 6.5 14Z" fill="url(#wm-menu-shadow-corner)"/>
-  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-topright" transform="translate(91 459) scale(-1 1)">
   <path d="M0 14V0H14V6.5A7.5 7.5 0 0 0 6.5 14Z" fill="url(#wm-menu-shadow-corner)"/>
-  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-bottomleft" transform="translate(15 535) scale(1 -1)">
   <path d="M0 14V0H14V6.5A7.5 7.5 0 0 0 6.5 14Z" fill="url(#wm-menu-shadow-corner)"/>
-  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <g id="menu-shadow-bottomright" transform="translate(91 535) scale(-1 -1)">
   <path d="M0 14V0H14V6.5A7.5 7.5 0 0 0 6.5 14Z" fill="url(#wm-menu-shadow-corner)"/>
-  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity=".6"/>
+  <path d="M14 6A8 8 0 0 0 6 14H14Z" fill="${popup_surface}" opacity="${popup_surface_opacity}"/>
   <path d="M14 6A8 8 0 0 0 6 14H7A7 7 0 0 1 14 7Z" fill="${popup_border}" opacity="${popup_border_opacity}"/>
  </g>
  <rect id="menu-shadow-hint-top" x="52" y="459" width="2" height="6" fill="#b74aff"/>
