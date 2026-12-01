@@ -139,7 +139,8 @@ mkdir -p "$stage/$prefix"
 printf '%s\n' "$build_revision" > "$stage/$prefix/INTEGRATION-BUILD"
 extra_items=("$prefix/INTEGRATION-BUILD")
 
-if [[ -d "$SRC_DIR/native-assets/core" ]]; then
+if [[ -d "$SRC_DIR/native-assets/core" ]] &&
+   ! git -C "$SRC_DIR" cat-file -e "${build_revision}:native-assets/core/manifest.json" 2>/dev/null; then
     cp -a "$SRC_DIR/native-assets" "$stage/$prefix/native-assets"
     extra_items+=("$prefix/native-assets")
 fi
@@ -153,7 +154,44 @@ if [[ "$INTEGRATION" -eq 1 ]]; then
     extra_items+=("$prefix/prebuilt")
 fi
 
-(cd "$stage" && zip -qry "$WORK_OUT" "${extra_items[@]}")
+python3 -I - "$stage" "$WORK_OUT" "${extra_items[@]}" <<'PYEOF'
+import os, stat, sys, time, zipfile
+from pathlib import Path
+
+stage = Path(sys.argv[1])
+archive = Path(sys.argv[2])
+roots = [stage / arg for arg in sys.argv[3:]]
+
+with zipfile.ZipFile(archive, "a", zipfile.ZIP_DEFLATED) as out:
+    have = set(out.namelist())
+    for item_root in roots:
+        candidates = [item_root]
+        if item_root.is_dir() and not item_root.is_symlink():
+            candidates = sorted(
+                (p for p in item_root.rglob("*") if p.is_file() or p.is_symlink()),
+                key=lambda p: p.relative_to(stage).as_posix(),
+            )
+        for path in candidates:
+            rel = path.relative_to(stage).as_posix()
+            if rel in have:
+                raise ValueError(f"Duplicate ZIP member refused: {rel}")
+            st = path.lstat()
+            mtime = time.localtime(st.st_mtime)[:6]
+            info = zipfile.ZipInfo(rel, date_time=mtime if mtime[0] >= 1980 else (1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            if stat.S_ISLNK(st.st_mode):
+                info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                info.compress_type = zipfile.ZIP_STORED
+                out.writestr(info, os.readlink(path).encode("utf-8", errors="surrogateescape"))
+            else:
+                mode = 0o755 if (st.st_mode & 0o111) else 0o644
+                info.external_attr = (stat.S_IFREG | mode) << 16
+                info.compress_type = zipfile.ZIP_DEFLATED
+                with path.open("rb") as src, out.open(info, "w") as dst:
+                    while chunk := src.read(1024 * 1024):
+                        dst.write(chunk)
+            have.add(rel)
+PYEOF
 rm -rf "$stage"
 
 if [[ "$INTEGRATION" -eq 1 ]]; then

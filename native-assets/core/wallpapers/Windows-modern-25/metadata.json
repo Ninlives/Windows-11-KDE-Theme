@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "Windows-modern-25",
+    "Name": "Windows 11 Captured Motion 2",
+    "Description": "Local Windows reference image",
+    "Authors": [
+      {
+        "Name": "Microsoft"
+      }
+    ]
+  }
+}

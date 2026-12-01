@@ -12,8 +12,10 @@ From a clean committed checkout with `./26H2/` (or pre-verified `./native-assets
 
 `scripts/package.sh` performs the following steps and fails closed on any mismatch:
 1. Materializes all canonical module outputs (`scripts/materialize-modules.py --prepare`) and verifies version parity across every `metadata.json` and `metadata.desktop` file.
-2. Prepares and cryptographically verifies `./native-assets/{core,cursors,shell-assets}` from `./26H2/` (`scripts/prepare-native-assets.sh --bundle ./native-assets`).
-3. Exports the committed source tree, materializes real files in place of source-only symlinks, embeds the pinned `plasma-login-manager` submodule source, appends `native-assets/{core,cursors,shell-assets}` and `INTEGRATION-BUILD`, and validates every member and SHA-256 digest with `scripts/verify-owner-bundle.py` before publishing `dist/Windows-11-KDE-Theme-<version>.zip` and `dist/.manifest`.
+2. Verifies (or prepares from `./26H2/` when updated) `./native-assets/{core,cursors,shell-assets}` (`scripts/prepare-native-assets.sh --bundle ./native-assets`) and requires a clean committed Git checkout (`HEAD`).
+3. Exports the committed source tree (including tracked `native-assets/{core,cursors,shell-assets}` in a single `git archive` pass with zero duplicate staging), materializes real files in place of source-only symlinks, embeds the pinned `plasma-login-manager` submodule source, appends `INTEGRATION-BUILD`, and validates every member, Unix cursor symlink, and SHA-256 digest with `scripts/verify-owner-bundle.py` before publishing `dist/Windows-11-KDE-Theme-<version>.zip` and `dist/.manifest`.
+
+Users who either `git clone` the repository or extract `dist/Windows-11-KDE-Theme-<version>.zip` run the identical `./install.sh` workflow without needing a Windows ISO, `./26H2/` directory, or external asset downloads.
 
 For CI plugin integration testing (`workflow_dispatch`), `WM_BUNDLE_PLUGINS_DIR=<dir> ./scripts/package.sh --integration` appends `prebuilt/` plugin tarballs and verifies checksums via `scripts/verify-integration-bundle.py`.
 
@@ -25,12 +27,11 @@ After capturing current live Light (`docs/screenshots/desktop-light.png`) and Da
 ./scripts/update-previews.sh
 ```
 
-## Public Redistribution Licensing Blocker
+## Asset Copyright & Redistribution Notice
 
-> **Important Licensing Constraint**: `dist/Windows-11-KDE-Theme-<version>.zip` bundles extracted Microsoft Windows 11 26H2 assets (`native-assets/{core,cursors,shell-assets}`: `SegoeIcons.ttf` SVGs, `Sysbatt.ttf` SVGs, `Segoe UI` / `SegUIVar.ttf` / `Consolas` fonts, `.mun` / `WindowsApps` PNG icons, `Windows-Modern-26H2` XCursors, Bloom/lock `.jpg` wallpapers, `Media/*.wav` system sounds, and `user.png`). Under the Microsoft Windows 11 Software License Terms, those proprietary assets **cannot be publicly redistributed** without authorization from Microsoft Corporation.
+> **Important Licensing Notice**: Alongside GPL-3.0 / GPL-2.0+ theme code and OFL-1.1 `Cascadia Code` / `Cascadia Mono` fonts, `native-assets/{core,cursors,shell-assets}` bundles runtime assets extracted from Microsoft Windows 11 26H2 (`SegoeIcons.ttf` & `Sysbatt.ttf` SVGs, `Segoe UI` / `SegUIVar.ttf` / `Consolas` fonts, `.mun` / `WindowsApps` PNG icons, `Windows-Modern-26H2` XCursors, Bloom/lock `.jpg` wallpapers, `Media/*.wav` system sounds, and `user.png`). Under the Microsoft Windows Software License Terms (EULA), those proprietary assets remain the intellectual property of Microsoft Corporation and **do not carry a public redistribution grant** without authorization from Microsoft Corporation (see [ATTRIBUTION.md](../ATTRIBUTION.md) and [docs/NATIVE_ASSETS.md](NATIVE_ASSETS.md)).
 >
-> - Never commit `/26H2/`, `/native-assets/`, or `/dist/` to Git (`testing` or `main`).
-> - Do **not** upload an archive containing `native-assets/` to public GitHub Releases or public package mirrors unless redistribution licensing has been resolved.
+> - Never commit the raw `/26H2/` directory, `/Windows*` archives, `/dist/`, or build caches to Git.
 
 ## Release Workflow Gate
 

@@ -1,6 +1,7 @@
-# Treat the icon pack as binary-ish: do not produce text diffs.
-# This keeps `git diff` and status operations fast.
+# Treat the icon pack and bundled 26H2 native-assets as binary-ish:
+# preserve exact bytes (no EOL conversion) and skip text diffs.
 icons/** -diff
+native-assets/** -text -diff
 
 # Left out of `git archive` (the GitHub release bundle built by
 # scripts/package.sh): README screenshots and maintainer-only material.

@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "Windows-modern-31",
+    "Name": "Windows 11 Sunrise 4",
+    "Description": "Local Windows reference image",
+    "Authors": [
+      {
+        "Name": "Microsoft"
+      }
+    ]
+  }
+}

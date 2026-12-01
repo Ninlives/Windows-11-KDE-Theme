@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "Windows-modern-35",
+    "Name": "Windows 11 Flow 4",
+    "Description": "Local Windows reference image",
+    "Authors": [
+      {
+        "Name": "Microsoft"
+      }
+    ]
+  }
+}

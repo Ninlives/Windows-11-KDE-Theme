@@ -23,7 +23,7 @@ def verify(root, source, mapping):
         raise ValueError("native resource importer changed")
     source_resolved = source.resolve(strict=True)
     if source_resolved != root:
-        if manifest.get("source_path") != str(source_resolved):
+        if "source_path" in manifest and manifest.get("source_path") != str(source_resolved):
             raise ValueError("Windows resource source path changed")
         has_win = (source_resolved / "Windows").is_dir()
         win_root = (source_resolved / "Windows" if has_win else source_resolved).resolve()

@@ -300,6 +300,9 @@ let
       '';
     };
 
+  bundledAssets = repoRoot + "/native-assets";
+  hasBundledAssets = builtins.pathExists (bundledAssets + "/core/manifest.json");
+
   applets = pkgs.symlinkJoin {
     name = "windows-modern-applets-${k.plasma-workspace.version}";
     paths = [ icontasks systemtray contextmenu ]
@@ -308,7 +311,7 @@ let
 
   suite = pkgs.symlinkJoin {
     name = "windows-modern-suite-26H2";
-    paths = [
+    paths = (lib.optional hasBundledAssets (buildPrivateAssets { source = bundledAssets; })) ++ [
       theme
       icontasks
       systemtray

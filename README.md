@@ -54,15 +54,23 @@
 
 ## Installation
 
-Extract the complete release archive (`Windows-11-KDE-Theme-<version>.zip`) and run `./install.sh` as your regular desktop user (**do not** run `./install.sh` itself with `sudo`):
+All required runtime assets (`native-assets/`: icons, fonts, wallpapers, cursors, system sounds, and shell artwork) are pre-verified and bundled directly in both the Git repository and the release archive — **no Windows ISO, `26H2/` directory, or extra downloads are needed**.
+
+Run `./install.sh` as your regular desktop user (**do not** run `./install.sh` itself with `sudo`):
 
 ```bash
-unzip Windows-11-KDE-Theme-*.zip
-cd Windows-11-KDE-Theme-*
+# Option A — Clone from GitHub:
+git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
+cd Windows-11-KDE-Theme
+./install.sh
+
+# Option B — Install from the self-contained Release ZIP:
+unzip Windows-11-KDE-Theme-1.2.2.zip
+cd Windows-11-KDE-Theme-1.2.2
 ./install.sh
 ```
 
-Before modifying your desktop, the installer automatically snapshots your existing Plasma, KWin, shortcut, font, sound, and appearance settings for one-step recovery, verifies all bundled assets, and deploys the unified **`Windows 11`** Global Theme.
+Before modifying your desktop, the installer automatically snapshots your existing Plasma, KWin, shortcut, font, sound, and appearance settings for one-step recovery, verifies all bundled assets by SHA-256, and deploys the unified **`Windows 11`** Global Theme.
 
 ### Standard Linux Distributions (Arch, Fedora, Ubuntu / Debian, openSUSE)
 
@@ -198,6 +206,6 @@ Configured automatically during full installation (`./install.sh shortcuts`), wi
 
 ## Maintainer & License
 
-Maintained by **Yohaku** and released under the **GNU General Public License v3.0 (GPL-3.0)**, with individual KDE Plasma-derived components under **GPL-2.0-or-later** as indicated by file-level SPDX headers.
+Maintained by **Yohaku**. Source code, QML/C++ plugins, KWin compositor shaders, and original theme templates are released under the **GNU General Public License v3.0 (GPL-3.0)**, with individual KDE Plasma-derived components under **GPL-2.0-or-later** as indicated by file-level SPDX headers.
 
-See [AUTHORS](AUTHORS), [ATTRIBUTION.md](ATTRIBUTION.md), [docs/UPSTREAM.md](docs/UPSTREAM.md), and [LICENSE](LICENSE) for upstream code copyright notices and license texts.
+Bundled `Cascadia Code` / `Cascadia Mono` fonts are Copyright © Microsoft Corporation under the **SIL Open Font License 1.1 (OFL-1.1)**; bundled Windows 11 26H2 visual, cursor, audio, and `Segoe` / `Consolas` font assets in `native-assets/` remain proprietary works of Microsoft Corporation governed by the Microsoft Windows Software License Terms (not covered by GPL-3.0). See [AUTHORS](AUTHORS), [ATTRIBUTION.md](ATTRIBUTION.md), [docs/UPSTREAM.md](docs/UPSTREAM.md), [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md), and [LICENSE](LICENSE) for full copyright and license notices.

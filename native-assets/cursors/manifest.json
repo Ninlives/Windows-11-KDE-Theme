@@ -1,0 +1,383 @@
+{
+  "format": "windows-modern-cursor-assets-v1",
+  "theme": "Windows-Modern-26H2",
+  "declared_source_build": "26300.9974",
+  "importer_sha256": "c624754ea8efe24c98018a17b1f0249710f7196259edfdca9e9a2ee83299d898",
+  "sources": {
+    "Cursors/aero_arrow.cur": "06678bbf954f0bece61062633dc63a52a34a6f3c27ac7108f28c0f0d26bb22a7",
+    "Cursors/aero_busy.ani": "ff38afb523490e1a9f157c0447bc616b19c22df88bdb45c163243d834e9745f8",
+    "Cursors/aero_ew.cur": "6c4c856d899f208a3c0a31462acf085e51f4ffc9c3d607289ccbb157268ffe56",
+    "Cursors/aero_helpsel.cur": "19cc751b33c3952abd4bd9c318ece4a88e2eef400db6c606940fd615215ac42e",
+    "Cursors/aero_link.cur": "c89d3190a3f02ca6b1b964f7b3061ebc5399f4b7c7bf469ef2c4387bee55dc04",
+    "Cursors/aero_move.cur": "48c80c09deeaa5ca55d9dbb5c826cdbc6acff5250e2fc9284a0d0ed016652332",
+    "Cursors/aero_nesw.cur": "18108c75eec4cde840614716c828c16912549bf18e0edc610f15b0236b0512ea",
+    "Cursors/aero_ns.cur": "e698b70e15126295b7c573aaa72c000cf050487a491514e8797e5608ad6817f8",
+    "Cursors/aero_nwse.cur": "bbe0e91536426b3a6490c99a2b5065a6eeaf89379f1e3b3dbad3565db82c3c57",
+    "Cursors/aero_pen.cur": "b89734d738b5859f5421307bfb7b2b9b7c789ccafce9a52b8fb60ed0e3fd9fa9",
+    "Cursors/aero_person.cur": "e64b6024b353cfe05968e0ae21446beffc3d6cb0854e5a5d48bf51064e682211",
+    "Cursors/aero_pin.cur": "ae68f7a01ac1c76b91edab2a4126cb11aec1a7b0ce7fd7d5164c74520f0a88ce",
+    "Cursors/aero_unavail.cur": "09d96c9d21d228d675f687d3a7b5cfcd9412ab26872da6bbf55bc24391fa7189",
+    "Cursors/aero_up.cur": "13d0655022abed6ee2df4f4fabdadc46eae2f53cc97d9847877aaae222d78db5",
+    "Cursors/aero_working.ani": "f8b6c2a7e5913f6f39426dcce80404922c91cac458b5c8ec5f0d8c341cec7715",
+    "Cursors/beam_r.cur": "da1a1cc826103a3ea48f398a2ab75e823c4b0da5e07670a1323e4f7572813180",
+    "Cursors/cross_r.cur": "ac60c6f29c4994727bb9d56cdd4945f778e9a9f7163a0cc616f99aaaf977dc08",
+    "Resources/Themes/aero.theme": "9dcb7383396a3b0a4d13ce0bc887baf457107db5e4f2b27da2393045f253e9c4",
+    "System32/ole32.dll": "83f1f855f2985785a45976a6a5e2aacdc8900f61e373978668f5fa3456f09a66"
+  },
+  "outputs": {
+    "Windows-Modern-26H2/cursors/alias": {
+      "source": "System32/ole32.dll",
+      "role": "ole32:4",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "0ddb345362a7e8d57396f7d6b7047f49b5bb19e740ce32c42da2511df637fb4e"
+    },
+    "Windows-Modern-26H2/cursors/copy": {
+      "source": "System32/ole32.dll",
+      "role": "ole32:3",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "4e1c82c99a56f9f2c9c13ea4ae2d8b6b3f7ec387ad7479ededd7d94ff0461cff"
+    },
+    "Windows-Modern-26H2/cursors/crosshair": {
+      "source": "Cursors/cross_r.cur",
+      "role": "Crosshair",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "cbec737ee7003744ade710f6e93213c7b6070f2607d21228633afb62558b789f"
+    },
+    "Windows-Modern-26H2/cursors/default": {
+      "source": "Cursors/aero_arrow.cur",
+      "role": "Arrow",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "fb5c3deccaa04740423c6c52bb7f4ec3cb525db18f2fccfaa96ec7140480be0f"
+    },
+    "Windows-Modern-26H2/cursors/dnd-move": {
+      "source": "System32/ole32.dll",
+      "role": "ole32:2",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "df6671f8c9753588e8d73f866377776b2bbcae0f6f1cb07a33e8b1729e6f7358"
+    },
+    "Windows-Modern-26H2/cursors/fleur": {
+      "source": "Cursors/aero_move.cur",
+      "role": "SizeAll",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "3289d194fa853bfe7c02a63472a7daff3b4d0b368b739ae343840c332cbc8164"
+    },
+    "Windows-Modern-26H2/cursors/help": {
+      "source": "Cursors/aero_helpsel.cur",
+      "role": "Help",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "ed4a6859f0faf1b5ef29333ea734db22cab958c3280f2bb7cb581916968a6abf"
+    },
+    "Windows-Modern-26H2/cursors/not-allowed": {
+      "source": "Cursors/aero_unavail.cur",
+      "role": "No",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "d61286cd41b62e36919c95f51cfce63b81c92eb3ea293656cd8e0af8ee0eed2c"
+    },
+    "Windows-Modern-26H2/cursors/pencil": {
+      "source": "Cursors/aero_pen.cur",
+      "role": "NWPen",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "8513c6d5b46c5ae34660e30c4435f5e52b337110dcd44f35ebc1f5ba42cee147"
+    },
+    "Windows-Modern-26H2/cursors/person": {
+      "source": "Cursors/aero_person.cur",
+      "role": "Person",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "0311f450108c8375bd1a04086df3eea1472a8b5aba6ca4f36544d997f4b97c17"
+    },
+    "Windows-Modern-26H2/cursors/pin": {
+      "source": "Cursors/aero_pin.cur",
+      "role": "Pin",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "d936f2bb1793cf199d932e4dc3ee70480ee8cd72e8b501a3fd15500e17732c3a"
+    },
+    "Windows-Modern-26H2/cursors/pointer": {
+      "source": "Cursors/aero_link.cur",
+      "role": "Hand",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "dd52b84488fcd9e27433c5b09cdb78809ac022fb5be25ccefbb0f53119b36783"
+    },
+    "Windows-Modern-26H2/cursors/progress": {
+      "source": "Cursors/aero_working.ani",
+      "role": "AppStarting",
+      "nominal_sizes": [
+        24,
+        36,
+        48
+      ],
+      "frame_count": 54,
+      "sha256": "adb78d2768c661e79dd4c75fcd27a2e62cd65e74d4ed4fb897025b1203ae63ec"
+    },
+    "Windows-Modern-26H2/cursors/size_bdiag": {
+      "source": "Cursors/aero_nesw.cur",
+      "role": "SizeNESW",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "2dbc59de8e0bb78af6c2c49d58813435f39fd29b1e386c7845494ade26241e8e"
+    },
+    "Windows-Modern-26H2/cursors/size_fdiag": {
+      "source": "Cursors/aero_nwse.cur",
+      "role": "SizeNWSE",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "a7d887b50fda2ebef05ea2539e24426d4d2991a788d478797d71fb012eb63d03"
+    },
+    "Windows-Modern-26H2/cursors/size_hor": {
+      "source": "Cursors/aero_ew.cur",
+      "role": "SizeWE",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "de7615f42e759ddcd5918f23d2cf0885b44b6bc5e975848eb8ba853d0fc7b2c5"
+    },
+    "Windows-Modern-26H2/cursors/size_ver": {
+      "source": "Cursors/aero_ns.cur",
+      "role": "SizeNS",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "8f295a5b7ae824cd6fe939a7e9827f99b33d5214a21c30f4d43b63c648000055"
+    },
+    "Windows-Modern-26H2/cursors/text": {
+      "source": "Cursors/beam_r.cur",
+      "role": "IBeam",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "293d5aa41c988f997b6e30ae335bf587f51ce4760c85566071a427cff0b222e9"
+    },
+    "Windows-Modern-26H2/cursors/up-arrow": {
+      "source": "Cursors/aero_up.cur",
+      "role": "UpArrow",
+      "nominal_sizes": [
+        24,
+        36,
+        48,
+        72,
+        96
+      ],
+      "frame_count": 5,
+      "sha256": "7d3b0191575358571bbdef8043f7e2bdbe813f4ee622d987e934e63842ca9002"
+    },
+    "Windows-Modern-26H2/cursors/wait": {
+      "source": "Cursors/aero_busy.ani",
+      "role": "Wait",
+      "nominal_sizes": [
+        24,
+        36,
+        48
+      ],
+      "frame_count": 54,
+      "sha256": "ce7a2fbb34042fc0681b097302b11f7f92bd425bc25b981c8d48289ce935076c"
+    },
+    "Windows-Modern-26H2/index.theme": {
+      "source": "metadata",
+      "role": "index.theme",
+      "sha256": "ad30126a9ae31593df9cee47cca338bf63560b41c605db5327be5d325402b968"
+    }
+  },
+  "symlinks": {
+    "Windows-Modern-26H2/cursors/00000000000000020006000e7e9ffc3f": "progress",
+    "Windows-Modern-26H2/cursors/00008160000006810000408080010102": "size_ver",
+    "Windows-Modern-26H2/cursors/03b6e0fcb3499374a867c041f52298f0": "not-allowed",
+    "Windows-Modern-26H2/cursors/08e8e1c95fe2fc01f976f1e063a24ccd": "progress",
+    "Windows-Modern-26H2/cursors/1081e37283d90000800003c07f3ef6bf": "copy",
+    "Windows-Modern-26H2/cursors/3085a0e285430894940527032f8b26df": "alias",
+    "Windows-Modern-26H2/cursors/3ecb610c1bf2410f44200f48c40d3599": "progress",
+    "Windows-Modern-26H2/cursors/4498f0e0c1937ffe01fd06f973665830": "fleur",
+    "Windows-Modern-26H2/cursors/5c6cd98b3f3ebcb1f9c7f1c204630408": "help",
+    "Windows-Modern-26H2/cursors/6407b0e94181790501fd1e167b474872": "copy",
+    "Windows-Modern-26H2/cursors/640fb0e74195791501fd1ed57b41487f": "alias",
+    "Windows-Modern-26H2/cursors/9081237383d90e509aa00f00170e968f": "fleur",
+    "Windows-Modern-26H2/cursors/9d800788f1b08800ae810202380a0822": "pointer",
+    "Windows-Modern-26H2/cursors/a2a266d0498c3104214a47bd64ab0fc8": "alias",
+    "Windows-Modern-26H2/cursors/all-scroll": "fleur",
+    "Windows-Modern-26H2/cursors/arrow": "default",
+    "Windows-Modern-26H2/cursors/b66166c04f8c3109214a4fbd64a50fc8": "copy",
+    "Windows-Modern-26H2/cursors/bottom_left_corner": "size_bdiag",
+    "Windows-Modern-26H2/cursors/bottom_right_corner": "size_fdiag",
+    "Windows-Modern-26H2/cursors/bottom_side": "size_ver",
+    "Windows-Modern-26H2/cursors/cell": "crosshair",
+    "Windows-Modern-26H2/cursors/center_ptr": "up-arrow",
+    "Windows-Modern-26H2/cursors/circle": "not-allowed",
+    "Windows-Modern-26H2/cursors/closedhand": "fleur",
+    "Windows-Modern-26H2/cursors/col-resize": "size_hor",
+    "Windows-Modern-26H2/cursors/context-menu": "default",
+    "Windows-Modern-26H2/cursors/cross": "crosshair",
+    "Windows-Modern-26H2/cursors/crossed_circle": "not-allowed",
+    "Windows-Modern-26H2/cursors/d9ce0ab605698f320427677b458ad60b": "help",
+    "Windows-Modern-26H2/cursors/dnd-copy": "copy",
+    "Windows-Modern-26H2/cursors/dnd-link": "alias",
+    "Windows-Modern-26H2/cursors/dnd-no-drop": "not-allowed",
+    "Windows-Modern-26H2/cursors/dnd-none": "dnd-move",
+    "Windows-Modern-26H2/cursors/draft": "pencil",
+    "Windows-Modern-26H2/cursors/e-resize": "size_hor",
+    "Windows-Modern-26H2/cursors/e29285e634086352946a0e7090d73106": "pointer",
+    "Windows-Modern-26H2/cursors/ew-resize": "size_hor",
+    "Windows-Modern-26H2/cursors/fcf21c00b30f7e3f83fe0dfd12e71cff": "fleur",
+    "Windows-Modern-26H2/cursors/forbidden": "not-allowed",
+    "Windows-Modern-26H2/cursors/grab": "fleur",
+    "Windows-Modern-26H2/cursors/grabbing": "fleur",
+    "Windows-Modern-26H2/cursors/h_double_arrow": "size_hor",
+    "Windows-Modern-26H2/cursors/half-busy": "progress",
+    "Windows-Modern-26H2/cursors/hand": "pointer",
+    "Windows-Modern-26H2/cursors/hand1": "pointer",
+    "Windows-Modern-26H2/cursors/hand2": "pointer",
+    "Windows-Modern-26H2/cursors/ibeam": "text",
+    "Windows-Modern-26H2/cursors/left_ptr": "default",
+    "Windows-Modern-26H2/cursors/left_ptr_help": "help",
+    "Windows-Modern-26H2/cursors/left_ptr_watch": "progress",
+    "Windows-Modern-26H2/cursors/left_side": "size_hor",
+    "Windows-Modern-26H2/cursors/link": "alias",
+    "Windows-Modern-26H2/cursors/move": "fleur",
+    "Windows-Modern-26H2/cursors/n-resize": "size_ver",
+    "Windows-Modern-26H2/cursors/ne-resize": "size_bdiag",
+    "Windows-Modern-26H2/cursors/nesw-resize": "size_bdiag",
+    "Windows-Modern-26H2/cursors/no-drop": "not-allowed",
+    "Windows-Modern-26H2/cursors/ns-resize": "size_ver",
+    "Windows-Modern-26H2/cursors/nw-resize": "size_fdiag",
+    "Windows-Modern-26H2/cursors/nwse-resize": "size_fdiag",
+    "Windows-Modern-26H2/cursors/openhand": "fleur",
+    "Windows-Modern-26H2/cursors/pirate": "not-allowed",
+    "Windows-Modern-26H2/cursors/plus": "crosshair",
+    "Windows-Modern-26H2/cursors/pointing_hand": "pointer",
+    "Windows-Modern-26H2/cursors/question_arrow": "help",
+    "Windows-Modern-26H2/cursors/right_side": "size_hor",
+    "Windows-Modern-26H2/cursors/row-resize": "size_ver",
+    "Windows-Modern-26H2/cursors/s-resize": "size_ver",
+    "Windows-Modern-26H2/cursors/sb_h_double_arrow": "size_hor",
+    "Windows-Modern-26H2/cursors/sb_up_arrow": "up-arrow",
+    "Windows-Modern-26H2/cursors/sb_v_double_arrow": "size_ver",
+    "Windows-Modern-26H2/cursors/se-resize": "size_fdiag",
+    "Windows-Modern-26H2/cursors/size-bdiag": "size_bdiag",
+    "Windows-Modern-26H2/cursors/size-fdiag": "size_fdiag",
+    "Windows-Modern-26H2/cursors/size-hor": "size_hor",
+    "Windows-Modern-26H2/cursors/size-ver": "size_ver",
+    "Windows-Modern-26H2/cursors/size_all": "fleur",
+    "Windows-Modern-26H2/cursors/split_h": "size_hor",
+    "Windows-Modern-26H2/cursors/split_v": "size_ver",
+    "Windows-Modern-26H2/cursors/sw-resize": "size_bdiag",
+    "Windows-Modern-26H2/cursors/tcross": "crosshair",
+    "Windows-Modern-26H2/cursors/top_left_arrow": "default",
+    "Windows-Modern-26H2/cursors/top_left_corner": "size_fdiag",
+    "Windows-Modern-26H2/cursors/top_right_corner": "size_bdiag",
+    "Windows-Modern-26H2/cursors/top_side": "size_ver",
+    "Windows-Modern-26H2/cursors/v_double_arrow": "size_ver",
+    "Windows-Modern-26H2/cursors/w-resize": "size_hor",
+    "Windows-Modern-26H2/cursors/watch": "wait",
+    "Windows-Modern-26H2/cursors/wayland-cursor": "default",
+    "Windows-Modern-26H2/cursors/whats_this": "help",
+    "Windows-Modern-26H2/cursors/xterm": "text"
+  }
+}

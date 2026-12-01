@@ -418,6 +418,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path, nargs='?', help='Windows resource ZIP/TAR archive or extracted Windows 11 26H2 directory')
     parser.add_argument('--reuse', action='store_true', help='Reimport from the source remembered by a successful local import')
+    parser.add_argument('--no-remember-source', action='store_true',
+                        help='Omit local source_path from manifest.json for portable bundles')
     parser.add_argument('--catalog', type=Path, help='Export only resource IDs, source hashes and mapping coverage as JSON')
     parser.add_argument('--output', type=Path, default=Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'windows-modern/native-assets')
     args = parser.parse_args()
@@ -459,7 +461,8 @@ def main():
         stage=Path(temp)/'new'
         stage.mkdir()
         report=build(stage,data,mapping)
-        report['source_path'] = str(source)
+        if not args.no_remember_source:
+            report['source_path'] = str(source)
         report['mapping_sha256'] = hashlib.sha256(mapping_bytes).hexdigest()
         report['importer_sha256'] = importer_fingerprint()
         (stage/'manifest.json').write_text(json.dumps(report,indent=2)+'\n', encoding='utf-8')

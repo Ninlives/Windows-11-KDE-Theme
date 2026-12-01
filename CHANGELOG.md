@@ -4,333 +4,45 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 the `Version` field shared by every component's metadata.
 
-## [Unreleased]
-
-- Fix taskbar, applet, system-tray, and Qt context/secondary menu icons, Windows 11 26H2 transient Acrylic material, and `MenuFlyoutPresenter` item styling (`A06`/`A07`/`A12`/`C01`/`M01`):
-  - **Complete 26H2 Context-Menu Icon Coverage**: Scan all 135 Plasma 6 shell/applet binaries (`libPlasma`, `plasmashell`, `org.kde.panel`, `org.kde.plasma.battery`, `volume`, `networkmanagement`, `bluetooth`, `mediacontroller`, `showdesktop`, `notifications`, `notes`, `pager`, etc.) and map all missing context-menu action icons in `native-assets-map.json` (`1,759` Dark/base + `17` Light verified SVGs) to genuine `26H2` `SegoeIcons.ttf` glyphs — including `view-group*` (`U+ECA5`), `widget-alternatives*` (`U+E8AB`), `documentinfo*`/`dialog-information-symbolic` (`U+E946`), `format-number-percent*` (`U+E94C`), `kmenuedit*`/`applications-all` (`U+E71D`, wired to Start's `"Edit Applications…"` action), `edit-delete-remove-symbolic`/`delete*`/`remove*`/`edit-clear-all*` (`U+E74D`), `object-locked*`/`lock*` (`U+E72E`), `object-unlocked*`/`unlock*` (`U+E785`), `activities*` (`U+E8F9`), `desktop-symbolic` (`U+E7F4`), `window*` (`U+E737`), `view-barcode-qr*` (`U+ED14`), `internet-web-browser-symbolic` (`U+E774`), `media-playlist-repeat*` (`U+E8EE`/`U+E8ED`), `media-playback-stopped*` (`U+E71A`), `audio-volume*` (`U+E995`), `checkmark*` (`U+E73E`), `view-history*` (`U+E81C`), `draw-number*` (`U+F146`), and `format-text-{italic,strikethrough}*` (`U+E8DB`/`U+EDE0`), eliminating invisible dark `#232629` Breeze fallbacks and blank leading icon slots.
-  - **Unified Windows 11 26H2 Transient Menu Acrylic**: Diffuse live and closing frameless menus/tooltips through the hardware `GL_LINEAR` pyramid blur pass (`1 -> 1/2 -> 1/4 -> 1/8 -> 1/16 -> 1/8`) in `kwin_effect_windowsmodern_corners` to match DWM `GaussianBlur(sigma = 30 DIP)` smoothness without sharp wallpaper contours or close-transition steps, and unify Kvantum `Windows-modern.svg.in`, `DesktopMenuStyle`, and `cornerseffect.cpp` onto clamping-free base veils (`#242424 @ 0.55` dark / `#FFFFFF @ 0.50` light) paired with top-level transient Desktop Acrylic (`#2C2C2C, tint=0.65, lum=0.96` dark / `#FCFCFC, tint=0.45, lum=0.90` light + `0.020` grain), eliminating royal-blue saturation bleed and `u_acrylicBaseVeil` channel clamping over the Bloom wallpaper.
-  - **WinUI `MenuFlyoutPresenter` Kvantum `QMenu` Styling**: Replace legacy Materia/KvAdapta `QMenu` item geometry in `Windows-modern.kvconfig.in` and `Windows-modern.svg.in` with `150%`-integer-aligned (`8×6` DIP) `ControlCornerRadius = 4` borderless subtle hover/press pills (`.065`/`.042` dark, `.04`/`.025` light), add the missing `menuitem-separator` `1px` `MenuFlyoutSeparator` (`menu_separator_height=9`), replace opaque unchecked `menu-checkbox`/`menu-radio` boxes with clean borderless `26H2` `U+E73E` checkmarks and radio dots, and add `26H2` `U+E76C`/`U+E76B` Fluent submenu chevrons (`menuitem-right-*`/`menuitem-left-*`).
-
-- Complete the final 6 pre-release root-cause fixes against Windows 11 26H2 Build `26300.9974`:
-  - **Independent Start & Taskbar Search Highlight**: Restrict `MenuRepresentation.menuShown` to `root.visible && root.taskbarSearchAnchor === null` and clear lingering panel button focus in `CompactRepresentation.qml` when taskbar Search opens (`taskbarSearchOpen`), keeping Start and Search active states mutually exclusive while preserving native animations, keyboard focus, and the shared Search backend.
-  - **Contacts & Same-Source System Tray Icons**: Map `org.kde.merkuro.contact.applet` (`im-user`, `im-user-symbolic`, `user-identity*`, `user-available*`, `view-pim-contacts*`, `contact-new*` -> `SegoeIcons.ttf` `U+E77B`, plus colorful `contact.scale-400.png` for `apps/org.kde.merkuro.contact` & `apps/kaddressbook`) and audit all 19 Plasma 6 tray applets to cover `camera-{on,ready}-symbolic` (`U+E960`), `camera-off-symbolic` (`U+E678`), `klipper-symbolic` (`U+E77F`), `input-mouse-click-*` (`U+E962`), `input-caps-on*` (`U+E752`), `input-{num,scroll}-on*` (`U+E765`), `input-keyboard-color*` (`U+ED39`), `disk-quota*` (`U+EDA2`), `edit-none*` (`U+F140`), `weather-*` (`U+E706`/`U+E708`/`U+E753`), `kdeconnect*` (`U+EC64`), `plasmavault*` (`U+F540`), and `kate-symbolic` (`U+E70F`), registering them in `PlasmoidItem.qml` `statusGlyphLoader`.
-  - **Unified System Tray Optical Sizing**: Unify visible ordinary tray (`StatusNotifierItem`, `BackgroundAppItem`), hidden overflow tray (`inHiddenLayout`), and system status icons (`PlasmoidItem`, `Battery`) onto shared optical metrics (`panelChevronExtent = 15` DIP, `panelStatusGlyphExtent = 17` DIP, `panelProminentGlyphExtent = 18` DIP for IME & Bell, `panelImeFontPixelSize = 16` DIP) with zero double-scaling, zero clipping, and zero size jump across state switches or overflow moves while preserving third-party brand icons.
-  - **Context-Menu Ghosting Elimination & Opaque Full-Span Flyout Slide (`kwin_effect_windowsmodern_corners`)**: Clear `KWin::WindowForceBlurRole` in `handleWindowClosed(w)` strictly for `m_windows` and `m_popups` (frameless menus/tooltips) while keeping `WindowForceBlurRole` and live `BlurEffect` `60px` Kawase blur intact across sliding shell flyouts (`Start`, `Search`, `Win+A` Quick Settings, `Win+N` Notification Center & Calendar, `^` Hidden Tray, and `Toast`); override `paintWindow` (chain position `75`, after `SlidingPopupsEffect` at `40` and before `BlurEffect::drawWindow` at `20`) to restore `data.setOpacity(1.0)` and expand `SlidingPopupsEffect`'s `fontHeight * 8` (`~144` DIP) truncated fade-slide into a full-span `100%` opaque Windows 11 26H2 slide across the panel/screen clip plane; upgrade `m_blurFallbackFbo` (for closing menus) to an alias-free `2x` pyramid (`1 -> 1/2 -> 1/4 -> 1/8 -> 1/16 -> 1/8`) with `dstW / blitLogical.width()` UV mapping; suppress superseded `isDeleted()` closing menus in `drawWindow` via `TrackedPopupState::supersededByNewMenu`; and scope algebraic fade compensation strictly to opacity-fading menus/tooltips.
-  - **Application Permissions Icon (`preferences-security`)**: Remap `preferences-security*` and `preferences-desktop-application-permissions*` from `U+E83D` (`DefenderApp` solid swirl shield) to `U+EA18` (26H2 Settings 1.5px outline `Shield`) while keeping `xorg` unmapped so X11 applications retain their genuine X.Org brand icon.
-  - **Font Weight Hierarchy & Variable-Font Anti-Double-Emboldening**: Export `QT_NO_SYNTHESIZED_BOLD=1` across standard GNU/Linux (`install-fonts.sh`, `uninstall.sh`), NixOS (`install-nixos.sh`, `nixos-test-state.py`), and declarative NixOS/Home Manager modules so Qt 6 `QFontEngineFT::init` never stacks `FT_GlyphSlot_Embolden` onto OpenType Variable Font `Bold`/`SemiBold` instances (`OPPO Sans 4.0`, `Segoe UI Variable`, `Noto Sans CJK VF`); deploy `25-windows-modern-typography.conf` to strip stale `style=Regular`/`Normal` tags when `weight != regular` or `slant != roman` (preventing `90-synthetic.conf` `embolden=true` and restoring true `Medium`/`SemiBold`/`Bold` faces while keeping custom user fonts intact) and order locale-aware CJK fallbacks for `Segoe UI`; align `TimeZoneView.qml` headers from `Font.Bold` to `Font.DemiBold`.
-
-- Complete pre-release global resource, visual architecture, menu corner/shadow, packaging, and brand unification (`01`–`09` against Windows 11 26H2 Build `26300.9974`):
-  - **Unified 26H2 Original Assets (`Stage 02`)**: Retire all third-party substitute icon packs (`5,020` SVGs in `icons/windows-modern/*/*.svg`, `112` legacy `Win11OS-kde` atlas SVGs, `fluentui-system-icons` default avatar, Wikimedia `bundled-store-artwork`), `Bibata-Modern-Ice` cursors, `Selawik` fonts, and `Pexels` wallpapers; expand `native-assets-map.json` + `@root/` volume resolution in `import-windows-assets.py` to `382` verified `26H2` sources (`1,555` Dark/base icons, `17` Light-mode overrides including native blue Microsoft Store, `21` `26H2` fonts including `SegUIVar.ttf`, `22` wallpapers, `31` `48 kHz` sound events), `Windows-Modern-26H2` XCursors (`20` roles + `91` aliases, `Inherits=hicolor`), and `83` shell assets (`account/default.png` + `Sysbatt.ttf` + `SearchIcons` + `Taskview`).
-  - **Visual Architecture & Menu Corner/Shadow Release Blocker (`Stages 03, 05, 06`)**: Add `menu_blur_radius=8` and `tooltip_blur_radius=6` in `Windows-modern.kvconfig.in`; replace Kvantum's abutting `.9` border + `.78` fill seam with continuous `0.60` Acrylic base veil + concentric `1px` WinUI `SurfaceStrokeColorFlyout` (`#FFFFFF @ .09` / `#000000 @ .094`); align `popup-frame.svg.in` `mask-*` to the full `@R@` contour; walk the `transientFor()` chain in `isClientSidePopupApp(w)` so Wayland `XdgPopupWindow` CSD menus (`Firefox` / `Chromium` / `GTK4`) never receive compositor double borders/shadows; admit non-CSD Wayland menus (`PlasmaExtras.Menu` / `QMenu`) into `m_popups` on Frame 0 (`t = 0..10 ms` before Kvantum `BlurHelper`'s timer) with `setBorderRadius(8.0)`, `PAINT_WINDOW_TRANSFORMED` (defeating `libkwin` `paintSimpleScreen` `Item::boundingRect()` shadow scissor), analytical `ThemeShadow`, and 2-pass downscale backdrop blur; align `wu.borderThicknessPx = 1.0 * scale`, gate CSD `borderBand` by `texNits.a`, probe CSD corner shadow outside straight frame edges, and preserve Firefox's native toolbar separator in `userChrome.css`.
-  - **Unified Deployment, Packaging & Brand Cleanup (`Stages 04, 07, 08`)**: Unify `prepare-native-assets.sh`, `install.sh`, `install-nixos.sh`, `nixos-test-state.py`, `nix/{packages,options,nixos-module,hm-module}.nix`, and `package.sh` around one fail-closed `native-assets/{core,cursors,shell-assets}` pipeline and one self-contained archive (`Windows-11-KDE-Theme-<version>.zip`) with stale cache invalidation and zero dead repository or silent fallback paths; refine `README.md`, `ATTRIBUTION.md`, `AUTHORS`, and `docs/` under official project title `Windows 11 Theme for KDE Plasma` (`Windows 11` Global Theme, maintainer `Yohaku`), and record missing `26H2` counterparts and Microsoft proprietary redistribution boundaries in `docs/NATIVE_ASSETS.md` & `docs/RELEASE.md`.
-
-- Fix menu rectangular outer boxes, clipped `ThemeShadow` corner triangles, CSD shadow-margin Acrylic halos, and fractional-DPI border seams (`kwin_effect_windowsmodern_corners`, `DesktopMenuStyle`, and optional Firefox `userChrome.css`): mark `PAINT_WINDOW_TRANSFORMED` (paired with `WindowForceBlurRole` and closing-fade ring damage) on shadowless popups and frameless windows so KWin 6.8 `WorkspaceScene::paintSimpleScreen` no longer clips `drawFramelessShadow` at `windowItem->boundingRect()` (`frameGeometry()`); exclude self-drawn CSD popups (`bufferGeometry` shadow margins and Gecko/Firefox, Chromium/Electron, and Wayland CSD popovers without `org_kde_kwin_blur`) from `shouldManageFramelessPopup`, `applyPopupForceBlurRole`, and `extractAcrylicCardsLocal`; snap single-card popup Acrylic quads to `KWin::snapToPixels` and make `DesktopMenuStyle` `PE_PanelMenu` fill (`r = 8.0`) and `1px` border (`r = 7.5`) strictly concentric.
-- Replace the pure-dark Global Theme preview in `org.kde.windowsmodern.dark` with a Breeze-Twilight-style left-Light / right-Dark split preview generated from live 26H2-calibrated desktop captures (`scripts/update-previews.sh`), refresh preview mtimes and exact Freedesktop thumbnail hashes on upgrade without deleting unrelated user caches, add the 5 live Light-mode showcase screenshots under `docs/screenshots/`, and refine `README.md` to international open-source release standards (fixing NixOS CLI flags and dead upstream links).
-- Cover 16 existing same-name icon paths with their already mapped Windows resource IDs; prefer the selected native source to an older generated cache and honor explicit source paths consistently in the conventional and NixOS installers. This does not establish complete native icon coverage.
-- Prepare the independent stable repository: remove inherited KDE Store IDs and account paths, package one unified global theme, use the Windows 11 project name in release artifacts and installer messages, and correct local resource import instructions.
-- Replace three historical category icons with no confirmed license with existing theme aliases, document the Commons Store logo provenance and trademark limitations, and record the maintainer's 94-item desktop acceptance separately from unverified distro and packaging checks.
-
-- Fix `Win+A` Quick Settings and `^` Show Hidden Icons failing to open due to `ReferenceError: syncTrayPopups is not defined` inside an unnamed `MouseArea` -> `Connections` scope under `pragma ComponentBehavior: Bound` in `modules/systemtray/ui/main.qml` (hoisting `syncTrayPopups()` onto `root`, qualifying all nested `Bound` method calls, and adding `tst_trayPopupSync.qml`).
-- Optimize KDE Plasma System Tray optical proportions in `controlMetrics.js` and `trayMetrics.js` to preserve genuine Windows 11 26H2's relative visual hierarchy across `100%–200%` DPI and Light/Dark modes: `"中"`/`"英"` IME indicators and the Notification Bell use `panelProminentGlyphExtent` (`18` DIP -> `23–25px` ink at `150%`, `16` DIP `Text.FixedSize` CJK fallback) so they read slightly larger than `Wi-Fi`/`Volume`/`Battery` status pictograms (`panelStatusGlyphExtent = 17` DIP -> `26×18`, `26×22`, `31×21px` at `150%`) and the overflow chevron (`panelChevronExtent = 15` DIP -> `17×10px` at `150%`).
-- Restore genuine Windows 11 26H2 `AcrylicInAppFillColorDefaultBrush` (`#202020, tint=0.50, lum=0.96` / `#F3F3F3, tint=0.00, lum=0.90` + `0.02` grain) across `Win+A` Quick Settings, `Win+N` Notification Center & Calendar, Start/Search, and Hidden Tray by unifying `ColorType.cardFill(dark, true)`, `Win11Palette.acrylicPanel`, and `popup-frames.py` to clamping-free base veils (`#141414 @ 0.55` dark / `#F3F3F3 @ 0.50` light) paired with exact `SrcOver` algebraic un-blending (`u_acrylicBaseVeil`) in `kwin_effect_windowsmodern_corners`; eliminate the transparent stationary fade-out bug when switching from `Win+A` Quick Settings to `^` Show Hidden Icons by extracting a dedicated `overflowDialog` `PlasmaCore.Dialog`, pre-staging rounded blur before `visible = true`, and adding `m_popupCardsCache` + a 2-pass hardware `GL_LINEAR` downscale backdrop fallback for closing and pre-commit popups.
-- Calibrate System Tray vertical midline alignment and state stability: remove stray `+1` DIP vertical offsets on `ExpanderArrow` and `Battery`, lock `volumeGlyph` `referenceSource` across mute toggles, and add theme-icon fallbacks when local `26H2` assets are absent.
-- Expand cross-distro GNU/Linux installer support (`Arch`, `Fedora`, `Ubuntu / Kubuntu / Debian / KDE neon`, `openSUSE`) with `packaging/install-contextmenu.sh`, `zypper` + `kwin-devel`/`libepoxy` build dependency sets, user-session `QT_PLUGIN_PATH` setup, executable script permissions, and graceful non-`26H2` wallpaper fallback; update Global Theme previews from `test1`, add showcase screenshots under `docs/screenshots/`, and rewrite `README.md` for `Windows-11-KDE-Theme`.
-- Fix Wayland shell popup screen positioning (`Start`, `Search`, `Win+N` Notification Center & Calendar, `Win+A` Quick Settings, and Toast) by letting `QEvent::PlatformSurface` propagate directly to `PlasmaShellWaylandIntegration::eventFilter` (`org_kde_plasma_surface` creation) and re-dispatching `Show`/`Hide`/`Resize`/`Expose` through `QCoreApplication::sendEvent` across all sibling `QWindow` event filters before synchronously re-asserting KWin slide offsets and Acrylic blur masks; align default Automatic Start (`642×750` outer / `626×734` inner) and Search (`774×750` outer / `758×734` inner) dimensions with retail Windows 11 26H2 (`StartDocked.dll` & `SearchUx.UI.dll` without Velocity-gated `834×890`/`1008×890` auto-expansion), and match `visualParent` anchor width (`horizontalAnchorSpan` + alternating anchor rebind) to defeat `libPlasmaQuick`'s `AppletPopup` center-magnetism snap on Search.
-- Fix Wayland compositor (`kwin_wayland`) crash/freeze on popup close & reuse by explicitly disconnecting `SurfaceInterface::blurChanged` and `KWin::Window` signals on `windowClosed`/`windowDeleted` with `QPointer` guards in `kwin_effect_windowsmodern_corners`; restore forced `KWindowEffects::enableBlurBehind` re-assertion after `PlasmaQuick::Dialog` `Expose`/`PlatformSurface` theme updates so `Win+A` Quick Settings and `Win+N` Notification Center retain native Windows 11 Acrylic instead of turning transparent; restore KDE-calibrated `18` DIP optical sizing across taskbar System Tray icons (`Wi-Fi`, `Volume`, `Battery`, `IME`, visible SNI icons, and notification bell).
-- Fix Search flyout right-side `132` DIP transparent strip and material seam during open/close animations (`PopupEffects` synchronous `Resize` forwarding, `afterAnimating` / item geometry tracking without stale window-size clipping, and `MenuRepresentation` close-transition `searching` state retention); manage Wayland `XdgPopupWindow` context menus in `kwin_effect_windowsmodern_corners` (`8` DIP `setBorderRadius`, `AcrylicInAppFillColorDefaultBrush`, and analytical SDF shadow); inject an algebraic pre-veil Taskbar Acrylic backdrop node behind `WindowThumbnail` inside KWin 6.8 `OverviewEffect` (`QuickSceneEffect`) so `Win+Tab` enters and exits without taskbar transparency flashes.
-- Fix the `60` DIP blank leading placeholder in Notification Center cards and Toast popups by verifying decoded non-zero `paintedWidth > 0 && paintedHeight > 0` via off-layout `Kirigami.Icon` probes and normalizing reverse-DNS / `-symbolic` application icon deduplication (`org.kde.spectacle` <-> `spectacle`).
-- Match genuine Windows 11 26H2 `NTUSER.DAT` (`AppEvents\Schemes\Apps`) and `imageres.dll.mun` `WAVE:5080` system sound schemes across `48 kHz` Light (`Media/*.wav`) and Dark (`Media/dm/*.wav`) sound themes (`windows-modern-light` / `windows-modern`), emit `36` Freedesktop `.disabled` markers so 26H2-silent window/menu/file operations stay silent, configure single session-login playback (`[Event/startkde]`), and integrate sound theme switching and reversible backup/restore across CLI and NixOS/Home Manager modules.
-- Unify official pre-release branding (`Windows 11 Theme for KDE Plasma` / `Windows-11-KDE-Theme`, unified global theme `Windows 11` by `Yohaku` with integrated Light/Dark modes), clean up legacy project metadata and dead upstream links while preserving internal plugin IDs and third-party attributions, and remove outdated preview screenshots pending final live-verified Light/Dark captures.
-- Calibrate taskbar and flyout `AcrylicInAppFillColorBaseBrush` / `AcrylicInAppFillColorDefaultBrush` tokens (`TaskbarResources.xbf` & `21h1_themeresources.xbf`), perceptual-sRGB Direct2D `CompositeEffect` tint blending, clamping-free panel base-veil compensation, and light-mode taskbar top hairline; unify window titlebar and client Mica across normal, maximized, restored, snapped, active, and inactive states via `window-frames.py`.
-- Bind `TaskbarThemeLight.xbf`, `TaskbarThemeDark.xbf`, and `TaskListButtonResources.xbf` ARGB button state tokens (`Primary`, `Secondary`, `Tertiary`, `Stroke`, `RequestingAttentionBrush`, `IconPressedOpacity`, and stacked multi-window geometry) across Icon Tasks, Start, Search, Task View, System Tray, and Clock; remove non-native Search icon hover tilt/recolor, reuse original 26H2 Task View SVGs with exact diagonal gradients and overlap intersection during parallax, and harden Start press recovery.
-- Synchronize Microsoft Store (`Discover`) and system app icons across light/dark switches (`SETTINGS_ICONS` D-Bus broadcast, `icon-cache.kcache` invalidation, NixOS `store-artwork.py` light overlay, live `Backend::iconThemeRevision` rebinding, and KDE 6 reverse-DNS `.desktop` / Wayland `app_id` aliases including `org.kde.spectacle`).
-- Override `PlasmaQuick::Dialog`'s `-1` KWin slide offset synchronously across `Show`, `Hide`, and `Resize` with exact panel-edge (`panelSlideOffset`) and screen-edge (`notificationSlideOffset`) clip planes across Start, Search, Quick Settings, Hidden Tray, Notification Center, Calendar, and Toast popups; align `snaplayouts` metadata version to `1.2.2`.
-
-- Refresh existing manual accent selections from their original saved RGB when palette formulas change. Preserve native ownership and rollback against the previously published ramp. Record a scoped dynamic-accent completion ledger instead of an estimated percentage.
-
-- Share the sampled 16-bit ICC input curve generator with mft2 reference analysis and validate LUT curves using the original profile tables. Forward CLUT normalization remains under investigation.
-
-- Reuse the native shared curve dispatcher for D50 Gray8 v2/v4 monitor profiles and compare partial manual palette capture batches without changing desktop settings. Preserve explicit native verification limits.
-
-- Preserve Gray ICC samples through opaque LA and GrayAlpha8 PNG preprocessing, sharing the existing alpha resampler. Add a guided manual accent reference batch for the remaining preset rows and custom boundaries; gray-alpha native comparison and independent forward LUT generation remain open.
-
-- Share Gray8 and RGB8 fixed-point execution, independently generate the reviewed v2 single-gamma gray grid and enable opaque Gray8 ICC wallpaper conversion. Add family capture comparison; independent forward RGB LUT generation remains open.
-
-- Fix Qt 6 Kvantum 1.1.9 live accent reload for the installed light and dark user themes. Refresh scheduled wallpaper selection when the desktop window changes output, visibility or device pixel ratio.
-- Handle forward RGB matrix transforms in input profiles and profiles with reverse-only LUTs. Reject unreadable embedded ICC data during wallpaper sampling. Add a single reference capture for two forward LUTs and two gray tone curves.
-
-- Add a content-addressed local Kvantum reload receipt and version-gated Qt 6 V1.1.9 NixOS style patch. Reload the same verified Windows Modern renderer on the GUI thread after committed accent changes, without style cycling or restarting an application. Preserve custom and stock style paths.
-
-- Initialize the Windows automatic accent path for unconfigured full installations rather than silently opting into KDE wallpaper extraction. Preserve existing selections and retain a distinct pending request when the first wallpaper is not ready.
-
-- Add a private, hash-pinned RGB8 ICC replay for the two measured Windows 26H2 source profiles, convert only the pre-resampling taps, and invalidate automatic accent/material caches when the reference changes. Verify every owned KDE color/WM role and recheck explicit wallpaper selection through publication. Keep arbitrary ICC table generation and same-style live reload open.
-
-- Bound split Acrylic regions to the actual logical popup window, reject empty or invalid cards, and switch back to opaque paint on blur preference changes. Include the saved transparency marker and KWin blur choice in the existing checked renderer transaction; preserve the original preference across repeated off and refresh.
-
-- Reconcile the shared native icon resolver across Start, tray and both greeter packages; share the original default account portrait selector and SysBatt renderer without changing account or status-control placement. Keep plugged-in and unknown battery fallback states accurate, and preserve private resource boundaries.
-
-- Share popup extent and stale-output guards across Start, Quick Settings and calendar; mirror the quick tile grid, drag hit targets and keyboard direction together. Give the media card a separate height budget when one full tile row fits and preserve fixed slider/footer space on constrained screens.
-
-- Bound task grid stripes, cell sizes and layout hints during empty-model and constrained-panel transitions; use the same two-axis icon canvas rule for Start, Search, Task View and running tasks. Keep the three shared popup geometry copies in sync and guard unsettled display measurements without changing normal reference sizes.
-
-- Clamp battery display percentages consistently and keep unavailable battery controls from leaving stray separators. Avoid choosing an arbitrary brightness output when multiple matching displays exist; expose the per-display controls instead.
-- Suppress repeated keyboard activation of one-shot Quick Settings and calendar controls, navigate calendar arrows from the displayed month after paging, and preserve clipboard image placeholders and deletion targets across model changes.
-
-- Separate the primary-only window material snapshot from multi-display automatic accent; validate all wallpaper inputs before decoding and recheck stale snapshots even on failed decoding or unchanged caches.
-- Cancel drag and caption Snap Layouts state on focus, desktop, output and interactive-operation changes, and revalidate open caption pickers when the work area or window constraints change.
-
-- Recognize resized native quick tiles from their relative edges for Win+Up/Down, distinguish the custom tile tree, and reject shortcut interference with active moves/resizes.
-- Add the native Dolphin New Tab action to the desktop tab strip in the isolated build, respect tab visibility, and avoid migrating the command-bar hamburger menu to the navigation bar a second time.
-
-- Share size eligibility and work-area revalidation between both Snap Layouts entry points, cancel stale delayed placements, and invalidate Konsole caption anchors when focus or pointer state changes.
-- Add a version-matched isolated Dolphin derivation for the upstream status-bar spacing fix and reuse its patch in the explicit Fedora repair script.
-
-- Refresh the static window material on settled native wallpaper and appearance events, independently of the accent mode. Cache the primary image sample with file identities and decoder revision, preserve the transparency-off choice, and re-plan both installed renderers without adding a daemon.
-
-- Route transparency operations through the reversible NixOS installation, preserve the marker in exact-path backups, and stage both window materials, popup selectors and Kvantum transparency settings together before publication.
-
-- Share bounded wallpaper decoding between window material sampling and automatic accent, reuse duplicate samples across appearance modes, validate source identity through publication, and prefer the native loaded wallpaper for explicit transparency refresh.
-
-- Accumulate fractional slider wheel input, handle pixel gestures and coalesced detents without repeated backend updates, suppress repeated detail-key activation, and share PowerDevil's normalized brightness range with the detail page.
-
-- Open the Start menu's More recommendations in a dedicated list page, preserving the home scroll position and shared search/footer. Avoid Qt's automatic initial selection when changing views.
-- Use the original open-source Windows Terminal app artwork for terminal aliases; map tab add/close to Windows 11 Fluent glyphs and tune Konsole tab geometry while retaining native window controls.
-
-- Calibrate Quick Settings dark surfaces, footer and slider against the original Windows reference. Honor the active wallpaper package's explicit Light/Dark accent when KDE wallpaper accent mode is enabled; preserve manual/system palette accents otherwise.
-
-- Balance the outer tray-group hover padding using the actual Wi-Fi and battery/percentage content widths, including mirrored and vertical layouts, without changing the inner icon pitch.
-
-- Use the same rounded Quick Settings card and logical geometry for home, Wi-Fi, Bluetooth and other quick detail routes, with the media card independently above the settings card. Register the previously missing native glyph QML resource in the compiled tray module.
-
-- Synchronize the shared session-lock and sign-in controls and their geometry tests; enforce direct original resource lookup for the Start footer and power menu, tray status glyphs, notification button and lock controls. Replace the drawn battery approximation with the verified Windows level and charging glyph family pending the exact newer shell assets.
-
-- Keep a full taskbar Search query and caret in the taskbar while Start-origin Search retains its popup editor; use explicit applet-domain translations and the original local Windows Search/TaskView glyphs without KDE icon or launcher fallback. The newer shell artwork remains an explicit resource gap.
-
-- Persist the Windows desktop right-click plugin in the NixOS shell defaults across layout resets, choose the desktop palette independent of stale application styles, render mapped original menu icons with matching foregrounds and add missing contextual Search/Task View translations.
-
-- Keep installed native core tray applets and the toast presenter loaded independent of theme, saved defaults and D-Bus activation; share the real default audio output, use the imported filled light-mode snooze glyph, and restore the date/time hover text.
-
-- Use a screen-relative account form for session unlock, retain three compact sign-in status buttons, fill the lock wallpaper without white margins, and supply a local Chinese translation fallback for the lock greeter.
-
-- Match the distinct Start and taskbar Search entrypoints, use the owner reference width ratio, remove the duplicate empty taskbar Search header, reuse the existing Microsoft Fluent Person artwork, compact the footer and make optional folder shortcuts off by default.
-
-- Keep the existing Start menu size while making Search 128 logical pixels wider at the same height; resolve Search geometry before opening, keep query results stable, and update the regression and live capture contracts.
-
-- Keep the Quick Settings volume row visible while the audio service or output device is unavailable; disable only its track, and recover the real default output from the native device model when KDE's preferred output is unset.
-
-- Remove the duplicate Claude instruction entry and consolidate product scope and contribution guidance under docs; keep Codex's AGENTS.md, current installer entry points, and license notices.
-
-- Apply a single theme-only exclusion policy to full installable ZIPs, verify installer dependencies and Store artwork, and reconcile outdated geometry/feature documentation with current code.
-
-- Reuse a verified resource cache across packaging and NixOS source installs; verify bundled pins and invalidate generated asset caches when the importer changes.
-
-- Trim the installable theme payload to the exact mapped Windows resources, cache the pinned compact input set and keep the full reference library for future artwork coverage. Verify file membership and hashes instead of a fixed ZIP size.
-
-- Remove historical showcase screenshots and obsolete development plans from the current checkout. Consolidate installation, native resources and packaging documentation, and correct the fork's project links without changing upstream author attribution.
-
-- Match the measured taskbar search pill, keep notification geometry stable when Do Not Disturb changes, and display Latin AM/PM in uppercase without replacing the regional clock format.
-
-- Prepare version 1.2.2 for the full NixOS owner test snapshot (not a published stable release).
-
-- Bind removable-device action delegates to the native ActionsInfo roles and verify the expanded action menu interaction.
-
-- Add a native removable-device flyout that reuses KDE's device model and real action dispatcher.
-
-- Match Windows 11 taskbar context-menu behavior: keep common app actions compact, move advanced window and panel management into Shift+right-click, and apply consistent pin/unpin rules across activities.
-
-- Share Start application, power and view-menu frames, compact glyph geometry and action row sizes. Keep initial mouse-open selection neutral and bound the footer menu to short work areas.
-
-- Share the live accent palette across the tray, clock and Start menu. Preserve calendar delegates during same-day updates, enable all week-start choices and correct notification links and time-zone offsets.
-
-- Add the interactive alphabetical index to Start's list and grid modes, with available-letter navigation, category label hover states and category opening animations.
-
-- Open a shared local Search home from the Start field and taskbar search action. Use real recent/popular application models and settings queries, explicit search-role artwork and hover/press states; omit online promotions. Default the clock to the system region's time and date, migrate previously forced default formats once, preserve other explicit formats, and resolve common browser media-source identities and icons from the live MPRIS session.
-
-- Let the taskbar search box shrink within its allocated cell, keep the icon inside narrow cells, and suppress repeated keyboard activation of Search, Task View and Show Desktop. Orient the Show Desktop sliver for vertical panels and avoid toggling out of desktop mode during a drag. Run the existing OSD and snap-key JavaScript tests in CI.
-
-- Reposition existing on-screen displays when their output or screen geometry changes, and stop tracking closed displays. Use KWin's actual maximize state and explicit side/corner actions for windows placed without a native tile.
-
-- Keep Snap Layouts on the cursor's current output, fit its diagrams to narrow screens, reject drops in unpainted cell gaps, and clear stale targets when a window or screen disappears. Fit Alt+Tab to short screens and relayout on height changes. Make preview titles clickable and show a fallback icon instead of blank or stale media artwork.
-
-- Resolve Start search app actions by desktop-file URL, dismiss row-based menus when their source model changes, prevent launching collapsed or disabled results, wrap search filters on narrow panels, and cancel pin reordering outside the grid.
-
-- Reuse the tray's native rounded-region blur for the notification and calendar flyout, keeping an opaque fallback when disabled or unavailable. Share calendar day colors and avoid rebuilding the month grid on each clock tick. Only request second-level clock updates when needed, display agenda times in the configured clock format, and translate weekday settings while keeping the system region default.
-
-- Keep week numbers aligned with local calendar dates through daylight-saving transitions, align weekday columns, and allow keyboard activation of calendar navigation and zoom tiles.
-- Keep the calendar footer visible in short work areas by fitting the grid before optional sections; use consistent notification actions, progress colors and scrolling feedback.
-
-- Use live KDE battery time and health data, remove the UPower polling subprocess, and open the native power settings module directly.
-- Correct audio device selection states and microphone icons; keep input switching from playing feedback on a sink index. Reuse the same slider for brightness details and app volume, preserve two-line captions and reduce visible tile rows on small work areas.
-
-### Fixed tray reference baseline
-
-- Restore the 16px tray canvas, chevron and bell while retaining original optical-normalized assets, normal hit targets and the separate wider battery cell. Avoid the previous double enlargement of imported glyphs. Guard standard sizes at 100–200% output scales.
-
-### Original battery assets only
-
-- Remove the project-drawn colored battery. Render the imported Microsoft Segoe Fluent Icons battery, charge and energy-saver glyphs without inventing geometry. The newer SysBatt artwork is still missing from the verified inputs.
-- Keep the taskbar percentage independently configurable, off by default for new installs; expose the same preference in battery details and preserve the Quick Settings battery percentage.
-
-### Tray optical correction and notification build fix
-
-- Increase normal tray glyph canvases to 20px without enlarging the default cell pitch; normalize the native removable-device status glyph, use its direct renderer and widen the centered battery artwork.
-- Disable SNI icon rounding, enlarge the bell and chevron, and avoid overriding the final Qt Button highlighted property in the notification center.
-
-### Notification center and calendar polish
-
-- Frame history and calendar separately, reduce typography and spacing, default the optional large clock off, and distinguish app headings from message cards and timestamps.
-- Add a functional focus countdown and duration controls, preserving independent notification inhibition settings. Add regression tests for layout separation and focus state.
-
-### 26H2 shell polish and integration fixes
-
-- Synchronize the login date formatter with the shared clock/lock-screen version to fix the repository health gate.
-- Add Start size and independent section settings, persistent pin expansion, identity privacy, and collapse empty home sections. Use the current Recent terminology, compact pin spacing and the existing scroll surface.
-- Refine the sound-output affordance and keyboard-accessible detail controls; retain the native audio backend.
-
-### Windows 11 26H2 Start and Quick Settings
-
-- Use responsive category preview cards and list/grid/category selection in the inline Start home, compact the search field and pinned preview, and remove the redundant All apps shortcut.
-- Restore conditional Quick Settings page dots and a single direction arrow; refine tile spacing, split controls and Fluent slider proportions without replacing the KDE backends.
-
-### Calendar and panel optical balance
-
-- Accumulate calendar wheel deltas, ignore horizontal and zero input, and limit touchpad swipes to one page until idle.
-- Increase task and tray glyph canvases without changing the default panel height or tray cell pitch; center the project-drawn battery outline and terminal. Live Windows 11 comparison remains pending.
-
-### Native status and power controls
-
-- Reuse PowerDevil's manual inhibition state in both existing controls; remove shell polling and process-name termination.
-- Align battery levels, unknown-state and lock-screen symbolic icons, and add five native device aliases.
-
-### Materials and status glyphs
-
-- Keep application bases opaque; reuse the existing wallpaper/frame generator for a bounded local active tint and KWin for popup blur/noise.
-- Add 22 native icon mappings for account switching, limited networks, VPN and unknown charging.
-
-### Combined pre-release integration
-
-- Add native app category navigation, application-grouped notifications,
-  and Quick Settings keyboard/device-state refinements.
-- Constrain taskbar group previews to their panel monitor.
-- Generate matching light/dark Aurorae titlebar corners and native shadows,
-  including separate maximized frames; keep client-area corners safe.
-- Follow locale time formatting in lock/login, and document the native
-  Plasma Login Manager wallpaper import route.
-
-### Start menu
-
-- Separate account and power actions using the existing in-dialog popup and
-  native KDE session capabilities. Restore focus after dismissal and support
-  arrow, Tab and Enter navigation through enabled rows.
-- Fix stale search-field references in filter and keyboard handlers, move
-  focus into the selected results view, and use the All list if pins are empty.
-
-### Lock and login
-
-- Replace square unlock/login text field frames with matching 4 px corners,
-  36 px height and a bottom focus accent. Keep the native authentication path.
-- Standalone session-lock installation selects the native lock wallpaper when
-  installed; it leaves the desktop and missing-resource fallback unchanged.
-
-### Integration refinements
-
-- Do Not Disturb toggles now change the user's manual preference only; they
-  do not revoke application inhibition or overwrite screen-mirroring state.
-- Notification history uses an explicit clock binding and supports inline
-  replies when the native notification advertises a reply action. Add a
-  collapsible calendar while retaining the existing agenda.
-- Extend the native icon map to 389 paths, covering verified power,
-  bell, snooze, offline network and cellular roles.
-
-### Materials
-
-- Generate matching dark/light popup frames with consistent geometry, border,
-  blur masks, shadow margins and opaque fallback. Use 8 px dialog and 4 px
-  tooltip corner radii. Preserve native KWin blur; no new compositor plugin.
-- Add a deterministic frame-generation check to the repository health gate.
-
-### Native Windows resources
-
-- Expand the local icon map to 407 paths, including microphone mute, touchpad,
-  keyboard illumination, night light and menu/lock states. Use the power-saving
-  icon for the Quick Settings battery saver tile instead of a low-battery icon.
-
-- Accept ZIP and TAR archives or extracted resource directories; reject duplicate,
-  oversized and unsafe selected members consistently. Record SHA-256 and size
-  for each original input in the local manifest. Add synthetic regression tests.
-
-- Add a local, repeatable importer for the supplied Windows resource libraries,
-  Segoe Fluent Icons glyphs, original wallpapers and selected system sounds.
-- Initial mapping covers 358 icon paths, 22 unique wallpaper images and 20
-  sound events (verified on the reference archive). Map numeric battery,
-  charging and energy-saver symbolic variants and live network names used
-  by KDE, plus the common window and file action icons. Preserve source IDs and
-  hashes; identical content is hard-linked and output collisions are rejected.
-- Install imported icons over the existing windows-modern theme, replace the
-  installed wallpaper package with the original Bloom light/dark pair, use
-  the original lock-screen image separately, and provide the sound theme.
-  Preserve the current system text fonts and retain open fallback assets.
-
-### Quick Settings and taskbar refinements
-
-- Give Quick Settings a two-row scrolling tile viewport and keep the sliders
-  and footer stationary. Respect hardware availability and existing visibility
-  settings; use the system UI font for tile labels.
-- Correct the thumbnail popup height limit on short displays, avoid audio/count
-  badge overlap in the fork and cap badge labels at 99+.
-- Follow up on Start footer command scoping, grid drag cancellation and
-  keyboard focus in the power menu.
-
-### Start menu
-
-- Replace the inherited two-column layout with top search, a responsive pinned
-  grid, local Recent items and a scrollable All list. Keep Kicker favorites,
-  search, sorting, drag and context actions.
-- Move account, configured system shortcuts and a menu-only power button to
-  the footer. Preserve system typography and existing user preferences.
-
-### Notification center
-
-- Combine shared KDE notification history and calendar in the clock flyout.
-  Add notification cards, dismiss/clear, action buttons and manual DND.
-- Route Win+N to the custom clock when present, releasing the old tray binding
-  and backing up user settings. Keep the native notification applet for jobs
-  and advanced interactions.
-- Fit the clock flyout to the screen and scroll when space is limited.
-
-### Icons
-
-- Fill 11 missing application/arrow icon names with existing canonical SVGs in
-  the single Windows Modern theme; remove the Start avatar's hard-coded Breeze
-  file path in favor of the active icon theme.
-
-### Tray and taskbar
-
-- Move the overflow chevron before the tray icons; separate the compact
-  icon-only overflow from Quick Settings. Network, audio and battery cells
-  share the Quick Settings action while retaining live KDE status glyphs.
-- Keep eligible unpinned applets reachable in overflow. Honor user-pinned
-  and disabled states. Preserve right-click and wheel interactions.
-- Use logical Qt font metrics for the panel clock and right-align its labels.
+## [1.2.2] - 2026-12-01
+
+### Added
+
+- **Unified `Windows 11` Global Theme & Dynamic Accent Engine**:
+  - Single **`Windows 11`** Global Theme (`org.kde.windowsmodern.dark`) integrating Light and Dark modes with a Breeze-Twilight-style left-Light / right-Dark split preview and instant non-destructive mode switching (`./scripts/theme/switch-mode.sh light|dark`) that preserves user panel pins and layout.
+  - Windows 11 26H2 automatic wallpaper accent extraction (`uxtheme.dll` `CIELAB` / `HSL` + `icm32.dll` `RGB -> XYZ` forward `ICC` `CLUT` replay across `BMP`, `GIF`, `ICO`, `JPEG`, `PNG`, `TIFF`, and `WEBP`), all 48 Windows 11 preset swatches, custom accent colors, WCAG AA selection-contrast clamping, and GUI-thread live Kvantum reload without restarting applications.
+- **Native KWin 6 GPU Materials & Rounded Geometry (`kwin_effect_windowsmodern_corners`)**:
+  - Wayland `OffscreenEffect` compositor plugin delivering antialiased `8 DIP` window/menu and `4–6 DIP` tool/tooltip SDF rounded corners, concentric `1 DIP` surface/accent borders, and analytical SDF elevation shadows (`ThemeShadow`), automatically flattening on maximize, fullscreen (preserving direct scanout), and edge/Snap tiling.
+  - Direct2D/DWM-calibrated `Acrylic` (`LuminosityBlend` + perceptual-sRGB `CompositeEffect` + `2%` monochrome noise grain + clamping-free algebraic base-veil compensation) across the taskbar, Start Menu, Search, Quick Settings, Notification Center, Calendar, Hidden Tray, Toast banners, and context menus; wallpaper-derived `Mica` window chrome; modal `Smoke` dimming; and one-command solid-surface toggle (`./install.sh transparency on|off`).
+- **Complete Pre-Bundled Windows 11 26H2 Runtime Asset Tree (`native-assets/`)**:
+  - Cryptographically SHA-256-verified runtime bundle (`2,084` verified outputs + `91` cursor aliases + `3` manifests = `2,178` entries) generated from Windows 11 26H2 Build `26300.9974` and tracked directly in the repository and release archive so both `git clone` and Release ZIP installations work out of the box with zero Windows ISO or external downloads:
+    - `1,759` Dark/base SVG icons (`SegoeIcons.ttf` v1.56 with two-tone `0.25` underlay compositing, Win32 `.mun` 256px PNG groups, and inbox `WindowsApps` tiles) + `17` Light-mode override SVGs (including light blue Microsoft Store, File Explorer, Photos, and Printer Queue).
+    - `21` TrueType fonts (`Segoe UI`, `Segoe UI Variable`, `Consolas`, `Cascadia Mono`, `Cascadia Code`) paired with `QT_NO_SYNTHESIZED_BOLD=1` and `25-windows-modern-typography.conf` to prevent synthetic double-emboldening on variable and CJK fonts.
+    - `22` original Bloom and lock-screen desktop wallpapers (`Windows-modern`, `Windows-modern-*`, `Windows-modern-lock*`).
+    - `31` `48 kHz` Light and Dark Sun Valley system sound events (`windows-modern` & `windows-modern-light`) plus `36` `.disabled` silent operation markers per theme and embedded startup login audio (`WAVE:5080`).
+    - `Windows-Modern-26H2` multi-DPI XCursor theme (`20` native `.cur`/`.ani`/`ole32.dll` roles + `91` Wayland/Qt/GTK/X11 aliases, `Inherits=hicolor`).
+    - `83` original shell artwork assets (`Sysbatt.ttf` battery outlines/fills, `StartMenu` Search icons, `Taskview` Dark/Light SVGs, `user.png` default portrait, and `FileExplorerExtensions` context-menu icons).
+- **Windows 11 26H2 Shell Surfaces & Multilingual Support**:
+  - Taskbar & Icon Tasks (`44×48 DIP` cells, `TaskbarThemeLight/Dark.xbf` state tokens, animated 4-pane Start button, `Search` & `Task View` parallax icons, `Shift + Right-click` extended actions, and `OverviewEffect` `Win+Tab` backdrop node).
+  - Start Menu (`Pinned`, `All` list/grid/category views with interactive `A–Z` index, `Recommended` / `Recent` detail page, compact account/power flyouts) and wider shared `Win+S` Search (`774×750` outer frame) with mutually exclusive Start/Search button states.
+  - System Tray, `Win+A` Quick Settings (pre-warmed Wi-Fi & Bluetooth detail pages, brightness/audio sliders, MPRIS media card, removable-device flyout), `Win+V` Clipboard & Emoji Picker, `Win+N` Notification Center & Calendar (grouped notifications, `+N notifications` pill, priority sorting, real-time `364 DIP` desktop `ToastManager`, focus timer, and `zh_CN`/`zh_TW` lunar/solar-term calendar), `Win+R` Run dialog, `Alt+Tab` switcher, Snap Layouts / Snap Assist, `Win+L` lock screen (with live Network, Accessibility, and Power flyouts) + LogonUI welcome splash, and native C++ desktop right-click menu (`DesktopMenuStyle`).
+  - Official UI translations across 10 locales (`zh_CN`, `zh_TW`, `ja`, `ko`, `de`, `fr`, `es`, `ru`, `pt_BR`, `it`) plus localized progress-bar installers (`./install.sh` across `Arch`, `Fedora`, `Ubuntu/Debian`, `openSUSE`, and `NixOS`) and declarative NixOS / Home Manager Flake modules (`flake.nix`).
 
 ### Changed
 
-- Preserve the user's existing KDE fonts when installing the full theme.
-  Windows-style fonts remain an explicit optional installation. Lock/login
-  text uses the session font rather than a hard-coded Segoe UI family.
-- Document the fork's native Windows 11 visual fidelity target and acceptance
-  criteria.
+- Unify repository (`git clone`) and release archive (`Windows-11-KDE-Theme-1.2.2.zip`) deployment onto a single codebase, single verified `native-assets/` runtime tree, single `./install.sh` entry point, and single self-contained archive built by `./scripts/package.sh`.
+- Align System Tray optical sizing across `100%–200%` DPI and Light/Dark modes (`15 DIP` overflow chevron, `17 DIP` visible/hidden tray and status icons, `18 DIP` IME `"中"`/`"英"` indicators and notification bell) while preserving third-party brand icons (`Inherits=hicolor`).
+- Align Kvantum `QMenu` with WinUI `MenuFlyoutPresenter` (`4 DIP` borderless hover/press pills, `1px` `menuitem-separator`, borderless `U+E73E` checkmarks, and `U+E76C`/`U+E76B` submenu chevrons) while preserving stock Konsole and Dolphin layouts by default.
 
 ### Fixed
 
-- Start menu: follow the Start button by default; use its actual screen position
-  and clamp the flyout to the selected display, including floating and vertical
-  panels. Existing explicit menu positions are preserved.
-- New panels default to translucent opacity for consistent acrylic-style
-  Start, Quick Settings and calendar flyouts. Start follows panel opacity in
-  its default mode; explicit Start opacity overrides and solid mode remain.
-- Align Start section headings and power button text with the normal UI font;
-  reduce the calendar clock header from bold to semibold.
+- Fix context-menu and popup visual artifacts across desktop, taskbar, applets, Qt/Kvantum apps, and Firefox/GTK/Chromium CSD popups: eliminate clipped `ThemeShadow` corner triangles (`PAINT_WINDOW_TRANSFORMED`), rectangular outer frames (`shadowless_popup=true`), CSD shadow-margin Acrylic halos (`isClientSidePopupApp` ancestor-chain guard), royal-blue saturation bleed (2x pyramid backdrop diffusion + top-level transient Desktop Acrylic `#2C2C2C` / `#FCFCFC`), closing-fade shadow ghosting, and rapid right-click menu overlap (`supersededByNewMenu`).
+- Fix shell flyouts (`Start`, `Search`, `Quick Settings`, `Notification Center`, `Hidden Tray`) turning transparent before sliding closed on Wayland by keeping `WindowForceBlurRole` active across sliding shell dialogs and overriding `SlidingPopupsEffect`'s `fontHeight * 8` fade-truncation with a `100%` opaque full-span panel-edge slide.
+- Fix `Win+A` Quick Settings and `^` Hidden Tray failing to open under `pragma ComponentBehavior: Bound` (`root.syncTrayPopups()`), Wayland `kwin_wayland` dangling-pointer crash on `SurfaceInterface::blurChanged`, `Digital Clock` nested inline QML component compilation failure, missing `Contacts` (`im-user`) and taskbar/applet right-click action icons, `Application Permissions` KCM icon (`U+EA18` `Shield`), and duplicate `native-assets/` staging in `package.sh`.
+
+### Removed
+
+- Remove all third-party substitute icon packs (`5,020` mixed SVGs, `112` legacy `Win11OS-kde` atlas icons, `Bibata-Modern-Ice` cursors, `Selawik` fonts, `Pexels` wallpapers, Wikimedia `bundled-store-artwork`), split Light/Dark global theme packages, and external asset download scripts.
 
 ## [1.2.1] - 2026-11-23
 

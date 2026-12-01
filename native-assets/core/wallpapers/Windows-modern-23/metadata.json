@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "Windows-modern-23",
+    "Name": "Windows 11 Glow 4",
+    "Description": "Local Windows reference image",
+    "Authors": [
+      {
+        "Name": "Microsoft"
+      }
+    ]
+  }
+}

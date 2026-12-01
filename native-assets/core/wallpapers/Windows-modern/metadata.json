@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Id": "Windows-modern",
+    "Name": "Windows 11 Bloom",
+    "Description": "Local Windows reference image",
+    "Authors": [
+      {
+        "Name": "Microsoft"
+      }
+    ]
+  },
+  "X-KDE-PlasmaImageWallpaper-AccentColor": {
+    "Light": "#0067C0",
+    "Dark": "#4CC2FF"
+  }
+}

@@ -22,4 +22,9 @@ Individual source files derived from earlier GPL-3.0 / GPL-2.0+ Plasma 6 compone
 
 Under the terms of the **GNU General Public License (GPL-2.0+ / GPL-3.0)**, recipients of covered software receive the right to obtain the complete corresponding source code, modify it, and redistribute unmodified or modified copies under the same license terms without additional restrictions.
 
-Proprietary Microsoft Windows 11 26H2 assets (fonts, icons, cursors, wallpapers, and sound files) are governed separately by Microsoft's Windows Software License Terms and are excluded from the public Git repository (see [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md) and [docs/RELEASE.md](docs/RELEASE.md)).
+## Bundled Fonts & Microsoft Windows 11 26H2 Assets (`native-assets/`)
+
+Runtime assets under `native-assets/` are separate artwork/font/audio data files aggregated alongside the GPL theme software:
+
+- **Cascadia Code & Cascadia Mono** (`native-assets/core/fonts/Cascadia*.ttf`): Copyright © Microsoft Corporation, licensed under the **SIL Open Font License, Version 1.1 (OFL-1.1)** (<https://github.com/microsoft/cascadia-code/blob/main/LICENSE>).
+- **Microsoft Windows 11 26H2 System Assets** (`Segoe UI`, `Segoe UI Variable`, `Consolas`, `Segoe Fluent Icons` / `Sysbatt` glyph SVGs, `.mun` & `WindowsApps` PNG icons, `Windows-Modern-26H2` cursors, Bloom & lock-screen wallpapers, `48 kHz` `.wav` system sounds, and `user.png` default portrait): Copyright © Microsoft Corporation. All rights reserved. Governed by the **Microsoft Windows Software License Terms (EULA)** rather than GPL-3.0; Microsoft's standard Windows EULA does not grant general public redistribution permission without Microsoft's authorization (see [docs/NATIVE_ASSETS.md](docs/NATIVE_ASSETS.md) and [docs/RELEASE.md](docs/RELEASE.md)).

@@ -145,6 +145,14 @@ def verify_native_assets_bundle(z, prefix, mapping):
     cursor_outputs = cursor_manifest.get("outputs")
     if not isinstance(cursor_outputs, dict) or not cursor_outputs:
         raise ValueError("Empty cursor outputs")
+    cursor_symlinks = cursor_manifest.get("symlinks") or {}
+    actual_cursors = {
+        name[len(cursors_prefix):]
+        for name in z.namelist()
+        if name.startswith(cursors_prefix) and not z.getinfo(name).is_dir()
+    }
+    if actual_cursors - (set(cursor_outputs) | set(cursor_symlinks) | {"manifest.json"}):
+        raise ValueError("Unused file in native-assets/cursors")
     for rel, meta in cursor_outputs.items():
         try:
             info = z.getinfo(cursors_prefix + rel)
@@ -154,6 +162,13 @@ def verify_native_assets_bundle(z, prefix, mapping):
         if expected_sha and not _is_zip_symlink(info):
             if _sha256_zip_member(z, info) != expected_sha:
                 raise ValueError("Cursor hash mismatch: " + rel)
+    for rel, target in cursor_symlinks.items():
+        try:
+            info = z.getinfo(cursors_prefix + rel)
+        except KeyError as exc:
+            raise ValueError("Missing cursor symlink: " + rel) from exc
+        if not _is_zip_symlink(info) or z.read(info).decode("utf-8", errors="surrogateescape") != target:
+            raise ValueError("Invalid cursor symlink in ZIP: " + rel)
     for req_cur in (
         "Windows-Modern-26H2/index.theme",
         "Windows-Modern-26H2/cursors/left_ptr",

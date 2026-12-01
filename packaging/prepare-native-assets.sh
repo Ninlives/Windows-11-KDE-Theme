@@ -94,6 +94,7 @@ copy_tree_atomic() {
 core_ready=0
 if [ -n "$raw_source" ]; then
     if [ -d "$raw_source" ] && [ -f "$core_out/manifest.json" ] &&
+       { [ "$bundle_mode" -eq 0 ] || ! grep -Fq '"source_path"' "$core_out/manifest.json"; } &&
        python3 -I "$root/scripts/check-nixos-assets.py" "$core_out" "$raw_source" "$root/scripts/native-assets-map.json" >/dev/null 2>&1 &&
        verify_core "$core_out"; then
         core_ready=1
@@ -104,7 +105,11 @@ if [ -n "$raw_source" ]; then
         verify_core "$core_out"
         core_ready=1
     else
-        python3 -I "$root/scripts/import-windows-assets.py" "$raw_source" --output "$core_out"
+        import_flags=()
+        if [ "$bundle_mode" -eq 1 ]; then
+            import_flags+=(--no-remember-source)
+        fi
+        python3 -I "$root/scripts/import-windows-assets.py" "$raw_source" "${import_flags[@]}" --output "$core_out"
         verify_core "$core_out"
         core_ready=1
     fi
@@ -131,11 +136,15 @@ if [ -n "${WM_CURSOR_SOURCE:-}" ]; then
     python3 -I "$root/scripts/import-cursor-assets.py" "$cursor_source" --build "$build_id" --output "$cursor_out"
     verify_cursors "$cursor_out"
     cursor_ready=1
-elif verify_cursors "$cursor_out" 2>/dev/null; then
-    cursor_ready=1
-elif [ "$bundle_mode" -eq 0 ] && verify_cursors "$bundled_cursors" 2>/dev/null; then
-    copy_tree_atomic "$bundled_cursors" "$cursor_out"
+elif [ "$bundle_mode" -eq 0 ] && [ -f "$bundled_cursors/manifest.json" ]; then
+    verify_cursors "$bundled_cursors" || { echo "Bundled native-assets/cursors failed integrity verification." >&2; exit 1; }
+    if ! verify_cursors "$cursor_out" 2>/dev/null ||
+       ! cmp -s "$bundled_cursors/manifest.json" "$cursor_out/manifest.json"; then
+        copy_tree_atomic "$bundled_cursors" "$cursor_out"
+    fi
     verify_cursors "$cursor_out"
+    cursor_ready=1
+elif verify_cursors "$cursor_out" 2>/dev/null; then
     cursor_ready=1
 elif [ -n "$cursor_source" ] && [ -f "$cursor_source/Windows/Cursors/aero_arrow.cur" ]; then
     python3 -I "$root/scripts/import-cursor-assets.py" "$cursor_source" --build "$build_id" --output "$cursor_out"
@@ -149,22 +158,25 @@ fi
 
 # ── 3. Shell assets (Sysbatt, SearchIcons, TaskView, default portrait, Explorer menu) ──
 shell_ready=0
-if verify_shell "$shell_out" 2>/dev/null && [ -z "${WM_26H2_SOURCE:-}" ]; then
-    shell_ready=1
-elif [ "$bundle_mode" -eq 0 ] && verify_shell "$bundled_shell" 2>/dev/null && [ -z "${WM_26H2_SOURCE:-}" ]; then
-    copy_tree_atomic "$bundled_shell" "$shell_out"
+if [ -n "${WM_26H2_SOURCE:-}" ] &&
+   [ -f "$raw_source/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
+    python3 -I "$root/scripts/import-shell-assets.py" "$raw_source" --build "$build_id" --output "$shell_out"
     verify_shell "$shell_out"
+    shell_ready=1
+elif [ "$bundle_mode" -eq 0 ] && [ -f "$bundled_shell/manifest.json" ]; then
+    verify_shell "$bundled_shell" || { echo "Bundled native-assets/shell-assets failed integrity verification." >&2; exit 1; }
+    if ! verify_shell "$shell_out" 2>/dev/null ||
+       ! cmp -s "$bundled_shell/manifest.json" "$shell_out/manifest.json"; then
+        copy_tree_atomic "$bundled_shell" "$shell_out"
+    fi
+    verify_shell "$shell_out"
+    shell_ready=1
+elif verify_shell "$shell_out" 2>/dev/null; then
     shell_ready=1
 elif [ -n "$raw_source" ] &&
      [ -f "$raw_source/Windows/SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf" ]; then
     python3 -I "$root/scripts/import-shell-assets.py" "$raw_source" --build "$build_id" --output "$shell_out"
     verify_shell "$shell_out"
-    shell_ready=1
-elif [ "$bundle_mode" -eq 0 ] && verify_shell "$bundled_shell" 2>/dev/null; then
-    copy_tree_atomic "$bundled_shell" "$shell_out"
-    verify_shell "$shell_out"
-    shell_ready=1
-elif verify_shell "$shell_out" 2>/dev/null; then
     shell_ready=1
 fi
 [ "$shell_ready" -eq 1 ] || {

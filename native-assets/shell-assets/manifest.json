@@ -1,0 +1,469 @@
+{
+  "format": "windows-modern-shell-assets-v1",
+  "declared_source_build": "26300.9974",
+  "importer_sha256": "ae4f552815f5fcacbf71e58e28a460b498bf05243ad6202368db1b9ab5525e87",
+  "sources": {
+    "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf": "73e35fd2c0a58ecd295b979a89e9297326c525d02a1b5de3df0921ce18607630",
+    "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOnLight.scale-400.png": "01d4af667ecf7ef756f61f3f2dcb04ef60ca24897f46ced448d5a41bf6f4de34",
+    "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOffLight.scale-400.png": "0053e473ae3fbfcf6a1c9a756fcce9b29affa3a96f8573780879fc111a09dd69",
+    "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOnDark.scale-400.png": "e71b4307fd3d6740e543e35cda684c4acc3dfdc87269cf980c1942b5a9986052",
+    "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOffDark.scale-400.png": "c55a0aa7b3afdc897887c9279a82df6aa47654935a0d9b4bec706b5ba4e2a063",
+    "SystemResources/Windows.UI.SettingsAppThreshold/Windows.UI.SettingsAppThreshold.pri": "e6de3f2f2307a6ffb59d38d2625d9d4c4d310239e174e89e4aacb44dfd3a6095",
+    "ProgramData/Microsoft/User Account Pictures/user.png": "d380f2b9ade9c812c49cf83f84c096da3427c09a0a84e4be603febdf083e469a",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/View.svg": "6d150acba557d05177c9817bcd434bc7672a69dda46f754bd220876060f0b051",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/SortBy.svg": "277760d79d5f51172d84f8f72b566de0ff475e0b5fcc1c9a55320f9c57991944",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.refresh.svg": "a6101f369f4a150977602d6fc996d937aded6f6ad48d1e78479bf5ef9d6f6395",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.paste.svg": "bb04da042b31168d5db0eb21395415d418979c3e82087af0047fb052c42c6093",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.pasteshortcut.svg": "c881296e377801b8e93a436f9c87904ada8639c7e5a250c0d863790e0a7a0931",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.undo.svg": "3f595dddb5d51f428128bcacd79b32da1f96231c63a808e173a97f2a0115a7fc",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.redo.svg": "159680f35d9f91c55b8eb20fcd98a685df4003e431aa0276da5793b6c2a68037",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.newitem.svg": "fb58bad5b3fc2b7dc2af560266089b997da12e7dc820accf0eee2e0ae0c48d17",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/newfolder.svg": "f55d980c5d451fdefda3863cfa2b2a5d6b137c6225045f15868d1412beff9190",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/DisplaySettings.svg": "26c1af7892ebf9ca8e4ac25841825bbdfb67437f22a04d499d791c0aaf8d081f",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/Personalize.svg": "9a6caa93935d478f8ae93ca892ecebbf3d6aa060f42e01a3ef38346cfcbd4b91",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/expandtoclassic.svg": "748e7e8cf8ddb53f637e630f5ec617ac504b120a7d51c60621275137f4fd623b",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.nextdesktopimage.svg": "e60d7c962aed24d496ae517ca1105971899bbb6bbd79ea9dbc3be80bbead5538",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.large.svg": "7c4d80df21101b3ed31667c77fa1469fd5ceb35484e249e6d94a1698e14ac2ec",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.medium.svg": "bbd1187f04fe7bde3f1c32123580d24abb11a58434bc8000b837994bd9f99446",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.smallicon.svg": "6d150acba557d05177c9817bcd434bc7672a69dda46f754bd220876060f0b051",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.autoarrange.svg": "0845e6f8fc77bc1c8444d1adc5aae0aafffe837811e2034e12e44c7accf7229b",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.aligngrid.svg": "ba407ea3ed3cf8f19368cb95fb8578ab1687fa4df31936d28be75cba490127fe",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.showdesktop.svg": "4fb8a0bf57d1db232d876d134147b0b734c8fab48755eea37390aa93992a2572",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/View.svg": "4a1136f47a1d063d4a0ae923c1dc3299a8bf84891d5144bb2cedca60b5f8bb74",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/SortBy.svg": "bdbda1150bff015a34c0107a03170304a258f6dd3ea73d9a068c2b72e397251c",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.refresh.svg": "ab389145844664987ce28fdfd82fb2934003f31ed13ec63e6475f645d4bc14b9",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.paste.svg": "5aa7b503918e130d41104f9dff43b4f8bcc59478e8f0b8086c114fc56d9c0b5c",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.pasteshortcut.svg": "9832d188bf035e100a73e22e5bb79ad7107bc2ccf0989d75b6007aea8b616285",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.undo.svg": "3eb27adf7b70090f16a51e43bbe945aa058f9ed94e04466f3e2a80d41eba17d8",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.redo.svg": "4b231f78e5e62603182f995ab23f99e823cd230ba067caf2dbca7df29a15954c",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.newitem.svg": "475aad3d8d162fad230fecdf8ece18f0b9bb969d3cc16787599cf52f127f260b",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/newfolder.svg": "0a3186fd42921b3bf5bac3547a17b7079f3ab651d906003c34a6643a1292205e",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/DisplaySettings.svg": "17f45d05c71ebcca1d7c1ee052099412e852cdc328586a31c947d03191deb24e",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/Personalize.svg": "9c78b2ed05565b24dc0988c651c5e0b481eb3832e1ea2d2823cf9785b6d7bb68",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/expandtoclassic.svg": "2f6b9953e323f0416481e4f3c5ad56010c5850c706031e1d4a976465c570b64c",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.nextdesktopimage.svg": "5690f3f6930feea433160888c22d12465822c738cf622f35f3bfce7f4e7cdea0",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.large.svg": "647bc5bbd8645a032bb74e8e5fe882d13bd6ca542050916adf24d35a79fbfd2c",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.medium.svg": "94a3b6ddff75f3947a7738da5a550eb19837176b604afb1c1a8a473e9ddb4066",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.smallicon.svg": "4a1136f47a1d063d4a0ae923c1dc3299a8bf84891d5144bb2cedca60b5f8bb74",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.autoarrange.svg": "3500edb4348d438d9fcc2787ca0652049a4012803e3d8ec9f0f7a4a0f33a9cd7",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.aligngrid.svg": "5dbe8b1dcaf23a59fa3ac93490bb4fcf671b2612ff654da79c73e9f5e0b7d27b",
+    "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.showdesktop.svg": "8ca582d853425eee326508ae70e4d4632616b57420f8de69fa933dffdea31241"
+  },
+  "outputs": {
+    "battery/f849.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F849",
+      "sha256": "23c6b6f860647ef8a882a888bc17093d1685b6e7e2fc29bf565320f56574714e"
+    },
+    "battery/f84a.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84A",
+      "sha256": "4851a15271865f2f39050c4c898a6787d93e766a958f680869b1639f99fa39bb"
+    },
+    "battery/f84b.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84B",
+      "sha256": "6c955bf4496cc7654a682446d85a70431692a4955c62ea428569d293b108892f"
+    },
+    "battery/f84c.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84C",
+      "sha256": "844d0a00c291aac1f97219ec2047150d9df6b2dca7a6cc8b05a39691d5a10188"
+    },
+    "battery/f84d.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84D",
+      "sha256": "4458a0d19e0418f22b19988fdd13fcfa6007e866b318e501e0c7327141001b83"
+    },
+    "battery/f84e.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84E",
+      "sha256": "b01d27aa25da210b3f56a70f9c004c2b01ccc5053c7f1cd2d6b4b33ceeb8f8a3"
+    },
+    "battery/f84f.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F84F",
+      "sha256": "daab46ea99f12546b29d1c77a25084da4b02250a713d0139937995c589a814d2"
+    },
+    "battery/f850.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F850",
+      "sha256": "dbae79776f66fed68980e1f3c83b40facf9189085ed2de9c5c9d5e3b22c227fb"
+    },
+    "battery/f851.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F851",
+      "sha256": "b2f3cbe2d7762e61261dd3c2be67341a00614cacbfa7f4410ec00473bb2892d0"
+    },
+    "battery/f8d0.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D0",
+      "sha256": "62c8330c6b438d0abdfe866654e399aed12cd57e588a29d91290fedc06888031"
+    },
+    "battery/f8d1.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D1",
+      "sha256": "7eea02168ddba9d4df1e15a10d461a9d0ebb8a3452f75dbf38a08bf8b6a1fcce"
+    },
+    "battery/f8d2.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D2",
+      "sha256": "a823d63ffa86d603a95199f752c2472b3a9740a819523ce4329688577535e8e1"
+    },
+    "battery/f8d3.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D3",
+      "sha256": "248e0d6e1e3985bbe6bcd347007956ee8ae0bdc65bd05fdb44ac2850b3b1f5a0"
+    },
+    "battery/f8d4.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D4",
+      "sha256": "6303ebe11768c168b2047ce5a36ff66ccafd210bb3777ebe79bcd8125f4e1295"
+    },
+    "battery/f8d5.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D5",
+      "sha256": "1783fda624bbb4d18a95e73748a55883dc74536bd72a7533a4e05a9072dfc7af"
+    },
+    "battery/f8d6.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D6",
+      "sha256": "23e9b28bacc87b8979327fc7b5b9013e40571bdd383d32dc33e21c66c6db8c09"
+    },
+    "battery/f8d7.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D7",
+      "sha256": "f1c5e634ebc72a93d1daa9cc65a90ce20eb2c95a1ea09864a1c6c207353283e9"
+    },
+    "battery/f8d8.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D8",
+      "sha256": "f302681ed66549a2fb2ce45c70d5be45c27d39ee663d10cb35e73e5ce1b28be2"
+    },
+    "battery/f8d9.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8D9",
+      "sha256": "c15eea4529cbe8397465e8d316e2b3fe508e346bd5d03d9035304e89bb8b1f50"
+    },
+    "battery/f8da.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DA",
+      "sha256": "b9e07a60739402e3607636cf294305b93dab61903b688ed4d53e931ea4f9b82a"
+    },
+    "battery/f8db.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DB",
+      "sha256": "17365013d9876ddf7a9a040005174077c5ddb9ec38b4cc357c4cc0f97139d51d"
+    },
+    "battery/f8dc.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DC",
+      "sha256": "a3b8026b95d4253f32f73d2f568563679e79e6426b22053010ef1c10f26a6544"
+    },
+    "battery/f8dd.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DD",
+      "sha256": "77de491c0d890b3c5bd1f97a7ccb53fa50a644a72d96c9abaf22fc959e8ebba0"
+    },
+    "battery/f8de.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DE",
+      "sha256": "1fc3f6794cbc57db21bd8ba88fc31e0ad487231d582e9905e138ed500968e795"
+    },
+    "battery/f8df.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8DF",
+      "sha256": "f146f84ae65e555a4ddc92b3760054e080afc998e7595bb41bdf54934dd4679a"
+    },
+    "battery/f8e0.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E0",
+      "sha256": "9084a96292f20c9328e02d5c4e4c890971aa18b92aabd7c94faf2e3d3c9d1958"
+    },
+    "battery/f8e1.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E1",
+      "sha256": "92df82c95b87108d13e8c312eeffa41154da9c48bd914098b0c72420086f39b7"
+    },
+    "battery/f8e2.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E2",
+      "sha256": "378825c945e7bb2bdfcb7baae9b4c44ace4dcc46a88a52dea6db91f52fac04b2"
+    },
+    "battery/f8e3.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E3",
+      "sha256": "3cbaf32e90652a20dea73c22a2ae008e40e0d61bb0052ac08fe25364f81a06ad"
+    },
+    "battery/f8e4.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E4",
+      "sha256": "42b504416dc6c30e2eba5662713fcf987f4fed206714e688d6a837cd4a160022"
+    },
+    "battery/f8e5.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E5",
+      "sha256": "63f01ce4ff1473743df4a0c723a7701f22bad8c2c51153500726c3cd623c7de8"
+    },
+    "battery/f8e6.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E6",
+      "sha256": "9e019298d00e8684d12bf373bace2370f401d0f4ca863b21cd0bb5276de45a8c"
+    },
+    "battery/f8e7.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E7",
+      "sha256": "1d3255824b20140d022dc91e8ff442fc94d9ba311552fa62785bea7c0a651e07"
+    },
+    "battery/f8e8.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E8",
+      "sha256": "d4972b173355ad53ca5add34caee964e18800e32f588584d3153a76b114ffa0a"
+    },
+    "battery/f8e9.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8E9",
+      "sha256": "8bed8a0a442c393821d4a88ba8ca9c12e52c4e30de20cf24cacf35aaed5d4e11"
+    },
+    "battery/f8ea.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8EA",
+      "sha256": "e1dcff3e4ca77e396d27b3642917bb19f3cebb43fe0f09881f8cd834fb7a23e4"
+    },
+    "battery/f8eb.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8EB",
+      "sha256": "59378a2a6a24e4b3db38aa4965f607f80e002d3da28696f63442e7c031b6c43d"
+    },
+    "battery/f8ec.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/SystemTray/Assets/Sysbatt.ttf",
+      "resource": "U+F8EC",
+      "sha256": "9fdc010a23aba94d5b013d257d742f38679544483e44eca317c79246a44e6fd5"
+    },
+    "search/light-on.png": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOnLight.scale-400.png",
+      "resource": "scale-400",
+      "sha256": "01d4af667ecf7ef756f61f3f2dcb04ef60ca24897f46ced448d5a41bf6f4de34"
+    },
+    "search/light-off.png": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOffLight.scale-400.png",
+      "resource": "scale-400",
+      "sha256": "0053e473ae3fbfcf6a1c9a756fcce9b29affa3a96f8573780879fc111a09dd69"
+    },
+    "search/dark-on.png": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOnDark.scale-400.png",
+      "resource": "scale-400",
+      "sha256": "e71b4307fd3d6740e543e35cda684c4acc3dfdc87269cf980c1942b5a9986052"
+    },
+    "search/dark-off.png": {
+      "source": "SystemApps/MicrosoftWindows.Client.Core_cw5n1h2txyewy/StartMenu/Assets/SearchIcons/SearchIconOffDark.scale-400.png",
+      "resource": "scale-400",
+      "sha256": "c55a0aa7b3afdc897887c9279a82df6aa47654935a0d9b4bec706b5ba4e2a063"
+    },
+    "task-view/light.svg": {
+      "source": "SystemResources/Windows.UI.SettingsAppThreshold/Windows.UI.SettingsAppThreshold.pri",
+      "resource": "Files/SystemSettings/Assets/Taskview_Light.svg",
+      "sha256": "2f6ea9ae39c9d12501aede778df19888506c248323b5ff2644c1a5408e7d04d1"
+    },
+    "task-view/dark.svg": {
+      "source": "SystemResources/Windows.UI.SettingsAppThreshold/Windows.UI.SettingsAppThreshold.pri",
+      "resource": "Files/SystemSettings/Assets/Taskview_Dark.svg",
+      "sha256": "78547ee73f3449f5a58968fc685fe5b05303a032ccddd5192bf85112d5aa1f72"
+    },
+    "account/default.png": {
+      "source": "ProgramData/Microsoft/User Account Pictures/user.png",
+      "resource": "default-account-picture",
+      "sha256": "d380f2b9ade9c812c49cf83f84c096da3427c09a0a84e4be603febdf083e469a"
+    },
+    "context-menu/dark/View.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/View.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "6d150acba557d05177c9817bcd434bc7672a69dda46f754bd220876060f0b051"
+    },
+    "context-menu/dark/SortBy.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/SortBy.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "277760d79d5f51172d84f8f72b566de0ff475e0b5fcc1c9a55320f9c57991944"
+    },
+    "context-menu/dark/windows.refresh.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.refresh.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "a6101f369f4a150977602d6fc996d937aded6f6ad48d1e78479bf5ef9d6f6395"
+    },
+    "context-menu/dark/windows.paste.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.paste.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "bb04da042b31168d5db0eb21395415d418979c3e82087af0047fb052c42c6093"
+    },
+    "context-menu/dark/windows.pasteshortcut.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.pasteshortcut.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "c881296e377801b8e93a436f9c87904ada8639c7e5a250c0d863790e0a7a0931"
+    },
+    "context-menu/dark/windows.undo.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.undo.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "3f595dddb5d51f428128bcacd79b32da1f96231c63a808e173a97f2a0115a7fc"
+    },
+    "context-menu/dark/windows.redo.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.redo.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "159680f35d9f91c55b8eb20fcd98a685df4003e431aa0276da5793b6c2a68037"
+    },
+    "context-menu/dark/windows.newitem.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.newitem.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "fb58bad5b3fc2b7dc2af560266089b997da12e7dc820accf0eee2e0ae0c48d17"
+    },
+    "context-menu/dark/newfolder.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/newfolder.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "f55d980c5d451fdefda3863cfa2b2a5d6b137c6225045f15868d1412beff9190"
+    },
+    "context-menu/dark/DisplaySettings.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/DisplaySettings.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "26c1af7892ebf9ca8e4ac25841825bbdfb67437f22a04d499d791c0aaf8d081f"
+    },
+    "context-menu/dark/Personalize.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/Personalize.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "9a6caa93935d478f8ae93ca892ecebbf3d6aa060f42e01a3ef38346cfcbd4b91"
+    },
+    "context-menu/dark/expandtoclassic.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/expandtoclassic.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "748e7e8cf8ddb53f637e630f5ec617ac504b120a7d51c60621275137f4fd623b"
+    },
+    "context-menu/dark/windows.nextdesktopimage.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.nextdesktopimage.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "e60d7c962aed24d496ae517ca1105971899bbb6bbd79ea9dbc3be80bbead5538"
+    },
+    "context-menu/dark/windows.iconsize.large.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.large.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "7c4d80df21101b3ed31667c77fa1469fd5ceb35484e249e6d94a1698e14ac2ec"
+    },
+    "context-menu/dark/windows.iconsize.medium.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.medium.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "bbd1187f04fe7bde3f1c32123580d24abb11a58434bc8000b837994bd9f99446"
+    },
+    "context-menu/dark/windows.iconsize.smallicon.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.iconsize.smallicon.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "6d150acba557d05177c9817bcd434bc7672a69dda46f754bd220876060f0b051"
+    },
+    "context-menu/dark/windows.autoarrange.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.autoarrange.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "0845e6f8fc77bc1c8444d1adc5aae0aafffe837811e2034e12e44c7accf7229b"
+    },
+    "context-menu/dark/windows.aligngrid.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.aligngrid.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "ba407ea3ed3cf8f19368cb95fb8578ab1687fa4df31936d28be75cba490127fe"
+    },
+    "context-menu/dark/windows.showdesktop.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-dark/windows.showdesktop.svg",
+      "resource": "contrast-standard/theme-dark",
+      "sha256": "4fb8a0bf57d1db232d876d134147b0b734c8fab48755eea37390aa93992a2572"
+    },
+    "context-menu/light/View.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/View.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "4a1136f47a1d063d4a0ae923c1dc3299a8bf84891d5144bb2cedca60b5f8bb74"
+    },
+    "context-menu/light/SortBy.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/SortBy.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "bdbda1150bff015a34c0107a03170304a258f6dd3ea73d9a068c2b72e397251c"
+    },
+    "context-menu/light/windows.refresh.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.refresh.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "ab389145844664987ce28fdfd82fb2934003f31ed13ec63e6475f645d4bc14b9"
+    },
+    "context-menu/light/windows.paste.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.paste.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "5aa7b503918e130d41104f9dff43b4f8bcc59478e8f0b8086c114fc56d9c0b5c"
+    },
+    "context-menu/light/windows.pasteshortcut.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.pasteshortcut.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "9832d188bf035e100a73e22e5bb79ad7107bc2ccf0989d75b6007aea8b616285"
+    },
+    "context-menu/light/windows.undo.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.undo.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "3eb27adf7b70090f16a51e43bbe945aa058f9ed94e04466f3e2a80d41eba17d8"
+    },
+    "context-menu/light/windows.redo.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.redo.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "4b231f78e5e62603182f995ab23f99e823cd230ba067caf2dbca7df29a15954c"
+    },
+    "context-menu/light/windows.newitem.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.newitem.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "475aad3d8d162fad230fecdf8ece18f0b9bb969d3cc16787599cf52f127f260b"
+    },
+    "context-menu/light/newfolder.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/newfolder.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "0a3186fd42921b3bf5bac3547a17b7079f3ab651d906003c34a6643a1292205e"
+    },
+    "context-menu/light/DisplaySettings.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/DisplaySettings.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "17f45d05c71ebcca1d7c1ee052099412e852cdc328586a31c947d03191deb24e"
+    },
+    "context-menu/light/Personalize.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/Personalize.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "9c78b2ed05565b24dc0988c651c5e0b481eb3832e1ea2d2823cf9785b6d7bb68"
+    },
+    "context-menu/light/expandtoclassic.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/expandtoclassic.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "2f6b9953e323f0416481e4f3c5ad56010c5850c706031e1d4a976465c570b64c"
+    },
+    "context-menu/light/windows.nextdesktopimage.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.nextdesktopimage.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "5690f3f6930feea433160888c22d12465822c738cf622f35f3bfce7f4e7cdea0"
+    },
+    "context-menu/light/windows.iconsize.large.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.large.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "647bc5bbd8645a032bb74e8e5fe882d13bd6ca542050916adf24d35a79fbfd2c"
+    },
+    "context-menu/light/windows.iconsize.medium.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.medium.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "94a3b6ddff75f3947a7738da5a550eb19837176b604afb1c1a8a473e9ddb4066"
+    },
+    "context-menu/light/windows.iconsize.smallicon.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.iconsize.smallicon.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "4a1136f47a1d063d4a0ae923c1dc3299a8bf84891d5144bb2cedca60b5f8bb74"
+    },
+    "context-menu/light/windows.autoarrange.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.autoarrange.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "3500edb4348d438d9fcc2787ca0652049a4012803e3d8ec9f0f7a4a0f33a9cd7"
+    },
+    "context-menu/light/windows.aligngrid.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.aligngrid.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "5dbe8b1dcaf23a59fa3ac93490bb4fcf671b2612ff654da79c73e9f5e0b7d27b"
+    },
+    "context-menu/light/windows.showdesktop.svg": {
+      "source": "SystemApps/MicrosoftWindows.Client.FileExp_cw5n1h2txyewy/FileExplorerExtensions/Assets/images/contrast-standard/theme-light/windows.showdesktop.svg",
+      "resource": "contrast-standard/theme-light",
+      "sha256": "8ca582d853425eee326508ae70e4d4632616b57420f8de69fa933dffdea31241"
+    }
+  }
+}
