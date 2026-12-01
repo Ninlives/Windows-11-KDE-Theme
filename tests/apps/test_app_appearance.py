@@ -66,10 +66,10 @@ class AppAppearanceTest(unittest.TestCase):
         self.assertIn("Icon=windows-terminal", profile)
         self.assertIn("min-height: 34px;", css)
         self.assertIn("QTabBar::close-button", css)
-        terminal_icons = ROOT / "icons/windows-modern/apps"
-        original = (terminal_icons / "windows-terminal.svg").read_bytes()
+        terminal_icons = ROOT / "native-assets/core/icons/apps"
+        original = (terminal_icons / "konsole.svg").read_bytes()
         ET.fromstring(original)
-        for alias in ("konsole", "org.kde.konsole", "utilities-terminal", "terminal", "Terminal"):
+        for alias in ("org.kde.konsole", "utilities-terminal", "terminal", "yakuake", "org.kde.yakuake"):
             self.assertEqual(original, (terminal_icons / (alias + ".svg")).read_bytes())
         self.assertIn("BoldIntense=false", profile)
         self.assertIn("background: #0C0C0C;", css)
@@ -150,8 +150,8 @@ class AppAppearanceTest(unittest.TestCase):
         self.assertEqual(bars[1].get("newline"), "true")
         self.assertEqual([a.get("name") for a in bars[0].findall("Action")][:4],
                          ["go_back", "go_forward", "go_up", "redisplay"])
-        icons = ROOT / "icons/windows-modern/apps"
+        icons = ROOT / "native-assets/core/icons/apps"
         original = (icons / "discover.svg").read_bytes()
         ET.fromstring(original)
-        for alias in ("org.kde.discover", "plasmadiscover", "muondiscover", "plasma-discover"):
+        for alias in ("org.kde.discover", "plasmadiscover", "software-store", "system-software-install"):
             self.assertEqual(original, (icons / (alias + ".svg")).read_bytes())

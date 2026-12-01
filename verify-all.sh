@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ───────────────────────────────────────────────────────────────────
 #  verify-all.sh — check Windows Modern is healthy
 #
@@ -249,10 +249,10 @@ echo ""
 echo " QML tests:"
 if command -v qmltestrunner6 &>/dev/null || command -v qmltestrunner &>/dev/null \
    || [ -x /usr/lib64/qt6/bin/qmltestrunner ] || [ -x /usr/lib/qt6/bin/qmltestrunner ]; then
-    if QT_QPA_PLATFORM=offscreen bash tests/run-qml-tests.sh >/dev/null 2>&1; then
+    if LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen bash tests/run-qml-tests.sh >/dev/null 2>&1; then
         pass "QML test suites (tests/*/tst_*.qml)"
     else
-        fail "QML tests failed — run: bash tests/run-qml-tests.sh"
+        fail "QML tests failed — run: LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen bash tests/run-qml-tests.sh"
     fi
 else
     warn "qmltestrunner not installed — skipped (CI runs it)"

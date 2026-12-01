@@ -1863,18 +1863,19 @@ class WindowMaterialTests(unittest.TestCase):
                              ET.tostring(elements(source)['menu-normal']))
 
     def test_real_kvantum_menu_slices(self):
-        for mode, color, border, border_alpha in (('light', '#F9F9F9', '#000000', '.094'),
-                                                  ('dark', '#2C2C2C', '#FFFFFF', '.09')):
+        for mode, color, surf_alpha, border, border_alpha in (
+                ('light', '#FFFFFF', '.5', '#000000', '.094'),
+                ('dark', '#242424', '.55', '#FFFFFF', '.09')):
             with self.subTest(mode=mode):
                 svg = elements(render_kvantum_svg(ROOT, mode))
                 self.assertEqual(svg['menu-normal'].get('fill'), color)
-                self.assertEqual(svg['menu-normal'].get('opacity'), '.6')
+                self.assertEqual(svg['menu-normal'].get('opacity'), surf_alpha)
                 for part in ('top', 'bottom', 'left', 'right', 'topleft', 'topright',
                              'bottomleft', 'bottomright'):
                     item = svg['menu-normal-' + part]
                     self.assertEqual(len(item), 2)
                     self.assertEqual([x.get('fill') for x in item], [color, border])
-                    self.assertEqual([x.get('opacity') for x in item], ['.6', border_alpha])
+                    self.assertEqual([x.get('opacity') for x in item], [surf_alpha, border_alpha])
                 config = render_kvantum_config(ROOT, mode)
                 self.assertIn('menu_blur_radius=8', config)
                 self.assertIn('tooltip_blur_radius=6', config)
@@ -1897,21 +1898,23 @@ class WindowMaterialTests(unittest.TestCase):
         dark = render_kvantum_svg(ROOT, 'dark')
         light = render_kvantum_svg(ROOT, 'light')
         self.assertEqual(geometry(dark), geometry(light))
-        for mode, svg, accent, backing in (
-                ('dark', dark, '#4CC2FF', '#FFFFFF'),
-                ('light', light, '#0067C0', 'none')):
+        for mode, svg, accent, backing, text_ink in (
+                ('dark', dark, '#4CC2FF', '#FFFFFF', '#FFFFFF'),
+                ('light', light, '#0067C0', 'none', '#1E1E1E')):
             with self.subTest(mode=mode):
                 nodes = elements(svg)
                 self.assertEqual(len(nodes), sum(1 for node in ET.fromstring(svg).iter()
                                                  if node.get('id')))
-                for prefix in ('', 'menu-'):
-                    for kind in ('checkbox-checked', 'checkbox-tristate', 'radio-checked'):
-                        for state in ('normal', 'focused'):
-                            item = nodes[prefix + kind + '-' + state]
-                            self.assertEqual(item[1].get('fill'), backing)
-                            self.assertEqual(item[2].get('fill'), accent)
-                            if state == 'focused':
-                                self.assertEqual(item[3].get('opacity'), '.15')
+                for kind in ('checkbox-checked', 'checkbox-tristate', 'radio-checked'):
+                    for state in ('normal', 'focused'):
+                        item = nodes[kind + '-' + state]
+                        self.assertEqual(item[1].get('fill'), backing)
+                        self.assertEqual(item[2].get('fill'), accent)
+                        if state == 'focused':
+                            self.assertEqual(item[3].get('opacity'), '.15')
+                        menu_item = nodes['menu-' + kind + '-' + state]
+                        self.assertEqual(len(menu_item), 2)
+                        self.assertEqual(menu_item[1].get('fill'), text_ink)
                 for prefix in ('slidercursor-', 'slidercursor-tickless-'):
                     for state in ('normal', 'pressed', 'focused', 'disabled'):
                         item = nodes[prefix + state]

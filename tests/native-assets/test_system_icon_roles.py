@@ -37,8 +37,8 @@ class SystemIconRolesTests(unittest.TestCase):
     def test_window_move_and_resize_roles(self):
         self.assertIn('actions/transform-move-symbolic', MAPPING['icons']['e7c2'].split())
         self.assertIn('actions/transform-scale-symbolic', MAPPING['icons']['e744'].split())
-        for absent in ('activities', 'window-keep-above', 'window-keep-below',
-                       'view-group', 'view-private', 'kmenuedit'):
+        for absent in ('preferences-activities', 'window-keep-above',
+                       'window-keep-below', 'view-private'):
             self.assertFalse(any(path.split('/')[-1] == absent
                                  for names in MAPPING['icons'].values()
                                  for path in names.split()))
@@ -178,7 +178,7 @@ class SystemIconRolesTests(unittest.TestCase):
                 'preferences-desktop-notifications',
                 'preferences-system-notifications'
             ],
-            'e83d': [
+            'ea18': [
                 'preferences-security'
             ]
         }

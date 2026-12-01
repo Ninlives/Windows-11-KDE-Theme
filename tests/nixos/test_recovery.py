@@ -57,7 +57,9 @@ if restore_env "$1"; then echo unexpected-success; else echo failure; fi
             self.assertEqual(lines, [
                 "--user set-environment QT_PLUGIN_PATH=/old/plugin",
                 "--user unset-environment XDG_DATA_DIRS",
-                "--user set-environment QML_DISABLE_DISK_CACHE=0", "failure"
+                "--user set-environment QML_DISABLE_DISK_CACHE=0",
+                "--user unset-environment QT_NO_SYNTHESIZED_BOLD",
+                "failure",
             ])
 
     def test_publish_marker_after_rollback_trap(self):
