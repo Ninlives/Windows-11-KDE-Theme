@@ -1872,22 +1872,23 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
     applyPopupForceBlurRole(w);
     if (m_popups.contains(w) && !w->isTooltip()) {
         // Match Windows 11 26H2 single-instance MenuFlyout behavior: when a new menu opens,
-        // retire any already-closed (isDeleted) menu still lingering in KWin fadingpopups'
-        // 600 ms tail so two context menus never overlap or pollute the new menu's Acrylic blur.
-        QList<QPointer<KWin::EffectWindow>> staleClosingMenus;
-        for (auto pit = m_popups.constBegin(); pit != m_popups.constEnd(); ++pit) {
+        // mark any already-closed (isDeleted) menu still lingering in KWin fadingpopups'
+        // 600 ms tail as superseded so drawWindow skips painting it immediately.
+        // Never call oldW->setData(WindowClosedGrabRole, ...) on an isDeleted() window:
+        // cancelling fadingpopups' animation synchronously drops the last EffectWindowDeletedRef
+        // and frees oldW mid-signal while subsequent scripted effects (scale/fade) are still
+        // iterating EffectsHandler::windowDataChanged.
+        for (auto pit = m_popups.begin(); pit != m_popups.end(); ++pit) {
             KWin::EffectWindow *oldW = pit.key();
-            if (oldW && oldW != w && oldW->isDeleted() && !oldW->isTooltip()) {
-                staleClosingMenus.append(QPointer<KWin::EffectWindow>(oldW));
-            }
-        }
-        for (const QPointer<KWin::EffectWindow> &gp : staleClosingMenus) {
-            if (KWin::EffectWindow *oldW = gp.data(); oldW && oldW->isDeleted()) {
-                const auto pit = m_popups.constFind(oldW);
-                if (pit != m_popups.constEnd() && !pit->lastShadowRepaintRect.isEmpty() && KWin::effects) {
-                    KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+            if (oldW && oldW != w && oldW->isDeleted() && !oldW->isTooltip() && !pit->supersededByNewMenu) {
+                pit->supersededByNewMenu = true;
+                oldW->addRepaintFull();
+                if (KWin::effects) {
+                    if (!pit->lastShadowRepaintRect.isEmpty()) {
+                        KWin::effects->addRepaint(pit->lastShadowRepaintRect);
+                    }
+                    KWin::effects->addRepaint(framelessShadowLogicalRect(oldW));
                 }
-                oldW->setData(KWin::WindowClosedGrabRole, QVariant::fromValue(static_cast<void *>(this)));
             }
         }
     }
@@ -1923,7 +1924,9 @@ void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
     }
     auto pit = m_popups.find(w);
     if (pit != m_popups.end()) {
-        w->setData(KWin::WindowForceBlurRole, QVariant());
+        if (!w->data(KWin::WindowForceBlurRole).isNull()) {
+            w->setData(KWin::WindowForceBlurRole, QVariant());
+        }
         if (pit->hasAnalyticalShadow && KWin::effects) {
             const KWin::RectF curShadow = framelessShadowLogicalRect(w);
             if (!pit->lastShadowRepaintRect.isEmpty()) {
@@ -1932,7 +1935,7 @@ void WindowsModernCornersEffect::handleWindowClosed(KWin::EffectWindow *w)
             KWin::effects->addRepaint(curShadow);
             pit->lastShadowRepaintRect = curShadow;
         }
-    } else if (!w->isDock()) {
+    } else if (!w->isDock() && !w->data(KWin::WindowForceBlurRole).isNull()) {
         w->setData(KWin::WindowForceBlurRole, QVariant());
     }
     refreshModalSmokeStates();
@@ -2139,7 +2142,20 @@ void WindowsModernCornersEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 
     for (auto pit = m_popups.begin(); pit != m_popups.end(); ++pit) {
         KWin::EffectWindow *w = pit.key();
-        if (!w || !w->isVisible() || !pit->hasAnalyticalShadow) {
+        if (!w || !w->isVisible()) {
+            continue;
+        }
+        if (pit->supersededByNewMenu) {
+            if (pit->lastPaintedOpacity > 0.0f) {
+                const KWin::RectF wipeRect = pit->hasAnalyticalShadow
+                    ? framelessShadowLogicalRect(w)
+                    : w->frameGeometry();
+                data.paint += KWin::Region(wipeRect.toAlignedRect());
+                pit->lastPaintedOpacity = 0.0f;
+            }
+            continue;
+        }
+        if (!pit->hasAnalyticalShadow) {
             continue;
         }
         const KWin::RectF shadowRect = framelessShadowLogicalRect(w);
@@ -2173,7 +2189,7 @@ void WindowsModernCornersEffect::postPaintScreen()
     }
     for (auto pit = m_popups.constBegin(); pit != m_popups.constEnd(); ++pit) {
         KWin::EffectWindow *w = pit.key();
-        if (!w || !w->isVisible() || !pit->hasAnalyticalShadow) {
+        if (!w || !w->isVisible() || !pit->hasAnalyticalShadow || pit->supersededByNewMenu) {
             continue;
         }
         if (w->isDeleted() || w->opacity() < 0.999 || pit->lastPaintedOpacity < 0.999f) {
@@ -2706,6 +2722,10 @@ bool WindowsModernCornersEffect::drawWindow(const KWin::RenderTarget &renderTarg
     if (it == m_windows.end() || !it->redirected) {
         auto pit = m_popups.find(w);
         if (pit != m_popups.end()) {
+            if (pit->supersededByNewMenu) {
+                pit->lastPaintedOpacity = 0.0f;
+                return true;
+            }
             pit->lastPaintedOpacity = effOpacity;
             if (pit->hasAnalyticalShadow) {
                 const KWin::RectF snappedFrame = KWin::snapToPixels(w->frameGeometry(), scale);

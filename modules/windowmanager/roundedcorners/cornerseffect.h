@@ -65,6 +65,7 @@ struct TrackedPopupState {
     float lastPaintedOpacity = 1.0f;
     bool radiusOverridden = false;
     bool hasAnalyticalShadow = false;
+    bool supersededByNewMenu = false;
     KWin::BorderRadius savedBorderRadius;
     KWin::RectF lastShadowRepaintRect;
 };
