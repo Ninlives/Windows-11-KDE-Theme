@@ -42,6 +42,11 @@ class WindowMaterialTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for mode in ("dark", "light"):
                 target = materialize(ROOT, Path(tmp), mode)
+                metadata = configparser.ConfigParser(interpolation=None)
+                metadata.read(target / "metadata.desktop", encoding="utf-8")
+                # libplasma treats a missing X-Plasma-API as API 1 and
+                # substitutes Button for every non-Window color set.
+                self.assertEqual(metadata["Desktop Entry"]["X-Plasma-API"], "5.0")
                 for name in appearance["NATIVE_ACCENT_FILLS"]:
                     expected_class = ("ColorScheme-ButtonFocus"
                                       if name in appearance["FOCUS_ACCENT_WIDGETS"]
