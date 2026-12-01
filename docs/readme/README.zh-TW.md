@@ -1,4 +1,6 @@
-# Windows 11 Theme for KDE Plasma
+<h1 align="center">Windows 11 Theme for KDE Plasma</h1>
+
+<p align="center">在 KDE Plasma 上重現 Windows 11 26H2 的桌面體驗。</p>
 
 <p align="center">
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/releases"><img src="https://img.shields.io/github/v/release/YohakuSama/Windows-11-KDE-Theme?color=0078D4&style=flat-square" alt="Latest release" /></a>
@@ -10,63 +12,62 @@
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-適用於 KDE Plasma 6 的 Windows 11 26H2 桌面主題，整合深色與淺色模式。
-
 ## 效果展示
 
 | 淺色 | 深色 |
 | :---: | :---: |
-| ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
-| ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
-| ![Search Light](../../docs/screenshots/search-light.png) | ![Search Dark](../../docs/screenshots/search.png) |
-| ![Quick Settings Light](../../docs/screenshots/quick-settings-light.png) | ![Quick Settings Dark](../../docs/screenshots/quick-settings.png) |
-| ![Notifications Light](../../docs/screenshots/notifications-calendar-light.png) | ![Notifications Dark](../../docs/screenshots/notifications-calendar.png) |
+| ![桌面 · 淺色](../../docs/screenshots/desktop-light.png) | ![桌面 · 深色](../../docs/screenshots/desktop.png) |
 
-## 核心功能
+<details>
+<summary>更多截圖</summary>
 
-- Windows 11 風格工作列、開始功能表、搜尋、系統匣、快速設定、通知、行事曆、視窗切換與鎖定畫面。
-- GPU 合成 Mica 與 Acrylic 材質、圓角、桌布動態色彩、圖示、游標、字型及系統音效。
-- 採用 KDE 原生服務，支援 11 種介面語言。
+| 淺色 | 深色 |
+| :---: | :---: |
+| ![開始功能表 · 淺色](../../docs/screenshots/start-menu-light.png) | ![開始功能表 · 深色](../../docs/screenshots/start-menu.png) |
+| ![搜尋 · 淺色](../../docs/screenshots/search-light.png) | ![搜尋 · 深色](../../docs/screenshots/search.png) |
+| ![快速設定 · 淺色](../../docs/screenshots/quick-settings-light.png) | ![快速設定 · 深色](../../docs/screenshots/quick-settings.png) |
+| ![通知中心 · 淺色](../../docs/screenshots/notifications-calendar-light.png) | ![通知中心 · 深色](../../docs/screenshots/notifications-calendar.png) |
 
-## 系統需求
+</details>
 
-建議使用 KDE Plasma 6.8 和 Wayland。安裝程式適用於 NixOS、Arch Linux、Fedora、Ubuntu、Debian、KDE neon 和 openSUSE。目前僅 NixOS 經維護者實機驗證，其他發行版需安裝相符的開發套件。
+## 功能
 
-非 NixOS 的舊版 Plasma 6 或 X11 使用者可執行 `bash install.sh preview` 體驗部分功能。
+- 開始功能表、搜尋、工作列與系統匣
+- 快速設定、通知中心與行事曆
+- 工作檢視、視窗切換、鎖定畫面與桌面右鍵選單
+- Mica、Acrylic 材質、視窗圓角與動態輔色
+- 深淺色主題、圖示、游標、字型與系統音效
+- 11 種介面語言
 
 ## 安裝
 
-下載並解壓縮[正式版安裝包](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)，或複製儲存庫：
+**系統環境:** KDE Plasma 6.8 · Wayland
+
+NixOS · Arch Linux · Fedora · Ubuntu · Debian · KDE neon · openSUSE
+
+下載並解壓縮[最新版本](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)，或複製儲存庫：
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-在解壓縮後的目錄或儲存庫目錄中，以一般使用者身分執行：
+在專案目錄中以一般使用者身分執行以下指令。
 
-```bash
-bash install.sh
-```
+| 操作 | NixOS | 其他發行版 |
+| :--- | :--- | :--- |
+| 淺色安裝 | `bash install.sh auto --light` | `bash install.sh all --light` |
+| 深色安裝 | `bash install.sh auto --dark` | `bash install.sh all --dark` |
+| 解除安裝 | `bash install.sh uninstall` | `bash uninstall.sh all` |
 
-主題資源已包含，無需 Windows ISO。請勿使用 sudo 執行安裝程式。
+[使用指南與快速鍵（英文）](REFERENCE.md)
 
-| 操作 | 一般發行版 | NixOS |
-| --- | --- | --- |
-| 安裝（深色） | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| 安裝（淺色） | `bash install.sh all --light` | `bash install.sh auto --light` |
-| 解除安裝 | `bash uninstall.sh all` | `bash install.sh uninstall` |
+## 社群
 
-## 社群與回饋
+[Telegram 群組](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
 
-[Telegram 群組](https://t.me/PretendWin11)提供交流、安裝協助與快速回饋，[GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)用於回報問題與功能建議。
+## 文件
 
-回報時附上發行版、Plasma 與主題版本、工作階段類型、重現步驟及截圖或記錄。
+[開發文件（英文）](../../docs/README.md)
 
-## 文件與授權
-
-[詳細安裝與快捷鍵（英文）](REFERENCE.md) · [技術文件（英文）](../../docs/README.md)
-
-專案由 Yohaku 維護。主題程式碼採 GPL-3.0，第三方程式碼與資源遵循各自授權。
-
-[授權條款](../../LICENSE) · [著作權歸屬](../../ATTRIBUTION.md)
+主題程式碼授權： [GPL-3.0](../../LICENSE) · [第三方著作權聲明](../../ATTRIBUTION.md)

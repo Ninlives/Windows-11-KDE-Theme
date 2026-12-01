@@ -1,4 +1,6 @@
-# Windows 11 Theme for KDE Plasma
+<h1 align="center">Windows 11 Theme for KDE Plasma</h1>
+
+<p align="center">KDE Plasma에서 Windows 11 26H2 데스크톱 경험을 재현합니다.</p>
 
 <p align="center">
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/releases"><img src="https://img.shields.io/github/v/release/YohakuSama/Windows-11-KDE-Theme?color=0078D4&style=flat-square" alt="Latest release" /></a>
@@ -10,63 +12,62 @@
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · **한국어** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-KDE Plasma 6용 Windows 11 26H2 데스크톱 테마로 밝은 모드와 어두운 모드를 지원합니다.
-
 ## 스크린샷
 
 | 밝게 | 어둡게 |
 | :---: | :---: |
-| ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
-| ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
-| ![Search Light](../../docs/screenshots/search-light.png) | ![Search Dark](../../docs/screenshots/search.png) |
-| ![Quick Settings Light](../../docs/screenshots/quick-settings-light.png) | ![Quick Settings Dark](../../docs/screenshots/quick-settings.png) |
-| ![Notifications Light](../../docs/screenshots/notifications-calendar-light.png) | ![Notifications Dark](../../docs/screenshots/notifications-calendar.png) |
+| ![바탕 화면 · 밝게](../../docs/screenshots/desktop-light.png) | ![바탕 화면 · 어둡게](../../docs/screenshots/desktop.png) |
+
+<details>
+<summary>더 많은 스크린샷</summary>
+
+| 밝게 | 어둡게 |
+| :---: | :---: |
+| ![시작 메뉴 · 밝게](../../docs/screenshots/start-menu-light.png) | ![시작 메뉴 · 어둡게](../../docs/screenshots/start-menu.png) |
+| ![검색 · 밝게](../../docs/screenshots/search-light.png) | ![검색 · 어둡게](../../docs/screenshots/search.png) |
+| ![빠른 설정 · 밝게](../../docs/screenshots/quick-settings-light.png) | ![빠른 설정 · 어둡게](../../docs/screenshots/quick-settings.png) |
+| ![알림 · 밝게](../../docs/screenshots/notifications-calendar-light.png) | ![알림 · 어둡게](../../docs/screenshots/notifications-calendar.png) |
+
+</details>
 
 ## 기능
 
-- Windows 11 스타일 작업 표시줄, 시작 메뉴, 검색, 시스템 트레이, 빠른 설정, 알림, 달력, 창 전환 및 잠금 화면.
-- GPU 합성 Mica 및 Acrylic, 둥근 모서리, 배경 화면 강조색, 아이콘, 커서, 글꼴 및 시스템 소리.
-- KDE 기본 서비스 및 11개 인터페이스 언어.
-
-## 시스템 요구 사항
-
-KDE Plasma 6.8과 Wayland를 권장합니다. 설치 프로그램은 NixOS, Arch Linux, Fedora, Ubuntu/Debian, KDE neon, openSUSE를 대상으로 합니다. 관리자가 실기기에서 검증한 환경은 NixOS이며, 다른 배포판에는 호환되는 개발 패키지가 필요합니다.
-
-NixOS 이외의 이전 Plasma 6 또는 X11 환경에서는 `bash install.sh preview`로 일부 기능을 사용해 볼 수 있습니다.
+- 시작 메뉴, 검색, 작업 표시줄, 시스템 트레이
+- 빠른 설정, 알림 센터, 달력
+- 작업 보기, 창 전환, 잠금 화면, 바탕 화면 상황에 맞는 메뉴
+- Mica와 Acrylic 효과, 둥근 모서리, 동적 강조색
+- 밝은·어두운 테마, 아이콘, 커서, 글꼴, 시스템 소리
+- 11개 인터페이스 언어
 
 ## 설치
 
-[릴리스 ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)을 내려받아 압축을 풀거나 저장소를 복제합니다.
+**시스템 환경:** KDE Plasma 6.8 · Wayland
+
+NixOS · Arch Linux · Fedora · Ubuntu · Debian · KDE neon · openSUSE
+
+[최신 릴리스](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest)를 내려받아 압축을 풀거나 저장소를 복제합니다.
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-압축을 푼 디렉터리 또는 저장소에서 sudo 없이 일반 사용자로 실행합니다.
+프로젝트 디렉터리에서 일반 사용자로 실행합니다.
 
-```bash
-bash install.sh
-```
+| 작업 | NixOS | 기타 배포판 |
+| :--- | :--- | :--- |
+| 밝게 설치 | `bash install.sh auto --light` | `bash install.sh all --light` |
+| 어둡게 설치 | `bash install.sh auto --dark` | `bash install.sh all --dark` |
+| 제거 | `bash install.sh uninstall` | `bash uninstall.sh all` |
 
-테마 리소스가 포함되어 Windows ISO가 필요하지 않습니다.
+[사용 가이드 및 단축키 (영어)](REFERENCE.md)
 
-| 작업 | 일반 배포판 | NixOS |
-| --- | --- | --- |
-| 설치 (어둡게) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| 설치 (밝게) | `bash install.sh all --light` | `bash install.sh auto --light` |
-| 제거 | `bash uninstall.sh all` | `bash install.sh uninstall` |
+## 커뮤니티
 
-## 커뮤니티 및 지원
+[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
 
-[Telegram](https://t.me/PretendWin11)에서 질문과 피드백을, [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)에서 버그 보고와 기능 제안을 받습니다.
+## 문서
 
-배포판, Plasma 및 테마 버전, 세션 유형, 재현 단계, 스크린샷 또는 로그를 첨부하세요.
+[개발 문서 (영어)](../../docs/README.md)
 
-## 문서 및 라이선스
-
-[설치 및 단축키 (영어)](REFERENCE.md) · [기술 문서 (영어)](../../docs/README.md)
-
-관리자: Yohaku. 테마 코드는 GPL-3.0이며 외부 코드와 리소스는 각 라이선스를 따릅니다.
-
-[라이선스](../../LICENSE) · [저작권 표시](../../ATTRIBUTION.md)
+테마 코드 라이선스: [GPL-3.0](../../LICENSE) · [외부 저작권 표시](../../ATTRIBUTION.md)

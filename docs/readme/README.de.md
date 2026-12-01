@@ -1,4 +1,6 @@
-# Windows 11 Theme for KDE Plasma
+<h1 align="center">Windows 11 Theme for KDE Plasma</h1>
+
+<p align="center">Das Desktop-Erlebnis von Windows 11 26H2 für KDE Plasma.</p>
 
 <p align="center">
   <a href="https://github.com/YohakuSama/Windows-11-KDE-Theme/releases"><img src="https://img.shields.io/github/v/release/YohakuSama/Windows-11-KDE-Theme?color=0078D4&style=flat-square" alt="Latest release" /></a>
@@ -10,63 +12,62 @@
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Deutsch** · [Français](README.fr.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md)
 
-Windows-11-26H2-Desktopdesign für KDE Plasma 6 mit hellem und dunklem Modus.
-
 ## Screenshots
 
 | Hell | Dunkel |
 | :---: | :---: |
-| ![Desktop Light](../../docs/screenshots/desktop-light.png) | ![Desktop Dark](../../docs/screenshots/desktop.png) |
-| ![Start Light](../../docs/screenshots/start-menu-light.png) | ![Start Dark](../../docs/screenshots/start-menu.png) |
-| ![Search Light](../../docs/screenshots/search-light.png) | ![Search Dark](../../docs/screenshots/search.png) |
-| ![Quick Settings Light](../../docs/screenshots/quick-settings-light.png) | ![Quick Settings Dark](../../docs/screenshots/quick-settings.png) |
-| ![Notifications Light](../../docs/screenshots/notifications-calendar-light.png) | ![Notifications Dark](../../docs/screenshots/notifications-calendar.png) |
+| ![Desktop · Hell](../../docs/screenshots/desktop-light.png) | ![Desktop · Dunkel](../../docs/screenshots/desktop.png) |
+
+<details>
+<summary>Weitere Screenshots</summary>
+
+| Hell | Dunkel |
+| :---: | :---: |
+| ![Startmenü · Hell](../../docs/screenshots/start-menu-light.png) | ![Startmenü · Dunkel](../../docs/screenshots/start-menu.png) |
+| ![Suche · Hell](../../docs/screenshots/search-light.png) | ![Suche · Dunkel](../../docs/screenshots/search.png) |
+| ![Schnelleinstellungen · Hell](../../docs/screenshots/quick-settings-light.png) | ![Schnelleinstellungen · Dunkel](../../docs/screenshots/quick-settings.png) |
+| ![Benachrichtigungen · Hell](../../docs/screenshots/notifications-calendar-light.png) | ![Benachrichtigungen · Dunkel](../../docs/screenshots/notifications-calendar.png) |
+
+</details>
 
 ## Funktionen
 
-- Taskleiste, Startmenü, Suche, Systemabschnitt, Schnelleinstellungen, Benachrichtigungen, Kalender, Fensterwechsel und Sperrbildschirm im Windows-11-Stil.
-- GPU-komponierte Mica- und Acrylic-Materialien, Rundungen, dynamische Akzentfarbe, Symbole, Zeiger, Schriften und Klänge.
-- Native KDE-Dienste und 11 Oberflächensprachen.
-
-## Systemanforderungen
-
-Empfohlen wird KDE Plasma 6.8 mit Wayland. Der Installer ist für NixOS, Arch Linux, Fedora, Ubuntu/Debian, KDE neon und openSUSE vorgesehen. Getestet wurde auf NixOS; andere Distributionen benötigen passende Entwicklungspakete.
-
-Für ältere Plasma-6-Versionen und X11 steht außerhalb von NixOS eine eingeschränkte Vorschau zur Verfügung: `bash install.sh preview`.
+- Startmenü, Suche, Taskleiste und Systembereich
+- Schnelleinstellungen, Benachrichtigungszentrale und Kalender
+- Aufgabenansicht, Fensterwechsel, Sperrbildschirm und Desktop-Kontextmenü
+- Mica, Acrylic, abgerundete Ecken und dynamische Akzentfarben
+- Helle und dunkle Designs, Symbole, Zeiger, Schriften und Systemklänge
+- 11 Oberflächensprachen
 
 ## Installation
 
-[Release-ZIP](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) herunterladen und entpacken oder das Repository klonen:
+**Systemumgebung:** KDE Plasma 6.8 · Wayland
+
+NixOS · Arch Linux · Fedora · Ubuntu · Debian · KDE neon · openSUSE
+
+[Aktuelle Version](https://github.com/YohakuSama/Windows-11-KDE-Theme/releases/latest) herunterladen und entpacken oder das Repository klonen:
 
 ```bash
 git clone https://github.com/YohakuSama/Windows-11-KDE-Theme.git
 cd Windows-11-KDE-Theme
 ```
 
-Im entpackten Verzeichnis oder Repository als normaler Benutzer ohne sudo ausführen:
+Im Projektverzeichnis als normaler Benutzer ausführen.
 
-```bash
-bash install.sh
-```
+| Aktion | NixOS | Andere Distributionen |
+| :--- | :--- | :--- |
+| Hell | `bash install.sh auto --light` | `bash install.sh all --light` |
+| Dunkel | `bash install.sh auto --dark` | `bash install.sh all --dark` |
+| Deinstallieren | `bash install.sh uninstall` | `bash uninstall.sh all` |
 
-Die Ressourcen sind enthalten; eine Windows-ISO ist nicht nötig.
+[Anleitung und Tastenkürzel (EN)](REFERENCE.md)
 
-| Aktion | Standarddistributionen | NixOS |
-| --- | --- | --- |
-| Installieren (dunkel) | `bash install.sh all --dark` | `bash install.sh auto --dark` |
-| Installieren (hell) | `bash install.sh all --light` | `bash install.sh auto --light` |
-| Deinstallieren | `bash uninstall.sh all` | `bash install.sh uninstall` |
+## Community
 
-## Community und Support
+[Telegram](https://t.me/PretendWin11) · [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues)
 
-[Telegram](https://t.me/PretendWin11) für Austausch und schnelle Rückmeldungen; [GitHub Issues](https://github.com/YohakuSama/Windows-11-KDE-Theme/issues) für Fehlerberichte und Vorschläge.
+## Dokumentation
 
-Distribution, Plasma- und Designversion, Sitzungstyp, Reproduktionsschritte sowie Screenshots oder Logs angeben.
+[Technische Dokumentation (EN)](../../docs/README.md)
 
-## Dokumentation und Lizenz
-
-[Installation und Tastenkürzel (EN)](REFERENCE.md) · [Technische Dokumentation (EN)](../../docs/README.md)
-
-Betreut von Yohaku. Designcode: GPL-3.0. Fremdcode und Ressourcen behalten ihre Lizenzen.
-
-[Lizenz](../../LICENSE) · [Urhebernachweise](../../ATTRIBUTION.md)
+Lizenz des Designcodes: [GPL-3.0](../../LICENSE) · [Urheberrechtshinweise Dritter](../../ATTRIBUTION.md)
