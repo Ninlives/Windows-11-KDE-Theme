@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 the `Version` field shared by every component's metadata.
 
+## [1.2.5] - 2026-12-02
+
+### Fixed
+
+- Corrected input method popup corners and prevented duplicate compositor shadows.
+- Restored the Split View menu icon in supported Konsole versions.
+- Stabilized calendar footer placement, notification actions and Do Not Disturb layout.
+- Improved installer failure reporting and prebuilt plugin revision and integrity checks.
+
+### Changed
+
+- Reduced notification list sorting, Acrylic mask recomputation and redundant Wi-Fi scans.
+- Reused verified prebuilt plugin downloads within each installation.
+
 ## [1.2.4] - 2026-12-02
 
 ### Fixed
