@@ -285,29 +285,32 @@ Item {
             Layout.maximumHeight: implicitHeight
             onHeightChanged: if (toastDialog.visible) toastHost.applyToastEffects()
 
-            property int menuTargetIndex: -1
-            property var menuTargetCard: null
+            function rowForTarget(target) {
+                if (!target || target.id === undefined || target.id === null)
+                    return -1;
+                for (let row = 0; row < popupModel.count; ++row) {
+                    const idx = popupModel.index(row, 0);
+                    if (popupModel.data(idx, NotificationManager.Notifications.IdRole) === target.id
+                            && popupModel.data(idx, NotificationManager.Notifications.TypeRole) === target.type)
+                        return row;
+                }
+                return -1;
+            }
 
             NotificationActionMenu {
                 id: toastActionMenu
                 inlineOverlay: true
                 settings: toastHost.settings
-                onMenuOpenChanged: {
-                    if (menuOpen) {
-                        toastDialog.requestActivate();
-                    } else {
-                        toastRoot.menuTargetIndex = -1;
-                        toastRoot.menuTargetCard = null;
-                    }
+                onMenuOpenChanged: if (menuOpen) toastDialog.requestActivate()
+                onToggleExpandRequested: target => {
+                    if (target && target.card && target.card.notificationId === target.id
+                            && target.card.model.type === target.type && toastRoot.rowForTarget(target) >= 0)
+                        target.card.toggleExpandFromMenu();
                 }
-                onToggleExpandRequested: {
-                    if (toastRoot.menuTargetCard && typeof toastRoot.menuTargetCard.toggleExpandFromMenu === "function")
-                        toastRoot.menuTargetCard.toggleExpandFromMenu();
-                }
-                onSenderDisabled: {
-                    if (toastRoot.menuTargetIndex >= 0 && toastRoot.menuTargetIndex < popupModel.count) {
-                        popupModel.close(popupModel.index(toastRoot.menuTargetIndex, 0));
-                    }
+                onSenderDisabled: target => {
+                    const row = toastRoot.rowForTarget(target);
+                    if (row >= 0)
+                        popupModel.close(popupModel.index(row, 0));
                 }
                 onSettingsOpened: {
                     toastHost.wantsKeyboardFocus = false;
@@ -344,7 +347,8 @@ Item {
                         readonly property string distinctIconName: toastHost.distinctNotificationIcon(
                             model.iconName, model.applicationIconName, model.desktopEntry, model.notifyRcName, model.applicationName)
                         readonly property bool menuOpenForThis: toastActionMenu.menuOpen
-                            && toastRoot.menuTargetIndex === index
+                            && !!toastActionMenu.actionTarget && toastActionMenu.actionTarget.card === toastCard
+                            && toastActionMenu.actionTarget.id === notificationId
                         property bool bodyExpanded: false
                         property real swipeOffset: 0
                         property bool swipingOut: false
@@ -499,11 +503,10 @@ Item {
                         }
 
                         function openContextMenu(anchor, lx, ly) {
-                            toastRoot.menuTargetIndex = toastCard.index;
-                            toastRoot.menuTargetCard = toastCard;
                             expireTimer.stop();
                             const canExpand = summaryLabel.truncated || bodyLabel.truncated || toastCard.bodyExpanded;
                             toastActionMenu.openFor(anchor, lx, ly, {
+                                target: { card: toastCard, id: toastCard.notificationId, type: toastCard.model.type },
                                 senderName: toastCard.senderDisplayName,
                                 desktopEntry: toastCard.model.desktopEntry || "",
                                 notifyRcName: toastCard.model.notifyRcName || "",

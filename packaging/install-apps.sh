@@ -55,6 +55,7 @@ if [ -f "$BACKUP_DIR/app-appearance.json" ]; then
     step "Restoring stock Dolphin and Konsole layouts"
     python3 "$SRC_DIR/scripts/app-appearance.py" restore
 fi
+python3 "$SRC_DIR/scripts/app-appearance.py" apply-menu
 
 # 5. Ctrl+Shift+Esc opens KDE System Monitor.
 if busctl --user status org.kde.kglobalaccel &>/dev/null; then

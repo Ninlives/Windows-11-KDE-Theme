@@ -24,7 +24,7 @@ done
 install_rounded_corners_effect() {
     prepare_module_sources
     local src="$SRC_DIR/plasma/kwineffects/org.kde.windowsmodern.roundedcorners"
-    [ -f "$src/CMakeLists.txt" ] || return 0
+    [ -f "$src/CMakeLists.txt" ] || { err "Rounded corners source missing."; return 1; }
     local dst_dir
     if [ "$UID" -eq 0 ]; then
         local sys_qt
@@ -51,10 +51,14 @@ install_rounded_corners_effect() {
     fi
     rm -f -- "$stage_tmp"
     if ! command -v cmake &>/dev/null; then
+        if [ "${WM_REQUIRE_FULL:-0}" -eq 1 ]; then
+            err "cmake not found; rounded corners effect unavailable."
+            return 1
+        fi
         warn "cmake not found — keeping Aurorae top corners + shadow fallback."
         return 0
     fi
-    local build_tmp built_so
+    local build_tmp built_so installed_effect=0
     build_tmp="$(mktemp -d)"
     if cmake -S "$src" -B "$build_tmp" -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 &&
        cmake --build "$build_tmp" --parallel "$(nproc 2>/dev/null || echo 2)" >/dev/null 2>&1; then
@@ -68,11 +72,16 @@ install_rounded_corners_effect() {
             install -Dm755 "$built_so" "$dst"
             ensure_user_qt_plugin_env
             step "Window rounded corners (KWin compositor effect)"
+            installed_effect=1
         fi
     else
         warn "KWin development headers unavailable — keeping Aurorae top corners + shadow fallback."
     fi
     rm -rf -- "$build_tmp"
+    if [ "${WM_REQUIRE_FULL:-0}" -eq 1 ] && [ "$installed_effect" -ne 1 ]; then
+        err "Rounded corners effect could not be installed."
+        return 1
+    fi
 }
 install_rounded_corners_effect
 

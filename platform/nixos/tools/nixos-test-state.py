@@ -785,7 +785,7 @@ def main():
         manifest = json.loads((backup / "manifest.json").read_text())
         snapshot(args.state / "before-uninstall",
                  [Path(key) for key in manifest["entries"]
-                  if Path(key).is_relative_to(CONFIG) or key.endswith(("/dolphinui.rc", "/konsoleui.rc",
+                  if Path(key).is_relative_to(CONFIG) or key.endswith(("/dolphinui.rc", "/konsoleui.rc", "/sessionui.rc",
                       "/WindowsModern.profile", "/WindowsModern-tabs.css", "/app-appearance.json",
                        "/windows-modern/transparency-off"))])
         return

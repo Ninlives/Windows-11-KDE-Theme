@@ -198,6 +198,22 @@ Item {
             clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 720);
             tryCompare(popup, "calendarBodyShown", true);
         }
+        function test_shortScreenDndKeepsCardsSeparated() {
+            const panel = findChild(popup, "wmNotificationPanel");
+            const calendar = findChild(popup, "wmCalendarPanel");
+            const dnd = findChild(popup, "wmDoNotDisturbBanner");
+            notifications.clear();
+            clock.popupScreenGeometry = Qt.rect(0, 0, 800, 360);
+            clock.notificationsInhibited = true;
+            tryCompare(dnd, "visible", true);
+            tryCompare(popup, "calendarBodyShown", false);
+            tryVerify(() => panel.y + panel.height + popup.sectionGap <= calendar.y + 1
+                && calendar.y + calendar.height <= popup.height + 1);
+            clock.notificationsInhibited = false;
+            clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 720);
+            tryCompare(popup, "calendarBodyShown", true);
+        }
+
         function test_notificationPanelAdaptsAndHidesClearAll() {
             clock.popupScreenGeometry = Qt.rect(0, 0, 1280, 900);
             const panel = findChild(popup, "wmNotificationPanel");

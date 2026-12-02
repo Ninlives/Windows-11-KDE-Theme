@@ -97,6 +97,7 @@ FocusScope {
         sharedHandler: sharedNetworkHandler
         sharedAvailableDevices: sharedAvailableDevices
         sharedEnabledConnections: sharedEnabledConnections
+        requestEntryScan: mainStack.triggerOpportunisticWifiScan
         KeyNavigation.up: mainStack.KeyNavigation.up
         KeyNavigation.backtab: mainStack.KeyNavigation.backtab
         onBack: mainStack.trayState.setActiveApplet(null)

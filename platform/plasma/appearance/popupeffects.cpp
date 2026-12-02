@@ -49,6 +49,7 @@ PopupEffects::~PopupEffects()
     for (auto it = m_trackedWindows.begin(); it != m_trackedWindows.end(); ++it) {
         clearCardConnections(*it);
         QObject::disconnect(it->frameSyncConnection);
+        QObject::disconnect(it->destroyConnection);
         if (QQuickWindow *win = it.key()) {
             win->removeEventFilter(this);
         }
@@ -102,16 +103,27 @@ void PopupEffects::startMonitoring()
     if (m_blurConfigWatcher)
         return;
     // KConfig notifications are event driven; do not alter KWin's settings.
-    m_blurConfigWatcher = KConfigWatcher::create(
-        KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals));
+    const auto config = KSharedConfig::openConfig(QStringLiteral("kwinrc"), KConfig::NoGlobals);
+    m_blurConfigured = KConfigGroup(config, QStringLiteral("Plugins")).readEntry("blurEnabled", true);
+    m_transparencyAllowed = transparencyEffectsEnabled();
+    m_blurConfigWatcher = KConfigWatcher::create(config);
     connect(m_blurConfigWatcher.data(), &KConfigWatcher::configChanged, this,
             [this](const KConfigGroup &group, const QByteArrayList &names) {
         if (group.name() == u"Plugins" && names.contains(QByteArrayLiteral("blurEnabled"))) {
+            m_blurConfigured = group.readEntry("blurEnabled", true);
+            for (auto it = m_trackedWindows.begin(); it != m_trackedWindows.end(); ++it)
+                it->hasAppliedBlurState = false;
             Q_EMIT preferencesChanged();
         }
     });
     auto onTransparencyChanged = [this](const QString &) {
         refreshTransparencyWatch();
+        const bool allowed = transparencyEffectsEnabled();
+        if (m_transparencyAllowed == allowed)
+            return;
+        m_transparencyAllowed = allowed;
+        for (auto it = m_trackedWindows.begin(); it != m_trackedWindows.end(); ++it)
+            it->hasAppliedBlurState = false;
         Q_EMIT preferencesChanged();
     };
     connect(&m_transparencyWatcher, &QFileSystemWatcher::fileChanged, this, onTransparencyChanged);
@@ -138,8 +150,13 @@ PopupEffects::TrackedWindow &PopupEffects::ensureTrackedWindow(QQuickWindow *win
                     applyTrackedBlur(win, force);
                 }
             });
-        connect(window, &QObject::destroyed, this, [this, window]() {
-            m_trackedWindows.remove(window);
+        entry.destroyConnection = connect(window, &QObject::destroyed, this, [this, window]() {
+            auto it = m_trackedWindows.find(window);
+            if (it != m_trackedWindows.end()) {
+                clearCardConnections(*it);
+                QObject::disconnect(it->frameSyncConnection);
+                m_trackedWindows.erase(it);
+            }
             m_forwardingSlideEvent.remove(window);
         });
     }
@@ -193,6 +210,7 @@ void PopupEffects::releaseIfUntracked(QQuickWindow *window)
     if (!it->blurEnabled && !it->hasSlide) {
         clearCardConnections(*it);
         QObject::disconnect(it->frameSyncConnection);
+        QObject::disconnect(it->destroyConnection);
         m_trackedWindows.erase(it);
         m_forwardingSlideEvent.remove(window);
         window->removeEventFilter(this);
@@ -280,11 +298,9 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window, bool force)
     const auto &cards = it->cards;
     const qreal radius = it->radius;
 
-    // Honor both the Windows Modern transparency-off marker and the actual
-    // compositor/user blur setting. Never advertise Acrylic when disabled.
-    KConfig config(QStringLiteral("kwinrc"), KConfig::NoGlobals);
-    bool enabled = transparencyEffectsEnabled()
-        && KConfigGroup(&config, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
+    // Preferences are maintained by the existing config and file watchers.
+    // Availability is still checked live because the compositor can change.
+    const bool preferenceAllowed = m_transparencyAllowed && m_blurConfigured
         && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
 
     QRect effectiveWindowRect(QPoint(0, 0), window->size());
@@ -300,39 +316,60 @@ bool PopupEffects::applyTrackedBlur(QQuickWindow *window, bool force)
                       std::max(effectiveWindowRect.height(), contentSceneRect.bottom() + 1)));
         }
     }
+    QList<QRectF> cardBounds;
+    cardBounds.reserve(cards.size());
+    QSet<QQuickItem *> seen;
+    bool validGeometry = !cards.isEmpty() && std::isfinite(radius) && radius >= 0;
     for (const auto &ptr : cards) {
-        if (QQuickItem *card = ptr.data(); isItemVisibleInWindow(card, window)) {
-            const QRect cardRect = card->mapRectToScene(card->boundingRect()).toAlignedRect();
-            if (cardRect.left() >= -2 && cardRect.top() >= -2
-                && cardRect.width() > 0 && cardRect.height() > 0) {
-                effectiveWindowRect = effectiveWindowRect.united(
-                    QRect(0, 0, std::max(effectiveWindowRect.width(), cardRect.right() + 1),
-                          std::max(effectiveWindowRect.height(), cardRect.bottom() + 1)));
-            }
+        QQuickItem *item = ptr.data();
+        if (!isItemVisibleInWindow(item, window)) {
+            validGeometry = false;
+            continue;
+        }
+        if (seen.contains(item))
+            continue;
+        seen.insert(item);
+        const QRectF bounds = item->mapRectToScene(item->boundingRect());
+        if (!bounds.isValid() || !std::isfinite(bounds.left()) || !std::isfinite(bounds.top())
+            || !std::isfinite(bounds.right()) || !std::isfinite(bounds.bottom())) {
+            validGeometry = false;
+            continue;
+        }
+        cardBounds.append(bounds);
+        const QRect cardRect = bounds.toAlignedRect();
+        if (cardRect.left() >= -2 && cardRect.top() >= -2
+            && cardRect.width() > 0 && cardRect.height() > 0) {
+            effectiveWindowRect = effectiveWindowRect.united(
+                QRect(0, 0, std::max(effectiveWindowRect.width(), cardRect.right() + 1),
+                      std::max(effectiveWindowRect.height(), cardRect.bottom() + 1)));
         }
     }
 
     const QRectF windowBounds(effectiveWindowRect);
-    enabled = enabled && !effectiveWindowRect.isEmpty() && !cards.isEmpty() && std::isfinite(radius) && radius >= 0;
+    const bool allowed = preferenceAllowed && validGeometry && !effectiveWindowRect.isEmpty()
+        && !cardBounds.isEmpty();
+    // Compare scene-space geometry before polygonizing rounded paths. Keep
+    // afterAnimating for ancestor transforms, and force reassertion on native
+    // window events even when the cached mask is unchanged.
+    if (it->hasAppliedBlurState && it->lastMaskAllowed == allowed
+        && it->lastMaskWindowRect == effectiveWindowRect
+        && it->lastMaskCardBounds == cardBounds && it->lastMaskRadius == radius) {
+        if (force)
+            KWindowEffects::enableBlurBehind(window, it->lastAppliedBlurEnabled, it->lastAppliedMask);
+        return it->lastAppliedBlurEnabled;
+    }
+    it->lastMaskAllowed = allowed;
+    it->lastMaskWindowRect = effectiveWindowRect;
+    it->lastMaskCardBounds = cardBounds;
+    it->lastMaskRadius = radius;
+
+    bool enabled = allowed;
     QRegion mask;
     if (enabled) {
         QPainterPath clip;
         clip.addRect(windowBounds);
-        QSet<QQuickItem *> seen;
-        for (const auto &ptr : cards) {
-            QQuickItem *item = ptr.data();
-            if (!isItemVisibleInWindow(item, window)) {
-                enabled = false;
-                break;
-            }
-            if (seen.contains(item)) {
-                continue;
-            }
-            seen.insert(item);
-            const QRectF bounds = item->mapRectToScene(item->boundingRect());
-            if (!bounds.isValid() || !std::isfinite(bounds.left()) || !std::isfinite(bounds.top())
-                || !std::isfinite(bounds.right()) || !std::isfinite(bounds.bottom())
-                || !bounds.intersects(windowBounds)) {
+        for (const QRectF &bounds : std::as_const(cardBounds)) {
+            if (!bounds.intersects(windowBounds)) {
                 enabled = false;
                 break;
             }
@@ -493,6 +530,7 @@ bool PopupEffects::setPopupCardsBlur(QQuickItem *content, const QVariantList &ra
     if (!window) {
         return false;
     }
+    startMonitoring();
     QList<QPointer<QQuickItem>> parsedCards;
     parsedCards.reserve(rawCards.size());
     for (const QVariant &v : rawCards) {
@@ -523,23 +561,27 @@ bool PopupEffects::setPopupCardsBlur(QQuickItem *content, const QVariantList &ra
         return false;
     }
     TrackedWindow &entry = ensureTrackedWindow(window);
+    const bool registrationChanged = !entry.blurEnabled || entry.content.data() != content
+        || entry.cards != parsedCards;
+    const bool radiusChanged = entry.radius != radius;
     entry.content = content;
-    entry.cards = std::move(parsedCards);
     entry.radius = radius;
     entry.blurEnabled = true;
-    entry.forceNextFrameBlur = true;
-    rebuildCardConnections(window, entry);
+    if (registrationChanged) {
+        entry.cards = std::move(parsedCards);
+        rebuildCardConnections(window, entry);
+    }
+    const bool reassert = registrationChanged || radiusChanged || !entry.hasAppliedBlurState;
     if (!window->isVisible()) {
         entry.hasAppliedBlurState = false;
-        KConfig config(QStringLiteral("kwinrc"), KConfig::NoGlobals);
-        const bool canBlur = transparencyEffectsEnabled()
-            && KConfigGroup(&config, QStringLiteral("Plugins")).readEntry("blurEnabled", true)
-            && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
         scheduleReassert(window);
-        return canBlur;
+        return m_transparencyAllowed && m_blurConfigured
+            && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
     }
-    const bool applied = applyTrackedBlur(window, true);
-    window->installEventFilter(this);
-    scheduleReassert(window);
+    const bool applied = applyTrackedBlur(window, reassert);
+    if (reassert) {
+        window->installEventFilter(this);
+        scheduleReassert(window);
+    }
     return applied;
 }

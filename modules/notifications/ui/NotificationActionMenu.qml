@@ -35,13 +35,15 @@ Item {
     property bool isExpanded: false
     property bool canTogglePriority: false
     property bool isHighPriority: false
+    property var actionTarget: null
+    onMenuOpenChanged: if (!menuOpen) actionTarget = null
     readonly property bool menuOpen: inlineOverlay
         ? inlinePopup.visible
         : (dialogLoader.item !== null && dialogLoader.item.dialogVisible)
 
-    signal toggleExpandRequested()
-    signal senderDisabled()
-    signal togglePriorityRequested()
+    signal toggleExpandRequested(var target)
+    signal senderDisabled(var target)
+    signal togglePriorityRequested(var target)
     signal settingsOpened()
 
     Win11Palette { id: palette }
@@ -83,6 +85,7 @@ Item {
 
     function openFor(anchorItem, localX, localY, options) {
         if (!anchorItem) return;
+        actionTarget = options.target || null;
         senderName = String(options.senderName || "");
         desktopEntry = String(options.desktopEntry || "");
         notifyRcName = String(options.notifyRcName || "");
@@ -131,6 +134,7 @@ Item {
     }
 
     function triggerDisableSender() {
+        const target = actionTarget;
         if (settings) {
             if (desktopEntry.length > 0 && typeof settings.setApplicationBehavior === "function") {
                 if (typeof settings.registerKnownApplication === "function")
@@ -144,7 +148,7 @@ Item {
                 settings.save();
         }
         close();
-        menuRoot.senderDisabled();
+        menuRoot.senderDisabled(target);
     }
 
     function triggerOpenSettings() {
@@ -157,13 +161,15 @@ Item {
     }
 
     function triggerToggleExpand() {
+        const target = actionTarget;
         close();
-        menuRoot.toggleExpandRequested();
+        menuRoot.toggleExpandRequested(target);
     }
 
     function triggerTogglePriority() {
+        const target = actionTarget;
         close();
-        menuRoot.togglePriorityRequested();
+        menuRoot.togglePriorityRequested(target);
     }
 
     component MenuRow: Rectangle {

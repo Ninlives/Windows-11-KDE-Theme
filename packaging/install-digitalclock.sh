@@ -7,7 +7,7 @@ source "$(dirname "$0")/install-lib.sh"
 prepare_module_sources
 
 src="$SRC_DIR/plasma/applets/org.kde.windowsmodern.digitalclock"
-[ -d "$src" ] || { warn "Digital Clock not found — skipping."; exit 0; }
+[ -d "$src" ] || { warn "Digital Clock not found — skipping."; exit 1; }
 
 info "Installing Digital Clock (Windows Modern) applet..."
 ensure_dir "$APPLETS_DIR"

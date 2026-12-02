@@ -1404,6 +1404,34 @@ bool WindowsModernCornersEffect::isClientSidePopupApp(const KWin::EffectWindow *
     return false;
 }
 
+namespace
+{
+// The Wayland input-panel role is distinct from Qt menus. Fcitx5's X11
+// candidate window uses _NET_WM_WINDOW_TYPE_COMBO and WM_CLASS=fcitx.
+bool isInputMethodPopup(const KWin::EffectWindow *w)
+{
+    if (!w)
+        return false;
+    if (w->isInputMethod())
+        return true;
+    const bool popup = w->isPopupWindow() || w->isPopupMenu() || w->isDropdownMenu()
+        || w->isMenu() || w->isComboBox() || w->isTooltip();
+    if (!popup)
+        return false;
+    const auto isFcitx = [](const KWin::EffectWindow *candidate) {
+        const auto *kw = candidate ? candidate->window() : nullptr;
+        if (!kw)
+            return false;
+        const QString cls = kw->resourceClass().toLower();
+        return cls == u"fcitx"_s || cls == u"fcitx5"_s || cls == u"org.fcitx.fcitx5"_s;
+    };
+    if (isFcitx(w))
+        return true;
+    const auto *owner = const_cast<KWin::EffectWindow *>(w)->transientFor();
+    return owner && owner != w && (owner->isInputMethod() || isFcitx(owner));
+}
+} // namespace
+
 bool WindowsModernCornersEffect::isFramelessMenuOrTipPopup(const KWin::EffectWindow *w) const
 {
     if (!w || !w->window() || w->hasDecoration() || w->isFullScreen()) {
@@ -1412,9 +1440,11 @@ bool WindowsModernCornersEffect::isFramelessMenuOrTipPopup(const KWin::EffectWin
     if (w->isDesktop() || w->isDock() || w->isAppletPopup()
         || w->isNotification() || w->isCriticalNotification() || w->isOnScreenDisplay()
         || w->isSplash() || w->isLockScreen() || w->isOutline()
-        || w->isDNDIcon() || w->isInputMethod()) {
+        || w->isDNDIcon()) {
         return false;
     }
+    if (isInputMethodPopup(w))
+        return true;
     // On Wayland, Qt QMenu / PlasmaExtras.Menu / QComboBox popups (including the taskbar
     // right-click context menu) are KWin::XdgPopupWindow instances where isPopupWindow() is
     // true while X11-style windowType() predicates (isPopupMenu/isDropdownMenu/isMenu) are false.
@@ -1431,7 +1461,8 @@ bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWi
     if (fg.width() < 16.0 || fg.height() < 16.0) {
         return false;
     }
-    if (hasClientSideBufferMargin(w) || isClientSidePopupApp(w)) {
+    if (hasClientSideBufferMargin(w)
+        || (!isInputMethodPopup(w) && isClientSidePopupApp(w))) {
         return false;
     }
     // Exclude any multi-card split-blur window or wrapper window whose single blur card sits
@@ -1488,7 +1519,10 @@ bool WindowsModernCornersEffect::shouldManageFramelessPopup(const KWin::EffectWi
 
 bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow *w) const
 {
-    if (!w || !m_transparencyEnabled || !m_blurEnabled) {
+    // Input methods own their background, shadow, blur hint and input region.
+    // A second Acrylic veil would expose the rectangular corners of their
+    // transparent margins. Let KWin clip the client's own blur instead.
+    if (!w || !m_transparencyEnabled || !m_blurEnabled || isInputMethodPopup(w)) {
         return false;
     }
     if (m_windows.contains(const_cast<KWin::EffectWindow *>(w))) {
@@ -1519,7 +1553,7 @@ bool WindowsModernCornersEffect::shouldApplyAcrylicPass(const KWin::EffectWindow
 
 void WindowsModernCornersEffect::applyPopupForceBlurRole(KWin::EffectWindow *w) const
 {
-    if (!w || w->isDeleted()) {
+    if (!w || w->isDeleted() || isInputMethodPopup(w)) {
         return;
     }
     const bool hasSlideOnShowHide = !w->isDock() && !w->isDesktop()
@@ -1748,7 +1782,9 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
     TrackedPopupState &state = m_popups[w];
     const bool wasAnalyticalShadow = state.hasAnalyticalShadow;
     state.radiusDip = w->isTooltip() ? kKvantumTooltipRadiusDip : kNormalCornerRadiusDip;
-    const bool wantShadow = needsFramelessAnalyticalShadow(w);
+    // A Fcitx5 theme can include a shadow in its own surface buffer, which
+    // cannot be inferred from Window::shadow(). Never add a second one.
+    const bool wantShadow = !isInputMethodPopup(w) && needsFramelessAnalyticalShadow(w);
     if (wasAnalyticalShadow && !wantShadow && KWin::effects && !state.lastShadowRepaintRect.isEmpty()) {
         KWin::effects->addRepaint(state.lastShadowRepaintRect);
         state.lastShadowRepaintRect = KWin::RectF();
@@ -1763,7 +1799,9 @@ void WindowsModernCornersEffect::syncPopupState(KWin::EffectWindow *w)
             state.savedBorderRadius = kw->borderRadius();
             state.radiusOverridden = true;
         }
-        const KWin::BorderRadius br(state.radiusDip, state.radiusDip, state.radiusDip, state.radiusDip);
+        const KWin::BorderRadius br = isInputMethodPopup(w) && !state.savedBorderRadius.isNull()
+            ? state.savedBorderRadius
+            : KWin::BorderRadius(state.radiusDip, state.radiusDip, state.radiusDip, state.radiusDip);
         if (kw->borderRadius() != br) {
             kw->setBorderRadius(br);
             w->addRepaintFull();
@@ -1907,7 +1945,7 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
     syncPopupState(w);
     syncSlidePopupState(w);
     applyPopupForceBlurRole(w);
-    if (m_popups.contains(w) && !w->isTooltip()) {
+    if (m_popups.contains(w) && !w->isTooltip() && !isInputMethodPopup(w)) {
         // Match Windows 11 26H2 single-instance MenuFlyout behavior: when a new menu opens,
         // mark any already-closed (isDeleted) menu still lingering in KWin fadingpopups'
         // 600 ms tail as superseded so drawWindow skips painting it immediately.
@@ -1917,7 +1955,8 @@ void WindowsModernCornersEffect::handleWindowAdded(KWin::EffectWindow *w)
         // iterating EffectsHandler::windowDataChanged.
         for (auto pit = m_popups.begin(); pit != m_popups.end(); ++pit) {
             KWin::EffectWindow *oldW = pit.key();
-            if (oldW && oldW != w && oldW->isDeleted() && !oldW->isTooltip() && !pit->supersededByNewMenu) {
+            if (oldW && oldW != w && oldW->isDeleted() && !oldW->isTooltip()
+                && !isInputMethodPopup(oldW) && !pit->supersededByNewMenu) {
                 pit->supersededByNewMenu = true;
                 oldW->addRepaintFull();
                 if (KWin::effects) {

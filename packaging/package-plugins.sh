@@ -17,22 +17,24 @@ BUILD_ROOT="${1:?build root}"; OUT="${2:?output dir}"
 key="$(plugin_platform_key)"
 [ -n "$key" ] || { err "Unknown platform (needs rpm with plasma-workspace-libs and qt6-qtbase)."; exit 1; }
 
+revision="$(source_revision)" || { err "Cannot identify the exact plugin source revision."; exit 1; }
 stage="$(mktemp -d)"
+trap 'rm -rf -- "$stage"' EXIT
+printf '%s\n' "$revision" > "$stage/SOURCE-REVISION"
 for pair in "systemtray:org.kde.windowsmodern.systemtray" "icontasks:org.kde.plasma.icontasks"; do
     dir="${pair%%:*}"; id="${pair#*:}"
     so="$BUILD_ROOT/$dir/lib/plasma/applets/$id.so"
-    [ -f "$so" ] || { err "Missing $so (run scripts/ci-build.sh first)."; exit 1; }
+    [ -s "$so" ] || { err "Missing $so (run scripts/ci-build.sh first)."; exit 1; }
     cp "$so" "$stage/$id.so"
 done
 menu="$BUILD_ROOT/contextmenu/lib/plasma/containmentactions/org.kde.windowsmodern.contextmenu.so"
-[ -f "$menu" ] || { err "Missing $menu (run scripts/ci-build.sh first)."; exit 1; }
+[ -s "$menu" ] || { err "Missing $menu (run scripts/ci-build.sh first)."; exit 1; }
 cp "$menu" "$stage/org.kde.windowsmodern.contextmenu.so"
 corners="$(find "$BUILD_ROOT/roundedcorners" -name 'kwin_effect_windowsmodern_corners.so' -print -quit 2>/dev/null || true)"
-[ -n "$corners" ] && [ -f "$corners" ] || { err "Missing kwin_effect_windowsmodern_corners.so (run scripts/ci-build.sh first)."; exit 1; }
+[ -n "$corners" ] && [ -s "$corners" ] || { err "Missing kwin_effect_windowsmodern_corners.so (run scripts/ci-build.sh first)."; exit 1; }
 cp "$corners" "$stage/kwin_effect_windowsmodern_corners.so"
 mkdir -p "$OUT"
 file="windows-modern-plugins-${key}.tar.gz"
-tar -czf "$OUT/$file" -C "$stage" org.kde.windowsmodern.systemtray.so org.kde.plasma.icontasks.so org.kde.windowsmodern.contextmenu.so kwin_effect_windowsmodern_corners.so
-rm -rf "$stage"
+tar -czf "$OUT/$file" -C "$stage" SOURCE-REVISION org.kde.windowsmodern.systemtray.so org.kde.plasma.icontasks.so org.kde.windowsmodern.contextmenu.so kwin_effect_windowsmodern_corners.so
 (cd "$OUT" && sha256sum "$file" >> SHA256SUMS)
 info "Packed $OUT/$file"

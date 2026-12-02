@@ -31,6 +31,7 @@ Lib.DetailPage {
     property var sharedHandler: null
     property var sharedAvailableDevices: null
     property var sharedEnabledConnections: null
+    property var requestEntryScan: null
 
     Loader {
         id: fallbackHandler
@@ -104,10 +105,15 @@ Lib.DetailPage {
             listView.positionViewAtBeginning();
             fastScanRetry1.stop();
             fastScanRetry2.stop();
-        } else if (wifiOn && listView.count === 0) {
-            emptyHoldoffTimer.restart();
-            if (page.handler) page.handler.requestScan();
-            fastScanRetry1.restart();
+        } else if (wifiOn) {
+            if (listView.count === 0) {
+                emptyHoldoffTimer.restart();
+                fastScanRetry1.restart();
+            }
+            if (typeof page.requestEntryScan === "function")
+                page.requestEntryScan();
+            else if (page.handler)
+                page.handler.requestScan();
         }
     }
 

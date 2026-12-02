@@ -31,6 +31,11 @@ source "$SCRIPT_DIR/scripts/config-backup.sh"
 FAILED_COMPONENTS=()
 WM_TRANSLATIONS_INSTALLED=0
 
+# One private download cache for this invocation and all child installers.
+WM_PREBUILT_CACHE="$(mktemp -d)"
+export WM_PREBUILT_CACHE
+trap 'rm -rf -- "$WM_PREBUILT_CACHE"' EXIT
+
 install_component() {
     local name="$1"
     local script="$SCRIPT_DIR/scripts/install-${name}.sh"
@@ -51,6 +56,7 @@ install_component() {
             err "  ./install.sh $name"
         }
     else
+        FAILED_COMPONENTS+=("$name")
         err "Unknown component: $name (no script at $script)"
         return 1
     fi
@@ -75,12 +81,12 @@ install_everything() {
     info "Installing everything (${variant})..."
 
     # Batch mode: children install files only — we apply once at the end.
-    export WM_BATCH=1
+    export WM_BATCH=1 WM_REQUIRE_FULL=1
 
     # ── Phase A: atomic pieces ──
     install_component deps
     if [ "${#FAILED_COMPONENTS[@]}" -ne 0 ]; then
-        unset WM_BATCH
+        unset WM_BATCH WM_REQUIRE_FULL
         err "Required dependencies could not be installed; desktop settings have not been applied."
         wm_end_progress 0
         return 1
@@ -105,7 +111,7 @@ install_everything() {
     install_component layout
     install_component lookfeel
 
-    unset WM_BATCH
+    unset WM_BATCH WM_REQUIRE_FULL
 
     # Never reset a working panel to a layout with missing components.
     if [ "${#FAILED_COMPONENTS[@]}" -ne 0 ]; then
@@ -141,6 +147,11 @@ install_everything() {
     if [ "$UID" -ne 0 ]; then
         install_component fonts
         install_component sounds
+    fi
+    if [ "${#FAILED_COMPONENTS[@]}" -ne 0 ]; then
+        err "Installation incomplete: ${FAILED_COMPONENTS[*]}"
+        wm_end_progress 0
+        return 1
     fi
     wm_end_progress 1
 

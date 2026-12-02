@@ -1165,8 +1165,11 @@ fi
 
 if [ "$with_konsole" -eq 1 ] || [ "$with_dolphin" -eq 1 ]; then
     "$PYTHON" "$ROOT/scripts/app-appearance.py" apply
-elif [ -f "$DATA/windows-modern/backup/app-appearance.json" ]; then
-    "$PYTHON" "$ROOT/scripts/app-appearance.py" restore
+else
+    if [ -f "$DATA/windows-modern/backup/app-appearance.json" ]; then
+        "$PYTHON" "$ROOT/scripts/app-appearance.py" restore
+    fi
+    "$PYTHON" "$ROOT/scripts/app-appearance.py" apply-menu
 fi
 # Refresh after artwork and wallpaper installation; retain local materials.
 if ! bash "$ROOT/scripts/theme/switch-mode.sh" --sync-accent; then

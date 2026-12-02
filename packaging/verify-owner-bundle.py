@@ -282,6 +282,8 @@ def verify(revision, filename):
             "translations/it.json",
             "config/kxmlgui5/dolphin/dolphinui.rc",
             "config/kxmlgui5/konsole/sessionui.rc",
+            "config/kxmlgui5/konsole/stock-26.08-sessionui.rc",
+            "config/kxmlgui5/konsole/stock-26.08-konsoleui.rc",
             "nix/plymouth-theme.nix",
             "flake.nix",
             "nix/options.nix",

@@ -112,8 +112,6 @@ Item {
     function scheduleSplitBlur(force = false) {
         if (popup.customCard && popup.popupDialog.visible) {
             popup.applySplitBlur(force, false);
-            if (container && typeof container.triggerOpportunisticWifiScan === "function")
-                container.triggerOpportunisticWifiScan();
         } else {
             popup.lastSplitBlurSignature = "";
             if (!popup.allowSplitAcrylic || !popup.customCard) {
@@ -142,6 +140,14 @@ Item {
     property alias plasmoidContainer: container
 
     function resetQuickSettings() { actionPanel.resetScroll(); }
+
+    Connections {
+        target: popup.popupDialog
+        function onVisibleChanged() {
+            if (popup.popupDialog.visible && popup.quickHome)
+                container.triggerOpportunisticWifiScan();
+        }
+    }
 
     function focusCurrentPage() {
         if (trayState.activeApplet) {

@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QPointer>
 #include <QRegion>
+#include <QRect>
+#include <QRectF>
 #include <QSet>
 #include <QVariantList>
 #include <KConfigWatcher>
@@ -45,7 +47,12 @@ private:
         QList<QPointer<QQuickItem>> cards;
         QList<QMetaObject::Connection> cardConnections;
         QMetaObject::Connection frameSyncConnection;
+        QMetaObject::Connection destroyConnection;
         QRegion lastAppliedMask;
+        QRect lastMaskWindowRect;
+        QList<QRectF> lastMaskCardBounds;
+        qreal lastMaskRadius = 0;
+        bool lastMaskAllowed = false;
         qreal radius = 0;
         bool blurEnabled = false;
         bool hasAppliedBlurState = false;
@@ -68,6 +75,8 @@ private:
 
     KConfigWatcher::Ptr m_blurConfigWatcher;
     QFileSystemWatcher m_transparencyWatcher;
+    bool m_transparencyAllowed = true;
+    bool m_blurConfigured = true;
     QHash<QQuickWindow *, TrackedWindow> m_trackedWindows;
     QSet<QQuickWindow *> m_forwardingSlideEvent;
 };

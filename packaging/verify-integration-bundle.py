@@ -8,6 +8,7 @@ from pathlib import Path, PurePosixPath
 import re
 import runpy
 import sys
+import tarfile
 from zipfile import ZipFile
 
 THEME_POLICY = runpy.run_path(str(Path(__file__).with_name("verify-owner-bundle.py")))
@@ -41,6 +42,8 @@ def verify(revision, filename):
             "icons/windows-modern-light/index.theme",
             "config/kxmlgui5/dolphin/dolphinui.rc",
             "config/kxmlgui5/konsole/sessionui.rc",
+            "config/kxmlgui5/konsole/stock-26.08-sessionui.rc",
+            "config/kxmlgui5/konsole/stock-26.08-konsoleui.rc",
             "plasma/applets/org.kde.windowsmodern.startmenu/contents/ui/components/ViewModeMenu.qml",
             "plasma/applets/org.kde.windowsmodern.systemtray/contents/ui/components/ClipboardPage.qml",
             "scripts/theme/window-frames.py", "scripts/theme/palette.json",
@@ -63,17 +66,36 @@ def verify(revision, filename):
         manifest = bundle.read(prefix + "prebuilt/SHA256SUMS").decode().splitlines()
         if not manifest:
             raise ValueError("No prebuilt checksums")
+        expected_plugins = {
+            "SOURCE-REVISION", "org.kde.windowsmodern.systemtray.so",
+            "org.kde.plasma.icontasks.so", "org.kde.windowsmodern.contextmenu.so",
+            "kwin_effect_windowsmodern_corners.so",
+        }
+        checked = set()
         for line in manifest:
             expected, name = line.split(maxsplit=1)
             name = name.lstrip("*")
             if not re.fullmatch(r"[0-9a-f]{64}", expected) or "/" in name or name in (".", ".."):
                 raise ValueError("Invalid plugin manifest line")
+            if not re.fullmatch(r"windows-modern-plugins-[A-Za-z0-9_.-]+\.tar\.gz", name) or name in checked:
+                raise ValueError("Unexpected or duplicate plugin archive: " + name)
+            checked.add(name)
             digest = hashlib.sha256()
             with bundle.open(prefix + "prebuilt/" + name) as plugin:
                 for chunk in iter(lambda: plugin.read(1024 * 1024), b""):
                     digest.update(chunk)
             if digest.hexdigest() != expected:
                 raise ValueError("Prebuilt plugin checksum mismatch: " + name)
+            with bundle.open(prefix + "prebuilt/" + name) as plugin:
+                with tarfile.open(fileobj=plugin, mode="r:gz") as archive:
+                    entries = archive.getmembers()
+                    if (len(entries) != len(expected_plugins)
+                            or {entry.name for entry in entries} != expected_plugins
+                            or any(not entry.isfile() or entry.size <= 0 for entry in entries)):
+                        raise ValueError("Missing or invalid plugin payload: " + name)
+                    identity = archive.getmember("SOURCE-REVISION")
+                    if identity.size != 41 or archive.extractfile(identity).read().decode().strip() != revision:
+                        raise ValueError("Prebuilt plugin source revision mismatch: " + name)
         if prefix + "native-assets/core/manifest.json" in members:
             mapping = json.loads(bundle.read(prefix + "scripts/native-assets-map.json"))
             THEME_POLICY["verify_native_assets_bundle"](bundle, prefix, mapping)

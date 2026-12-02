@@ -9,8 +9,8 @@ prepare_module_sources
 src="$SRC_DIR/plasma/layout-templates/org.kde.windowsmodern.panel"
 
 if [ ! -d "$src" ]; then
-    warn "Panel layout not found — skipping."
-    exit 0
+    err "Panel layout not found."
+    exit 1
 fi
 
 info "Installing panel layout template..."

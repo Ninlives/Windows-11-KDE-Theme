@@ -7,13 +7,15 @@ source "$(dirname "$0")/install-lib.sh"
 prepare_module_sources
 
 dir="$SRC_DIR/plasma/applets/org.kde.windowsmodern.icontasks"
-[ -d "$dir" ] || { warn "Icon Tasks source not found — skipping."; exit 0; }
+[ -d "$dir" ] || { warn "Icon Tasks source not found — skipping."; exit 1; }
 
 info "Installing Icon Tasks (C++)..."
 
 # A release checkout uses the release's prebuilt plugin when it matches
 # this system exactly (no compiler needed); otherwise dev.sh builds it.
-prebuilt="$(mktemp -d)/org.kde.plasma.icontasks.so"
+prebuilt_dir="$(mktemp -d)"
+trap 'rm -rf -- "$prebuilt_dir"' EXIT
+prebuilt="$prebuilt_dir/org.kde.plasma.icontasks.so"
 if fetch_prebuilt_plugin org.kde.plasma.icontasks "$prebuilt"; then
     export WM_PREBUILT_SO="$prebuilt"
 fi

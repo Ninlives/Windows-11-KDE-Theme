@@ -33,7 +33,7 @@ ColumnLayout {
     readonly property int emptyHeight: 64
     readonly property int dndHeight: Math.ceil(22 + 4 + Math.max(28, dndMessage.implicitHeight) + 6 + 20)
     readonly property int activeChromeHeight: headerHeight + (effectiveDnd ? spacing + dndHeight : 0) + spacing
-    readonly property int minimumSectionHeight: headerHeight + spacing + emptyHeight
+    readonly property int minimumSectionHeight: activeChromeHeight + emptyHeight
     readonly property int preferredSectionHeight: notificationModel.count > 0
         ? activeChromeHeight + Math.max(76, Math.ceil(list.contentHeight) + 2)
         : activeChromeHeight + emptyHeight
@@ -92,8 +92,6 @@ ColumnLayout {
             filtered.push(raw.length > 0 ? raw : key);
         }
         Plasmoid.configuration.highPriorityApplications = filtered;
-        history.modelRevision++;
-        Qt.callLater(() => sortedModel.resortGroups());
     }
 
     function isSystemDaemon(appName, iconName) {
@@ -155,9 +153,49 @@ ColumnLayout {
     }
 
     property int modelRevision: 0
-    property int contextMenuTargetRow: -1
-    property bool contextMenuOnHeader: false
-    property var contextMenuTargetCard: null
+    readonly property bool contextMenuOnHeader: !!actionMenu.actionTarget && actionMenu.actionTarget.onHeader
+
+    function menuRowMatches(row, target) {
+        if (!target || row < 0 || row >= notificationModel.count)
+            return false;
+        const isGroup = !!rowData(row, "isGroup", NotificationManager.Notifications.IsGroupRole);
+        if (isGroup !== target.isGroup)
+            return false;
+        const sender = senderPriorityKey(
+            rowData(row, "desktopEntry", NotificationManager.Notifications.DesktopEntryRole),
+            rowData(row, "notifyRcName", NotificationManager.Notifications.NotifyRcNameRole),
+            rowData(row, "applicationName", NotificationManager.Notifications.ApplicationNameRole));
+        if (sender !== target.senderKey)
+            return false;
+        if (isGroup)
+            return sender.length > 0 && String(rowData(row, "originName",
+                NotificationManager.Notifications.OriginNameRole) || "") === target.originName;
+        return target.id !== undefined && target.id !== null
+            && rowData(row, "id", NotificationManager.Notifications.IdRole) === target.id
+            && rowData(row, "type", NotificationManager.Notifications.TypeRole) === target.type;
+    }
+
+    function menuTargetRow(target) {
+        if (!target)
+            return -1;
+        if (target.persistentIndex) {
+            // A removed persistent row is invalid. Do not substitute a new
+            // notification from the same sender after the original disappears.
+            const index = target.persistentIndex;
+            return index.valid && menuRowMatches(index.row, target) ? index.row : -1;
+        }
+        if (target.card && menuRowMatches(target.card.sourceRow, target))
+            return target.card.sourceRow;
+        let match = -1;
+        for (let row = 0; row < notificationModel.count; ++row) {
+            if (menuRowMatches(row, target)) {
+                if (match !== -1)
+                    return -1;
+                match = row;
+            }
+        }
+        return match;
+    }
 
     function rowData(row, roleName, roleEnum) {
         if (row < 0 || row >= notificationModel.count) return undefined;
@@ -217,21 +255,51 @@ ColumnLayout {
         return false;
     }
 
+    function scheduleGroupSort() {
+        Qt.callLater(sortedModel.resortGroups);
+    }
+
+    function modelStructureChanged() {
+        history.modelRevision++;
+        scheduleGroupSort();
+    }
+
     Connections {
         target: history.notificationModel
         ignoreUnknownSignals: true
-        function onDataChanged() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
-        function onModelReset() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
-        function onRowsInserted() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
-        function onRowsRemoved() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
-        function onRowsMoved() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
-        function onLayoutChanged() { history.modelRevision++; Qt.callLater(() => sortedModel.resortGroups()); }
+        function onDataChanged(topLeft, bottomRight, roles) {
+            // Jobs update their progress, timestamps and text frequently.
+            // Only role changes affecting grouping, identity or closability
+            // invalidate our derived rows. Unknown role lists remain conservative.
+            const unknown = !roles || roles.length === 0
+                || typeof history.notificationModel.get === "function";
+            const affectsOrder = unknown || [
+                NotificationManager.Notifications.IsGroupRole,
+                NotificationManager.Notifications.IsInGroupRole,
+                NotificationManager.Notifications.DesktopEntryRole,
+                NotificationManager.Notifications.NotifyRcNameRole,
+                NotificationManager.Notifications.ApplicationNameRole
+            ].some(role => roles.indexOf(role) !== -1);
+            if (affectsOrder || [
+                NotificationManager.Notifications.IdRole,
+                NotificationManager.Notifications.TypeRole,
+                NotificationManager.Notifications.ClosableRole,
+                NotificationManager.Notifications.GroupChildrenCountRole,
+                NotificationManager.Notifications.ExpandedGroupChildrenCountRole,
+                NotificationManager.Notifications.IsGroupExpandedRole
+            ].some(role => roles.indexOf(role) !== -1))
+                history.modelRevision++;
+            if (affectsOrder)
+                history.scheduleGroupSort();
+        }
+        function onModelReset() { history.modelStructureChanged(); }
+        function onRowsInserted() { history.modelStructureChanged(); }
+        function onRowsRemoved() { history.modelStructureChanged(); }
+        function onRowsMoved() { history.modelStructureChanged(); }
+        function onLayoutChanged() { history.modelStructureChanged(); }
     }
 
-    onHighPriorityListChanged: {
-        history.modelRevision++;
-        Qt.callLater(() => sortedModel.resortGroups());
-    }
+    onHighPriorityListChanged: history.modelStructureChanged()
 
     Win11Palette { id: palette }
     readonly property alias themePalette: palette
@@ -243,25 +311,19 @@ ColumnLayout {
         id: actionMenu
         inlineOverlay: true
         settings: history.settings
-        onMenuOpenChanged: {
-            if (!menuOpen) {
-                history.contextMenuTargetRow = -1;
-                history.contextMenuOnHeader = false;
-                history.contextMenuTargetCard = null;
-            }
+        onToggleExpandRequested: target => {
+            const row = history.menuTargetRow(target);
+            if (row >= 0 && target.card && target.card.sourceRow === row)
+                target.card.toggleExpandFromMenu();
         }
-        onToggleExpandRequested: {
-            if (history.contextMenuTargetCard && typeof history.contextMenuTargetCard.toggleExpandFromMenu === "function")
-                history.contextMenuTargetCard.toggleExpandFromMenu();
-        }
-        onTogglePriorityRequested: {
-            if (history.contextMenuTargetCard && typeof history.contextMenuTargetCard.togglePriorityFromMenu === "function")
-                history.contextMenuTargetCard.togglePriorityFromMenu();
+        onTogglePriorityRequested: target => {
+            if (target)
+                history.toggleSenderHighPriority(target.desktopEntry, target.notifyRcName, target.applicationName);
         }
         onSettingsOpened: history.openExternalWindowRequested()
-        onSenderDisabled: {
-            const targetRow = history.contextMenuTargetRow;
-            if (targetRow >= 0 && targetRow < history.notificationModel.count) {
+        onSenderDisabled: target => {
+            const targetRow = history.menuTargetRow(target);
+            if (targetRow >= 0) {
                 const gRow = history.parentGroupRow(targetRow);
                 history.closeRowOrGroup(gRow >= 0 ? gRow : targetRow);
             }
@@ -491,7 +553,9 @@ ColumnLayout {
         Layout.preferredHeight: Math.max(history.emptyHeight, contentHeight)
         visible: count > 0
         interactive: contentHeight > height + 2
-        cacheBuffer: 2400
+        // Keep a bounded look-ahead without instantiating several screens of
+        // image probes for a long notification history.
+        cacheBuffer: 600
         model: sortedModel
         spacing: 6
         clip: true
@@ -553,20 +617,32 @@ ColumnLayout {
             }
 
             const desired = highRows.concat(normalRows);
-            for (let targetVis = 0; targetVis < desired.length; ++targetVis) {
-                const wantedSourceRow = desired[targetVis];
-                if (sourceRowForVisual(targetVis) === wantedSourceRow)
+            // Query the native model once per row. Move contiguous runs and
+            // maintain the permutation locally instead of repeatedly crossing
+            // the QML/model boundary in the inner scan.
+            const current = [];
+            for (let i = 0; i < total; ++i)
+                current.push(sourceRowForVisual(i));
+            for (let targetVis = 0; targetVis < desired.length;) {
+                if (current[targetVis] === desired[targetVis]) {
+                    ++targetVis;
                     continue;
-                for (let scan = targetVis + 1; scan < items.count; ++scan) {
-                    if (sourceRowForVisual(scan) === wantedSourceRow) {
-                        items.move(scan, targetVis, 1);
-                        break;
-                    }
                 }
+                const scan = current.indexOf(desired[targetVis], targetVis + 1);
+                if (scan < 0)
+                    return;
+                let count = 1;
+                while (scan + count < total && targetVis + count < total
+                        && current[scan + count] === desired[targetVis + count])
+                    ++count;
+                items.move(scan, targetVis, count);
+                const moved = current.splice(scan, count);
+                current.splice(targetVis, 0, ...moved);
+                targetVis += count;
             }
         }
 
-        Component.onCompleted: Qt.callLater(() => resortGroups())
+        Component.onCompleted: history.scheduleGroupSort()
 
         delegate: Item {
             id: card
@@ -619,7 +695,8 @@ ColumnLayout {
             readonly property bool showExpandGroupPill: inGroup && !groupExpanded && hiddenGroupCount > 0 && sourceRow === groupRow + 1
             readonly property bool showCollapseGroupPill: inGroup && groupExpanded && groupTotalCount > 1 && sourceRow === groupRow + groupExpandedCount
             readonly property bool bodyExpandable: !isGroup && (summaryLabel.truncated || bodyLabel.truncated || bodyExpanded)
-            readonly property bool menuOpenForThis: actionMenu.menuOpen && history.contextMenuTargetRow === sourceRow
+            readonly property bool menuOpenForThis: actionMenu.menuOpen && !!actionMenu.actionTarget
+                && actionMenu.actionTarget.card === card && actionMenu.actionTarget.id === notificationId
             readonly property bool senderHighPriority: {
                 const rev = history.modelRevision;
                 void rev;
@@ -704,15 +781,22 @@ ColumnLayout {
                     card.bodyExpanded = !card.bodyExpanded;
             }
 
-            function togglePriorityFromMenu() {
-                history.toggleSenderHighPriority(card.model.desktopEntry, card.model.notifyRcName, card.model.applicationName);
-            }
-
             function openContextMenu(anchorItem, lx, ly, onHeader) {
-                history.contextMenuTargetRow = card.sourceRow;
-                history.contextMenuOnHeader = !!onHeader;
-                history.contextMenuTargetCard = card;
                 actionMenu.openFor(anchorItem, lx, ly, {
+                    target: {
+                        card: card,
+                        id: card.notificationId,
+                        persistentIndex: typeof history.notificationModel.makePersistentModelIndex === "function"
+                            ? history.notificationModel.makePersistentModelIndex(history.notificationModel.index(card.sourceRow, 0)) : null,
+                        originName: String(card.model.originName || ""),
+                        type: card.model.type,
+                        isGroup: card.isGroup,
+                        onHeader: !!onHeader,
+                        senderKey: history.senderPriorityKey(card.model.desktopEntry, card.model.notifyRcName, card.model.applicationName),
+                        desktopEntry: card.model.desktopEntry || "",
+                        notifyRcName: card.model.notifyRcName || "",
+                        applicationName: card.model.applicationName || ""
+                    },
                     senderName: card.senderDisplayName,
                     desktopEntry: card.model.desktopEntry || "",
                     notifyRcName: card.model.notifyRcName || "",

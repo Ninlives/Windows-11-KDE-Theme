@@ -16,7 +16,7 @@ info "Installing the Search and Task View taskbar buttons..."
 ensure_dir "$APPLETS_DIR"
 for id in "${TASKBAR_BUTTONS[@]}"; do
     src="$SRC_DIR/plasma/applets/$id"
-    [ -d "$src" ] || { warn "$id not found — skipping."; continue; }
+    [ -d "$src" ] || { err "$id not found."; exit 1; }
     rm -rf "${APPLETS_DIR:?}/$id"
     cp -r "$src" "$APPLETS_DIR/"
     step "$id"

@@ -155,10 +155,10 @@ FocusScope {
     readonly property int calendarPanelHeight: Math.max(calendarFixedHeight, Math.min(
         Math.max(calendarFixedHeight, availableScreenHeight - sectionGap - notificationMinimum),
         Math.ceil(calendarFixedHeight + (calendarBodyShown ? calendarView.naturalHeight : 0))))
-    readonly property int maxNotificationPanelHeight: Math.max(notificationMinimum,
-        availableScreenHeight - sectionGap - calendarPanelHeight)
-    readonly property int notificationPanelHeight: Math.max(notificationMinimum, Math.min(
-        maxNotificationPanelHeight,
+    readonly property int maxNotificationPanelHeight: Math.max(1,
+        availableScreenHeight - sectionGap - calendarPanelHeight - 2 * margin)
+    readonly property int notificationPanelHeight: Math.min(maxNotificationPanelHeight, Math.max(
+        notificationMinimum,
         history.preferredSectionHeight + 2 * sectionInset))
     readonly property int popupHeight: Math.min(availableScreenHeight,
         notificationPanelHeight + sectionGap + calendarPanelHeight + 2 * margin)
@@ -206,6 +206,7 @@ FocusScope {
             anchors.right: parent.right
             anchors.top: parent.top
             height: expandedRoot.notificationPanelHeight
+            clip: true
             radius: ClockMetrics.flyoutCardRadius
             color: expandedRoot.splitAcrylic ? palette.acrylicPanel : palette.detachedPanel
             onXChanged: expandedRoot.scheduleSplitBlurGeometry()

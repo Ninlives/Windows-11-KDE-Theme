@@ -7,7 +7,7 @@ source "$(dirname "$0")/install-lib.sh"
 prepare_module_sources
 
 dir="$SRC_DIR/plasma/containmentactions/org.kde.windowsmodern.contextmenu"
-[ -f "$dir/CMakeLists.txt" ] || { warn "Desktop Context Menu source not found — skipping."; exit 0; }
+[ -f "$dir/CMakeLists.txt" ] || { warn "Desktop Context Menu source not found — skipping."; exit 1; }
 
 info "Installing Desktop Context Menu (C++)..."
 
@@ -21,7 +21,7 @@ if fetch_prebuilt_plugin "$plugin_id" "$stage_dir/$plugin_id.so"; then
 else
     if ! command -v cmake &>/dev/null; then
         warn "cmake not found — keeping stock Plasma desktop right-click menu."
-        exit 0
+        exit 1
     fi
     build_dir="$stage_dir/build"
     if cmake -S "$dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 &&
@@ -29,13 +29,13 @@ else
         plugin_src="$(find "$build_dir" -name "$plugin_id.so" -print -quit)"
     else
         warn "Desktop Context Menu build skipped (missing KF6/Plasma dev headers) — keeping stock menu."
-        exit 0
+        exit 1
     fi
 fi
 
 [ -n "$plugin_src" ] && [ -s "$plugin_src" ] || {
     warn "Desktop Context Menu binary not produced — keeping stock menu."
-    exit 0
+    exit 1
 }
 
 installed_ok=0
