@@ -316,10 +316,25 @@ Item {
             verify(!focusState.running);
         }
         function test_collapseCalendarDoesNotCollapseWindow() {
-            popup.calendarExpanded = false;
-            verify(popup.implicitHeight >= 220);
+            const footer = findChild(popup, "wmFocusFooter");
+            const button = findChild(popup, "wmFocusButton");
+            verify(footer && button);
             popup.calendarExpanded = true;
-            verify(popup.implicitHeight >= 400);
+            tryVerify(() => popup.calendarBodyShown && popup.implicitHeight >= 400
+                && Math.abs(footer.mapToItem(popup, 0, 0).y + footer.height - popup.height) <= 1
+                && button.width > 0);
+            const buttonWidth = button.width;
+            const buttonX = button.mapToItem(popup, 0, 0).x;
+            const bottomInset = popup.height - button.mapToItem(popup, 0, 0).y - button.height;
+            for (const expanded of [false, true, false, true]) {
+                popup.calendarExpanded = expanded;
+                tryCompare(popup, "calendarBodyShown", expanded);
+                verify(popup.implicitHeight >= (expanded ? 400 : 220));
+                tryVerify(() => Math.abs(button.width - buttonWidth) <= 1
+                    && Math.abs(button.mapToItem(popup, 0, 0).x - buttonX) <= 1
+                    && Math.abs(popup.height - button.mapToItem(popup, 0, 0).y
+                        - button.height - bottomInset) <= 1);
+            }
         }
     }
 }

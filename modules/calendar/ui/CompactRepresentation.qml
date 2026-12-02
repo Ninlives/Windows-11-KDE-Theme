@@ -182,13 +182,13 @@ MouseArea {
         }
         onWidthChanged: if (visible) {
             applyNotificationSlide();
-            if (clockPopupContent) clockPopupContent.scheduleSplitBlur();
+            if (clockPopupContent) clockPopupContent.scheduleSplitBlurGeometry();
             clockGeometryProbe.restart();
         }
         onHeightChanged: if (visible) {
             clockPopupAnchor.sync();
             applyNotificationSlide();
-            if (clockPopupContent) clockPopupContent.scheduleSplitBlur();
+            if (clockPopupContent) clockPopupContent.scheduleSplitBlurGeometry();
             clockGeometryProbe.restart();
         }
 

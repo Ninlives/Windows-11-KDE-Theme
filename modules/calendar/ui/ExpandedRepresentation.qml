@@ -73,8 +73,22 @@ FocusScope {
         }
     }
 
-    onWidthChanged: scheduleSplitBlur()
-    onHeightChanged: scheduleSplitBlur()
+    // The native popup backend already tracks card and content geometry.
+    // Re-register only if the first registration could not produce a mask.
+    function retrySplitBlurGeometry() {
+        if (clockApplet && clockApplet.flyoutOpen && allowSplitAcrylic
+                && splitBlurProvider && !splitAcrylic)
+            applySplitBlur();
+    }
+
+    function scheduleSplitBlurGeometry() {
+        if (clockApplet && clockApplet.flyoutOpen && allowSplitAcrylic
+                && splitBlurProvider && !splitAcrylic)
+            Qt.callLater(expandedRoot.retrySplitBlurGeometry);
+    }
+
+    onWidthChanged: scheduleSplitBlurGeometry()
+    onHeightChanged: scheduleSplitBlurGeometry()
     onSplitBlurProviderChanged: {
         if (!splitBlurProvider && splitAcrylic && clockApplet && clockApplet.flyoutOpen)
             clockApplet.closeFlyout();
@@ -179,26 +193,25 @@ FocusScope {
 
     readonly property real calendarBodyBudget: expandedBodyBudget
 
-    ColumnLayout {
+    Item {
         id: mainColumn
         objectName: "wmClockContent"
         anchors.fill: parent
         anchors.margins: expandedRoot.margin
-        spacing: expandedRoot.sectionGap
 
         Rectangle {
             id: notificationPanel
             objectName: "wmNotificationPanel"
-            Layout.fillWidth: true
-            Layout.preferredHeight: expandedRoot.notificationPanelHeight
-            Layout.minimumHeight: Layout.preferredHeight
-            Layout.maximumHeight: Layout.preferredHeight
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: expandedRoot.notificationPanelHeight
             radius: ClockMetrics.flyoutCardRadius
             color: expandedRoot.splitAcrylic ? palette.acrylicPanel : palette.detachedPanel
-            onXChanged: expandedRoot.scheduleSplitBlur()
-            onYChanged: expandedRoot.scheduleSplitBlur()
-            onWidthChanged: expandedRoot.scheduleSplitBlur()
-            onHeightChanged: expandedRoot.scheduleSplitBlur()
+            onXChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onYChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onWidthChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onHeightChanged: expandedRoot.scheduleSplitBlurGeometry()
             onRadiusChanged: expandedRoot.scheduleSplitBlur()
             border.width: ClockMetrics.flyoutCardBorderWidth
             border.color: palette.surfaceBorder
@@ -227,16 +240,16 @@ FocusScope {
         Rectangle {
             id: calendarPanel
             objectName: "wmCalendarPanel"
-            Layout.fillWidth: true
-            Layout.preferredHeight: expandedRoot.calendarPanelHeight
-            Layout.minimumHeight: Layout.preferredHeight
-            Layout.maximumHeight: Layout.preferredHeight
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: expandedRoot.calendarPanelHeight
             radius: ClockMetrics.flyoutCardRadius
             color: expandedRoot.splitAcrylic ? palette.acrylicPanel : palette.detachedPanel
-            onXChanged: expandedRoot.scheduleSplitBlur()
-            onYChanged: expandedRoot.scheduleSplitBlur()
-            onWidthChanged: expandedRoot.scheduleSplitBlur()
-            onHeightChanged: expandedRoot.scheduleSplitBlur()
+            onXChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onYChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onWidthChanged: expandedRoot.scheduleSplitBlurGeometry()
+            onHeightChanged: expandedRoot.scheduleSplitBlurGeometry()
             onRadiusChanged: expandedRoot.scheduleSplitBlur()
             border.width: ClockMetrics.flyoutCardBorderWidth
             border.color: palette.surfaceBorder
@@ -251,19 +264,18 @@ FocusScope {
                 color: palette.calendarBodyTint
             }
 
-            ColumnLayout {
+            Item {
                 id: calendarContent
                 anchors.fill: parent
-                spacing: 0
 
                 RowLayout {
                     id: dateRow
-                    Layout.fillWidth: true
-                    Layout.leftMargin: expandedRoot.sectionInset
-                    Layout.rightMargin: expandedRoot.sectionInset
-                    Layout.preferredHeight: expandedRoot.calendarHeaderHeight
-                    Layout.minimumHeight: Layout.preferredHeight
-                    Layout.maximumHeight: Layout.preferredHeight
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: expandedRoot.sectionInset
+                    anchors.rightMargin: expandedRoot.sectionInset
+                    height: expandedRoot.calendarHeaderHeight
                     spacing: 8
 
                     MouseArea {
@@ -332,7 +344,11 @@ FocusScope {
 
                     FlyoutButton {
                         Layout.preferredWidth: textFallback ? Math.min(88, implicitWidth) : ClockMetrics.compactActionButtonExtent
+                        Layout.minimumWidth: Layout.preferredWidth
+                        Layout.maximumWidth: Layout.preferredWidth
                         Layout.preferredHeight: ClockMetrics.compactActionButtonExtent
+                        Layout.minimumHeight: Layout.preferredHeight
+                        Layout.maximumHeight: Layout.preferredHeight
                         missingIconText: expandedRoot.calendarBodyShown ? i18n("Hide") : i18n("Show")
                         enabled: expandedRoot.calendarCanExpand
                         text: expandedRoot.calendarBodyShown ? i18n("Collapse calendar") : i18n("Expand calendar")
@@ -344,52 +360,59 @@ FocusScope {
                 }
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
+                    id: headerDivider
+                    anchors.top: dateRow.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 1
                     visible: expandedRoot.calendarBodyShown
                     color: palette.panelBorder
                 }
 
-                ColumnLayout {
+                // Keep the calendar's width independent of visibility so its
+                // natural height does not change while the body is collapsed.
+                Item {
                     id: calendarBody
-                    Layout.fillWidth: true
-                    Layout.leftMargin: expandedRoot.sectionInset
-                    Layout.rightMargin: expandedRoot.sectionInset
-                    Layout.topMargin: visible ? expandedRoot.bodyInset : 0
-                    Layout.bottomMargin: visible ? expandedRoot.bodyInset : 0
+                    anchors.top: headerDivider.bottom
+                    anchors.topMargin: expandedRoot.bodyInset
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: expandedRoot.sectionInset
+                    anchors.rightMargin: expandedRoot.sectionInset
+                    height: calendarView.naturalHeight
                     visible: expandedRoot.calendarBodyShown
-                    spacing: 6
 
                     CalendarView {
                         id: calendarView
                         objectName: "wmCalendarSection"
+                        anchors.fill: parent
                         calendarLocale: expandedRoot.calendarLocale
                         applet: expandedRoot.clockApplet
-                        Layout.fillWidth: true
                         focus: expandedRoot.calendarBodyShown
                         dayHeightLimit: Math.max(24, Math.min(expandedRoot.targetDayRowHeight, Math.floor(
                             (expandedRoot.calendarBodyBudget - chromeHeight) / 6)))
-                        Layout.preferredHeight: naturalHeight
-                        Layout.minimumHeight: Layout.preferredHeight
-                        Layout.maximumHeight: Layout.preferredHeight
                     }
                 }
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
+                    anchors.bottom: focusRow.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 1
                     color: palette.panelBorder
                 }
 
+                // Anchor the footer to the calendar card rather than laying
+                // it out again when the calendar body changes visibility.
                 RowLayout {
                     id: focusRow
                     objectName: "wmFocusFooter"
-                    Layout.fillWidth: true
-                    Layout.leftMargin: expandedRoot.sectionInset
-                    Layout.rightMargin: expandedRoot.sectionInset
-                    Layout.preferredHeight: expandedRoot.focusFooterHeight
-                    Layout.minimumHeight: Layout.preferredHeight
-                    Layout.maximumHeight: Layout.preferredHeight
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: expandedRoot.sectionInset
+                    anchors.rightMargin: expandedRoot.sectionInset
+                    height: expandedRoot.focusFooterHeight
                     spacing: 6
 
                     readonly property bool running: !!expandedRoot.focusSession && expandedRoot.focusSession.running
@@ -454,7 +477,12 @@ FocusScope {
                     FlyoutButton {
                         objectName: "wmFocusButton"
                         enabled: !!expandedRoot.focusSession && (focusRow.running || expandedRoot.focusSession.canStart)
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: implicitWidth
+                        Layout.maximumWidth: implicitWidth
                         Layout.preferredHeight: 26
+                        Layout.minimumHeight: Layout.preferredHeight
+                        Layout.maximumHeight: Layout.preferredHeight
                         text: focusRow.running ? i18n("End session") : i18n("Focus")
                         nativeIconName: focusRow.running ? "media-playback-stop" : "media-playback-start"
                         Accessible.description: !enabled ? i18n("Notification service not available") : text
