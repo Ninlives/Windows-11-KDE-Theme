@@ -206,7 +206,7 @@ let
       cp -r icons/windows-modern "$out/share/icons/windows-modern"
       cp -r icons/windows-modern-light "$out/share/icons/windows-modern-light"
 
-      cp -r scripts "$out/share/windows-modern/scripts"
+      cp -rL scripts "$out/share/windows-modern/scripts"
       cp -r color-schemes "$out/share/windows-modern/color-schemes"
       runHook postInstall
     '';
